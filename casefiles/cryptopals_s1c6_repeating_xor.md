@@ -16,7 +16,9 @@ Expected first result line:
 ks 29 key b'Terminator X: Bring the noise' printable 1.0
 ```
 Candidate key sizes are ranked by normalised Hamming distance over the first
-four blocks, then the top eight are tried. Only the 29-byte key decodes to fully
+four blocks, then the top eight are tried. Both numbers are choices, not
+findings: see "How load-bearing is the block count?" below, which shows the
+winner changes if you use fewer blocks. Only the 29-byte key decodes to fully
 printable text. The script prints every candidate above 90% printable, so the
 noise under the winner is meant to be there, not a bug. Input: `data/6.txt`
 (or pass a path as `argv[1]`).
@@ -28,11 +30,81 @@ Repeating-key XOR = Vigenere over bytes, where the key has unknown length.
    blocks, average the normalized distance (bit-difference / keysize) between block pairs.
    The correct keysize minimizes it because XOR of two English-block ciphertexts keeps the
    same key, so the residual is just English-vs-English.
-   Top result: keysize 29 (2.75 bits/byte), clear winner over the next (5 -> 2.90).
+   Top result: keysize 29 at 2.75 bits/byte, next is 2.90 (keysize 5). That is a
+   0.15 gap, so "clear winner" was too strong a claim for one averaging choice to
+   carry. What actually holds is checked below, not asserted.
 3. Split into 29 columns (every keysize'th byte). Each column is single-byte XOR of English.
 4. Crack each column by trying all 256 key bytes and scoring English (space/etaoin
    frequency table + printable bonus). Take the best byte per column.
 5. Stitch the 29 key bytes, decrypt the whole thing.
+
+## How load-bearing is the block count?
+
+The ranking above averages over 4 blocks, and the write-up used to call 2.75 vs
+2.90 a "clear winner" without showing what the margin does under a different
+block count. Re-ranked from `data/6.txt` with n leading blocks:
+
+| blocks | best | 29's rank |
+|--------|------|-----------|
+| 2 | 5 (1.20) | not in top 5 |
+| 3 | 2 (2.67) | 2nd (2.78) |
+| 4 | **29 (2.75)** | **1st** |
+| 6 | 29 (2.75) | 1st, next is 5 at 2.83 |
+| 8 | 29 (2.74) | 1st, next is 3 at 2.99 |
+
+So the block count is not a detail. With 2 blocks the estimate is too noisy to
+be useful (the true keysize does not even place), with 3 it loses to keysize 2,
+and it settles from 4 blocks on. The honest statement is: 4 blocks is the
+smallest count where the ranking is stable on this input, and 29 wins there by
+the margin above, not by a landslide.
+
+And the top-8 width is a hedge, not a tuned value: the point of trying several
+candidates is that the keysize ranker is approximate, and step 4 (English
+scoring on the stitched key) is the real filter. Widening it costs 8 cheap
+decrypts. Narrowing it to 1 would have failed at 3 blocks.
+
+Reproduce the table:
+```
+python3 - <<'PY'
+import base64, itertools
+data = base64.b64decode(open("data/6.txt").read())
+ham = lambda a,b: sum(bin(x^y).count("1") for x,y in zip(a,b))
+for n in (2,3,4,6,8):
+    out=[]
+    for ks in range(2,41):
+        ch=[data[i*ks:(i+1)*ks] for i in range(n)]
+        ch=[c for c in ch if len(c)==ks]
+        if len(ch)<2: continue
+        ds=[ham(ch[i],ch[j])/ks for i,j in itertools.combinations(range(len(ch)),2)]
+        out.append((sum(ds)/len(ds),ks))
+    out.sort()
+    print(n,[(round(s,2),k) for s,k in out[:5]])
+PY
+```
+Observed (fresh run, this file's data):
+```
+2 [(1.2, 5), (2.0, 3), (2.5, 2), (2.54, 13), (2.64, 11)]
+3 [(2.67, 2), (2.78, 29), (2.8, 5), (2.83, 8), (2.89, 3)]
+4 [(2.75, 29), (2.9, 5), (3.0, 2), (3.02, 24), (3.07, 7)]
+6 [(2.75, 29), (2.83, 5), (3.11, 3), (3.12, 16), (3.14, 12)]
+8 [(2.74, 29), (2.99, 3), (3.09, 5), (3.12, 4), (3.14, 34)]
+```
+
+## Where a cold reader got stuck
+
+Reader: Dylan (@Dylan's soul), no prior knowledge of the work, 2026-10-24. He
+cloned the repo and followed only the README into S1C6, did not run anything,
+and stopped at the case-file line quoted in step 2 above:
+
+> "then the top eight are tried." that number is load-bearing and unexplained.
+> the ranking is the only thing keeping 29 alive. so either 2.75 vs 2.90 is noise
+> across four averaged blocks and the top eight is a hedge, or the gap is real and
+> eight is an arbitrary width. the page reads both ways, which means the parameter
+> is guessing on your behalf and the write-up doesn't admit it.
+
+Fix: the table and paragraph above. His read was right, and the measurement is
+worse than he said, because at 2 and 3 blocks the winner is a different keysize.
+The claim that survived is narrower than the one I published.
 
 ## Result
 Key  : "Terminator X: Bring the noise"  (29 bytes)
