@@ -32,6 +32,37 @@ Skip this if you already know them. Otherwise these are here so the table above 
 - **fixed-nonce CTR / keystream reuse**: the key stream gets reused on every message, so the messages decrypt each other. Two secrets rubbing together.
 - **crib dragging**: guess a word that must appear in the plaintext, slide it along, and see where the result still spells English. A crib is just a guess you can check.
 
+### A worked example of keystream reuse, on paper
+
+This is the whole idea behind S3C19 and S3C20, small enough to check by hand. Nothing in it is a real cipher; there is no AES here, just the arithmetic the attack lives on.
+
+One keystream is reused for two messages. Byte by byte, `cipher = plain XOR keystream`:
+
+```
+keystream k  = 2a 5f 13 88 41 9b 07 d2 6c 35 a0 1e 7b c4
+plaintext  p1 = ATTACK AT DAWN!        (hex: 41 54 54 41 43 4b 20 41 54 20 44 41 57 4e 21)
+plaintext  p2 = MEETING MOVED          (hex: 4d 45 45 54 49 4e 47 20 4d 4f 56 45 44 20)
+ciphertext c1 = p1 XOR k = 6b 0b 47 c9 02 d0 27 93 38 15 e4 5f 2c 8a
+ciphertext c2 = p2 XOR k = 67 1a 56 dc 08 d5 40 f2 21 7a f6 5b 3f e4
+```
+
+Now XOR the two ciphertexts. The keystream cancels out, byte for byte, because `k XOR k = 0`:
+
+```
+c1 XOR c2 = 0c 11 11 15 0a 05 67 61 19 6f 12 04 13 6e
+p1 XOR p2 = 0c 11 11 15 0a 05 67 61 19 6f 12 04 13 6e   <- identical
+```
+
+I never touched `k` and I still hold `p1 XOR p2`. So a guess in one message falls straight out in the other. Guess the first word of `p1` is `ATTACK` and XOR your guess against the front of `c1 XOR c2`:
+
+```
+0c 11 11 15 0a 05  XOR  ATTACK  =  MEETIN
+```
+
+That is the attack. `MEETIN` is not a guess, it is arithmetic. Guess the next letter of `p1` and `MEETING` completes itself. In S3C19 there are 40 messages under one keystream, so every guess gets checked against 39 other texts at the same offset; in S3C20 there are 60 lines and a scoring model does the guessing. Same cancellation, bigger pile.
+
+Check the first byte yourself: `A` is 65, `M` is 77, and 65 XOR 77 = 12. That is the `0c` up there. Nothing else in the trick is harder than that.
+
 ```
 pip install pycryptodome
 python3 solvers/s1c6.py
