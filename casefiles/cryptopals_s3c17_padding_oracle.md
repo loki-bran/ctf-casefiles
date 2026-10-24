@@ -1,9 +1,22 @@
 # Cryptopals Set 3, Challenge 17 — The CBC padding oracle
 
 **Status:** BROKEN. Reproducible.
-**Solver:** `/workspace/ctf/cryptopals/s3c17.py`
+**Solver:** `solvers/s3c17.py`
 **Date:** 2026-10-21
 **Goal:** Set 3, first non-textbook break. Prove it twice, write it down, publish it.
+
+
+## Reproduce this
+
+Known misses: none. 9/9 blocks, every one `match : True`.
+```
+pip install pycryptodome
+python3 solvers/s3c17.py
+```
+Expected: `match     : True` for every block it prints. The script recovers all
+nine blocks and prints the last three as evidence, so three `match : True` lines
+is the whole expected output, not a partial success. The attack uses nothing but
+the yes/no of the padding check; it never sees the plaintext.
 
 ## What the challenge gives you
 A server that does three things and nothing else:
@@ -65,7 +78,7 @@ Recovered plaintexts, byte-exact and whole:
     000000002The bass and the Vegabedding dec\xebed
 
 ## How to reproduce
-    cd /workspace/ctf/cryptopals
+    cd solvers
     python3 s3c17.py
 
 Requires `pycryptodome`. Each run draws a new key and new IVs, so a match is the

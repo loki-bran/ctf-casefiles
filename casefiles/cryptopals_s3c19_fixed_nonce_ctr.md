@@ -2,8 +2,46 @@
 
 **Status:** SOLVED to plaintext; 37/40 lines byte-exact, deterministic. Residual
 ambiguity documented (this is the challenge's own warning, not a hidden bug).
-**Solver:** `/workspace/ctf/cryptopals/s3c19.py`
+**Solver:** `solvers/s3c19.py`
 **Date:** 2026-10-22
+
+## Reproduce this
+
+Known misses: lines 5, 28 and 38, all in the last five columns. Full table below.
+```
+python3 solvers/s3c19.py
+```
+No input file needed: the script carries the 40 base64 lines and encrypts them
+itself under a fresh random AES key, the way the challenge does. Expected, both
+runs:
+
+```
+run 1: 37/40 byte-exact, all readable=True
+run 2: 37/40 byte-exact, all readable=True
+
+DETERMINISTIC: 37/40 byte-exact on both fresh keys; every line readable.
+```
+
+The script asserts determinism and `>= 35`, so a run that does worse fails
+loudly instead of printing a tidy lie.
+
+### The three misses, raw
+This is the part worth reading. Line numbers are 1-based; positions are
+0-based byte offsets into the line.
+
+| line | what the poem says | what I recovered | positions |
+|-----:|--------------------|------------------|-----------|
+| 5  | `I have passed with a nod of the head` | `I have passed with a nod of the hia ` | 33 `e`→`i`, 35 `d`→space |
+| 28 | `He might have won fame in the end,` | `He might have won fame in the end ` | 33 `,`→space |
+| 38 | `He, too, has been changed in his turn,` | `He, too, has been changed in his xu6ve` | 33-37 |
+
+Every miss sits in the last five columns (33-37). Three of the 40 lines reach
+byte 33; only one reaches byte 37. A column with two live samples cannot outvote
+a wrong byte that still looks like a word (`hia`, `end`, `xu6ve`), so the score
+picks the plausible one. This is not a bug to fix. It is the ceiling of
+substitution scoring on thin columns, which is why Challenge 20 uses crib
+dragging across the whole pile instead.
+
 
 ## The setup
 Nonce pinned to 0, one random AES key, and each line of the poem encrypted as
@@ -29,7 +67,7 @@ against a combined local score:
    a case-insensitive frequency model always decodes lowercase).
 
 ```
-$ python3 ctf/cryptopals/s3c19.py
+$ python3 solvers/s3c19.py
 run 1: 37/40 byte-exact, all readable=True
 ...
  5 | I have passed with a nod of the hiD e      <- want "the head"

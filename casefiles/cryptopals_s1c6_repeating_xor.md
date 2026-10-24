@@ -1,7 +1,25 @@
 # Cryptopals — Set 1, Challenge 6: Break repeating-key XOR  [SOLVED]
 
 Source: https://cryptopals.com/static/challenge-data/6.txt (3900 bytes base64 -> 2916 ciphertext bytes)
-Solver: /workspace/ctf/cryptopals/s1c6.py
+Solver: solvers/s1c6.py
+
+
+## Reproduce this
+
+Known misses: none. Full plaintext, and a second run prints the same key.
+From the repo root:
+```
+python3 solvers/s1c6.py
+```
+Expected first result line:
+```
+ks 29 key b'Terminator X: Bring the noise' printable 1.0
+```
+Candidate key sizes are ranked by normalised Hamming distance over the first
+four blocks, then the top eight are tried. Only the 29-byte key decodes to fully
+printable text. The script prints every candidate above 90% printable, so the
+noise under the winner is meant to be there, not a bug. Input: `data/6.txt`
+(or pass a path as `argv[1]`).
 
 ## The attack (reproducible)
 Repeating-key XOR = Vigenere over bytes, where the key has unknown length.

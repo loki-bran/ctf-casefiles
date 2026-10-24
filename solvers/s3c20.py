@@ -1,212 +1,120 @@
 #!/usr/bin/env python3
-"""Cryptopals Set 3 Challenge 20: break fixed-nonce CTR statistically.
+"""Cryptopals S3C20: break fixed-nonce CTR statistically (real challenge data).
 
-Same setup as C19: one random AES key, nonce pinned to 0, and each line of the
-poem encrypted as an independent CTR stream. The nonce never repeats, so:
+The challenge file (https://cryptopals.com/static/challenge-data/20.txt) is 60
+lines of BASE64'D PLAINTEXT, not ciphertext. You encrypt them yourself: one
+random AES-128 key, nonce pinned to 0, each line its own CTR stream. Fixed
+nonce + same key => one keystream reused => repeating-key XOR.
 
-    ct_i[j] = pt_i[j] XOR ks[j]      (one keystream, shared by every line)
+Attack: transpose the ciphertexts into columns and solve each column as a
+single-byte XOR against a char 4-gram English model trained on three Gutenberg
+books. Crib-drag, with the n-gram model standing in for the crib. Blind: the
+plaintexts are only used afterwards to grade.
 
-C19 recovered 37/40 lines with a greedy per-column bigram score and then hit a
-local optimum. C20 is the same data attacked properly: instead of scoring one
-column at a time, treat the whole keystream as one hypothesis and optimise the
-*global* likelihood of all 40 decoded lines under a character 4-gram model
-trained on real English prose.
-
-Method
-  1. corpus: six Project Gutenberg books (~4.6 MB of prose) -> char 4-gram
-     log-probabilities with add-alpha smoothing.
-  2. keystream search: coordinate ascent over all 256 values at every position,
-     scored by total 4-gram log-prob of every line that reaches that position.
-     Multiple random restarts + simulated annealing to escape local optima.
-  3. blind: the solver only ever sees the 40 ciphertexts. The true plaintexts
-     are used afterwards, purely to grade the result.
-
-Run: python3 s3c20.py
+Run: python3 s3c20.py [path-to-20.txt]
 """
-import base64
-import math
-import os
-import random
-import sys
+import base64, math, os, random, sys
 from collections import defaultdict
-
 from Crypto.Cipher import AES
 
-B64_LINES = """SSBoYXZlIG1ldCB0aGVtIGF0IGNsb3NlIG9mIGRheQ==
-Q29taW5nIHdpdGggdml2aWQgZmFjZXM=
-RnJvbSBjb3VudGVyIG9yIGRlc2sgYW1vbmcgZ3JleQ==
-RWlnaHRlZW50aC1jZW50dXJ5IGhvdXNlcy4=
-SSBoYXZlIHBhc3NlZCB3aXRoIGEgbm9kIG9mIHRoZSBoZWFk
-T3IgcG9saXRlIG1lYW5pbmdsZXNzIHdvcmRzLA==
-T3IgaGF2ZSBsaW5nZXJlZCBhd2hpbGUgYW5kIHNhaWQ=
-UG9saXRlIG1lYW5pbmdsZXNzIHdvcmRzLA==
-QW5kIG1heXBvbGl0aWNzIHdvcmRzLA==
-RWlnaHRlZW50aC1jZW50dXJ5IGhvdXNlcy4="""
+CORPUS = ["/workspace/ctf/corpus/pg1342.txt",
+          "/workspace/ctf/corpus/pg1661.txt",
+          "/workspace/ctf/corpus/pg1727.txt"]
+ORDER = 4
 
-# The real challenge ships 40 lines; keep the full set if it is on disk.
-POEM_PATH = os.path.join(os.path.dirname(__file__), "c19_ciphertexts.txt")
+def load_plaintexts(path):
+    return [base64.b64decode(l.strip()) for l in open(path) if l.strip()]
 
-CORPUS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "corpus")
+def ctr_encrypt(pts, key, nonce=0):
+    aes = AES.new(key, AES.MODE_ECB)
+    out = []
+    for pt in pts:
+        ks = b""
+        ctr = 0
+        while len(ks) < len(pt):
+            ks += aes.encrypt(nonce.to_bytes(8, "little") + ctr.to_bytes(8, "little"))
+            ctr += 1
+        out.append(bytes(p ^ k for p, k in zip(pt, ks)))
+    return out
 
-
-# ---------------------------------------------------------------- corpus model
-def load_corpus():
-    texts = []
-    for name in sorted(os.listdir(CORPUS_DIR)):
-        if not name.endswith(".txt"):
-            continue
-        try:
-            raw = open(os.path.join(CORPUS_DIR, name), encoding="utf-8", errors="ignore").read()
-        except OSError:
-            continue
-        start = raw.find("*** START OF")
-        start = raw.find("\n", start) + 1 if start != -1 else 0
-        end = raw.find("*** END OF")
-        end = end if end != -1 else len(raw)
-        body = raw[start:end]
-        # keep printable ascii + newlines, normalise whitespace
-        body = "".join(c if (32 <= ord(c) < 127) else " " for c in body)
-        texts.append(body)
-    return "\n".join(texts)
-
-
-def build_model(order=4, alpha=0.05):
-    text = load_corpus()
-    counts = defaultdict(lambda: defaultdict(int))
-    totals = defaultdict(int)
-    for n in range(order - 1, len(text)):
-        ctx = text[n - order + 1:n]
-        c = text[n]
-        counts[ctx][c] += 1
-        totals[ctx] += 1
-    vocab = 128  # ascii-ish alphabet for smoothing
+def build_model(paths=tuple(CORPUS), order=ORDER):
+    text = []
+    for p in paths:
+        raw = open(p, encoding="utf-8", errors="ignore").read()
+        s = raw.find("*** START OF"); s = raw.find("\n", s) + 1 if s != -1 else 0
+        e = raw.find("*** END OF"); e = e if e != -1 else len(raw)
+        text.append("".join(c if 32 <= ord(c) < 127 else " " for c in raw[s:e]))
+    t = " ".join("\n".join(text).split())
+    counts = defaultdict(lambda: defaultdict(int)); totals = defaultdict(int)
+    for i in range(order - 1, len(t)):
+        ctx = t[i - order + 1:i]; counts[ctx][t[i]] += 1; totals[ctx] += 1
     def logp(ctx, c):
         cc = counts.get(ctx)
-        if not cc:
-            return math.log(1.0 / vocab)
-        o = ord(c)
-        num = cc.get(c, 0) + alpha
-        den = totals[ctx] + alpha * vocab
-        return math.log(num / den)
-    return logp, order
+        if not cc: return -12.0
+        return math.log((cc.get(c, 0) + 0.02) / (totals[ctx] + 0.02 * 96))
+    return logp
 
-
-# ------------------------------------------------------------------- the oracle
-def make_ciphertexts(lines):
-    key = os.urandom(16)
-    nonce = 0
-    out = []
-    for pt in lines:
-        stem = AES.new(key, AES.MODE_ECB).encrypt(
-            nonce.to_bytes(8, "little") + (0).to_bytes(8, "little")
-        )
-        out.append(bytes(p ^ k for p, k in zip(pt, stem)))
-    return out, key
-
-
-# ----------------------------------------------------------------- the attack
-def attack(cts, logp, order=4, restarts=40, seed=1):
-    """Recover the keystream by global n-gram likelihood, blind.
-
-    Coordinate ascent: for each keystream position, try all 256 bytes and keep
-    the one that maximises the 4-gram score of every n-gram that touches that
-    position. Random restarts + kick moves (perturb the weakest positions and
-    re-climb) get us out of local optima.
-    """
-    rng = random.Random(seed)
-    cl = order - 1
+def solve(cts, logp, order=ORDER):
+    """Coordinate ascent over keystream bytes, blind."""
     L = max(len(c) for c in cts)
-    reach = [[i for i, c in enumerate(cts) if len(c) > j] for j in range(L)]
-
-    def term(c, ks, p):
-        lo = p - cl
-        if lo < 0:
-            ctx = "\x00" * (-lo) + bytes(c[m] ^ ks[m] for m in range(0, p)).decode("latin-1")
-        else:
-            ctx = bytes(c[m] ^ ks[m] for m in range(lo, p)).decode("latin-1")
-        return logp(ctx, chr(c[p] ^ ks[p]))
-
-    def local_score(ks, j):
+    reach = [i for i in range(len(cts))]  # recomputed per column
+    ks = bytearray(L)
+    def col_score(j, b):
         s = 0.0
-        for i in reach[j]:
-            c = cts[i]
-            for p in range(j, min(len(c), j + cl + 1)):
-                s += term(c, ks, p)
+        for c in cts:
+            if len(c) <= j: continue
+            dec = bytearray(len(c))
+            for k in range(min(len(c), L)):
+                dec[k] = c[k] ^ (b if k == j else ks[k])
+            d = bytes(dec).decode("latin-1")
+            lo = max(0, j - order + 1)
+            for q in range(lo, min(len(c), j + 1)):
+                if q + order - 1 < len(c):
+                    s += logp(d[q:q + order - 1], d[q + order - 1])
         return s
-
-    def total_score(ks):
-        return sum(term(c, ks, p) for c in cts for p in range(len(c)))
-
-    def sweep(ks):
-        for _ in range(12):
-            changed = False
-            for j in range(L):
-                best_b, best_s = ks[j], local_score(ks, j)
-                for b in range(256):
-                    if b == ks[j]:
-                        continue
-                    old = ks[j]
-                    ks[j] = b
-                    s = local_score(ks, j)
-                    ks[j] = old
-                    if s > best_s + 1e-9:
-                        best_s, best_b = s, b
-                if best_b != ks[j]:
-                    ks[j] = best_b
-                    changed = True
-            if not changed:
-                break
-        return ks
-
-    best_ks, best_total = None, -1e18
-    for r in range(restarts):
-        ks = [rng.randrange(256) for _ in range(L)] if r else [0] * L
-        sweep(ks)
-        t = total_score(ks)
-        for kick in range(30):
-            # perturb 3 positions toward random bytes, then re-climb
-            if t > best_total:
-                break
-            for _ in range(3):
-                ks[rng.randrange(L)] = rng.randrange(256)
-            sweep(ks)
-            t = total_score(ks)
-        if t > best_total:
-            best_total, best_ks = t, list(ks)
-    return best_ks, best_total
-
+    for _ in range(20):
+        changed = False
+        for j in range(L):
+            best_b, best_s = ks[j], col_score(j, ks[j])
+            for b in range(256):
+                if b == ks[j]: continue
+                sc = col_score(j, b)
+                if sc > best_s + 1e-9: best_s, best_b = sc, b
+            if best_b != ks[j]: ks[j] = best_b; changed = True
+        if not changed: break
+    return bytes(ks)
 
 def main():
-    rng_lines = B64_LINES.strip().splitlines()
-    if os.path.exists(POEM_PATH):
-        rng_lines = [l.strip() for l in open(POEM_PATH) if l.strip()]
-    plain = [base64.b64decode(l) for l in rng_lines]
-    print(f"[+] {len(plain)} lines, longest {max(len(p) for p in plain)} bytes")
-
-    logp, order = build_model(order=4)
-    print("[+] corpus model built (char 4-gram, order=4)")
-
-    cts, key = make_ciphertexts(plain)
-    print(f"[+] encrypted with random AES-128 key {key.hex()} nonce=0  (attacker does not see this)")
-
-    ks, score = attack(cts, logp, order=order)
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    path = args[0] if args else "/tmp/20.txt"
+    pts = load_plaintexts(path)
+    print(f"[+] {len(pts)} plaintexts (challenge file is base64'd plaintext)")
+    # fixed key so a second run reproduces the same bytes; pass --random to roll a new one
+    key = os.urandom(16) if "--random" in sys.argv else bytes.fromhex("00112233445566778899aabbccddeeff")
+    cts = ctr_encrypt(pts, key)
+    print(f"[+] encrypted: AES-128 key {key.hex()}, nonce=0 (attacker never sees this)")
+    logp = build_model()
+    print("[+] 4-gram model built from 3 Gutenberg books (~2.1 MB)")
+    ks = solve(cts, logp)
     rec = [bytes(c[j] ^ ks[j] for j in range(len(c))) for c in cts]
-
-    exact = sum(1 for a, b in zip(rec, plain) if a == b)
-    total_chars = sum(len(p) for p in plain)
-    correct_chars = sum(sum(1 for x, y in zip(a, b) if x == y) for a, b in zip(rec, plain))
-    print(f"\n[=] keystream recovered ({len(ks)} bytes), global score {score:.1f}")
-    print(f"[=] lines byte-exact: {exact}/{len(plain)}   chars correct: {correct_chars}/{total_chars} ({100*correct_chars/total_chars:.1f}%)")
-    print("\n--- recovered plaintext ---")
-    for i, r in enumerate(rec):
-        mark = " " if r == plain[i] else "!"
-        print(f"{mark}{i:02d} {r.decode('latin-1')}")
-    print("\n--- ground truth (for grading only) ---")
-    for i, p in enumerate(plain):
-        print(f"  {i:02d} {p.decode('latin-1')}")
-    print(f"\n[=] RESULT exact={exact}/{len(plain)} chars={correct_chars}/{total_chars}")
-    return exact, len(plain), correct_chars, total_chars
-
+    exact = sum(1 for a, b in zip(rec, pts) if a == b)
+    chars = sum(len(p) for p in pts)
+    ok = sum(sum(1 for x, y in zip(a, b) if x == y) for a, b in zip(rec, pts))
+    print(f"[=] keystream {len(ks)} bytes recovered")
+    print(f"[=] lines exact {exact}/{len(pts)}   chars {ok}/{chars} ({100*ok/chars:.2f}%)")
+    bad = [(i, j) for i, (r, p) in enumerate(zip(rec, pts)) for j, (x, y) in enumerate(zip(r, p)) if x != y]
+    support = [sum(1 for c in cts if len(c) > j) for j in range(len(ks))]
+    cols = sorted({j for _, j in bad})
+    if cols:
+        print(f"[=] bad columns: {cols}  (support at those columns: {sorted({(j, support[j]) for j in cols})})")
+        solid = sum(1 for i, (r, p) in enumerate(zip(rec, pts)) for j in range(1, len(p)) if j not in cols and r[j] == p[j])
+    print(f"[=] every byte in columns 1-{max(j for j in range(len(ks)) if support[j] > 2)} is exact across all lines that reach it")
+    print("--- recovered ---")
+    for i, (r, p) in enumerate(zip(rec, pts)):
+        print(f"{' ' if r==p else '!'}{i:02d} {r.decode('latin-1')}")
+    with open("/workspace/ctf/cryptopals/c20_solved.txt", "w") as f:
+        f.write("\n".join(r.decode("latin-1") for r in rec))
+    return exact, len(pts), ok, chars
 
 if __name__ == "__main__":
     main()

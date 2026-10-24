@@ -1,5 +1,13 @@
 import base64, itertools
-data=base64.b64decode(open("6.txt").read())
+import pathlib, sys
+# input: cryptopals 6.txt. Look next to cwd, then data/ (repo layout).
+_cands = [pathlib.Path(sys.argv[1])] if len(sys.argv) > 1 else []
+_cands += [pathlib.Path("6.txt"), pathlib.Path("data/6.txt"),
+           pathlib.Path(__file__).resolve().parent.parent / "data" / "6.txt"]
+_src = next((c for c in _cands if c.exists()), None)
+if _src is None:
+    sys.exit("6.txt not found; pass it as argv[1] or keep it in data/")
+data=base64.b64decode(_src.read_text())
 def ham(a,b): return sum(bin(x^y).count("1") for x,y in zip(a,b))
 scores=[]
 for ks in range(2,41):

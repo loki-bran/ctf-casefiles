@@ -1,8 +1,27 @@
 # Cryptopals — Set 2, Challenge 12: Byte-at-a-time ECB decryption (Simple)  [SOLVED]
 
-Solver: /workspace/ctf/cryptopals/s2c12.py
+Solver: solvers/s2c12.py
 Oracle: AES-128-ECB( user_input || secret ) under a fixed random key, PKCS#7 padded.
 This is a "break" challenge: no key given, no brute force. Recover the secret.
+
+
+## Reproduce this
+
+Known misses: none. 138/138 bytes, and the attack has no randomness in it.
+```
+pip install pycryptodome      # only dependency
+python3 solvers/s2c12.py
+```
+Expected:
+```
+secret len (truth) : 138
+recovered  : 138 bytes
+exact match: True
+```
+then the secret itself. No randomness anywhere in the attack, so the numbers do
+not move between runs. Secret length is `f(0) - n_jump`, not the first growth
+observation: the padding adds a whole block when the input is already aligned,
+which is the trap that cost me the first draft.
 
 ## The attack (reproducible)
 The oracle appends an unknown 138-byte secret to whatever I feed it, then encrypts

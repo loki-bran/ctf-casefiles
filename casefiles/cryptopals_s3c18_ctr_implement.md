@@ -1,8 +1,22 @@
 # Cryptopals Set 3, Challenge 18 — Implement CTR (stream cipher mode)
 
 **Status:** SOLVED, reproducible.
-**Solver:** `/workspace/ctf/cryptopals/s3c18.py`
+**Solver:** `solvers/s3c18.py`
 **Date:** 2026-10-22
+
+
+## Reproduce this
+
+Known misses: none. Round-trip is byte-identical; this one is a build, not a break.
+```
+pip install pycryptodome
+python3 solvers/s3c18.py
+```
+Expected last lines:
+```
+round-trip : identical (52/52 bytes)
+extra      : 49-byte non-aligned message round-trips under nonce=7
+```
 
 ## The target
 ```
@@ -30,7 +44,7 @@ and the "attack" is knowing the counter is little-endian and counting *blocks*,
 not bytes. Get that wrong and the keystream is garbage.
 
 ```
-$ python3 ctf/cryptopals/s3c18.py
+$ python3 solvers/s3c18.py
 ciphertext : 2fbee76b...a0e2d215
 plaintext  : Yo, VIP Let's kick it Ice, Ice, baby Ice, Ice, baby
 round-trip : identical (52/52 bytes)
