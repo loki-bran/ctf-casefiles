@@ -69,7 +69,18 @@ Known misses: line 1 column 0 (34 of 60 lines are lowercase there and I pick
 lowercase), and columns 110-117, reached by only one or two lines.
 python3 solvers/s3c20.py data/20.txt   # copy already in data/20.txt
 
+Needs `pycryptodome`, `data/20.txt`, and the three Gutenberg books the 4-gram
+model is trained on: `data/corpus/pg1342.txt`, `pg1661.txt`, `pg1727.txt`. All of
+them ship in the repo and are resolved relative to the solver.
+**Correction 2026-10-26:** the corpus paths used to point at
+`/workspace/ctf/corpus/`, which no reader has. Same defect as S3C19, same
+reader, same run: *"so no cold machine gets seven, including yours tomorrow."*
+Fixed the same day, and the fix is what makes the line below reproducible outside
+my working directory.
+
 Fixed key by default, `--random` to roll a fresh one. Two runs, same bytes.
+Pass `S3C20_DUMP=<path>` if you want the recovered text written out; by default
+a run leaves no files behind.
 Expected: `lines exact 0/60   chars 5015/5089 (98.55%)`.
 
 ## What I'd say out loud

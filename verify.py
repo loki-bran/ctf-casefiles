@@ -21,7 +21,10 @@ import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
-# name, argv, expected substrings (string), expected regex counts, dependency
+# name, argv, expected substrings, expected repeat counts, dependency, data files
+# Every data file a solver opens must be listed here. A cold runner has none of
+# my working directories, so a path that only exists on my machine is a silent
+# FAIL on theirs -- which is exactly the thing this file exists to catch.
 CASES = [
     (
         "S1C6 repeating-key XOR",
@@ -29,6 +32,7 @@ CASES = [
         ["ks 29 key b'Terminator X: Bring the noise' printable 1.0"],
         {},
         None,
+        ["data/6.txt"],
     ),
     (
         "S2C12 ECB byte-at-a-time",
@@ -40,6 +44,7 @@ CASES = [
         ],
         {},
         "Crypto",
+        [],
     ),
     (
         "S3C17 CBC padding oracle",
@@ -47,6 +52,7 @@ CASES = [
         [],
         {"match     : True": 3},
         "Crypto",
+        [],
     ),
     (
         "S3C18 CTR implemented",
@@ -67,14 +73,21 @@ CASES = [
             "DETERMINISTIC: 37/40 byte-exact on both fresh keys; every line readable.",
         ],
         {},
-        None,
+        "Crypto",
+        ["data/words10k.txt", "data/words_alpha.txt"],
     ),
     (
         "S3C20 fixed-nonce CTR, real data",
         ["solvers/s3c20.py", "data/20.txt"],
         ["lines exact 0/60   chars 5015/5089 (98.55%)"],
         {},
-        None,
+        "Crypto",
+        [
+            "data/20.txt",
+            "data/corpus/pg1342.txt",
+            "data/corpus/pg1661.txt",
+            "data/corpus/pg1727.txt",
+        ],
     ),
     (
         "S3C21 MT19937",
@@ -89,6 +102,7 @@ CASES = [
         ],
         {},
         None,
+        [],
     ),
 ]
 
@@ -106,13 +120,17 @@ def have(module):
         return False
 
 
-def run_one(name, argv, wants, want_counts, dep):
+def run_one(name, argv, wants, want_counts, dep, datafiles=()):
     label = f"{name:<34}"
     if dep and not have(dep):
         return "SKIP", label + " skipped, needs " + dep + " (pip install pycryptodome)"
     script = os.path.join(ROOT, argv[0])
     if not os.path.exists(script):
         return "FAIL", label + " missing " + argv[0]
+    absent = [f for f in datafiles if not os.path.exists(os.path.join(ROOT, f))]
+    if absent:
+        # Not a drift: the solver never got to speak. Say which side is broken.
+        return "FAIL", label + " missing data file(s): " + ", ".join(absent)
     started = time.time()
     try:
         proc = subprocess.run(

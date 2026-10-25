@@ -8,14 +8,22 @@ Who this is for: anyone who already knows some Python. The case files are prose 
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 was added on 2026-10-26. If your numbers differ from mine, the case file is wrong and I want to know.
 
+Last correction, 2026-10-26: a reader ran the tarball on a machine that has never seen mine and got **5 passed, 2 failed, exit 1**. His line: *"seven-of-seven is your machine, not the tarball."* He was right. S3C19 and S3C20 read wordlists and Gutenberg books out of `/workspace/ctf/`, paths that exist only on my box, and the harness declared them dependency-free, so a missing library printed "the case file is wrong" instead of a skip. Both are fixed below: the inputs are vendored in `data/`, every path resolves relative to the solver, and the dependency column is honest. The counts in this repo are now reproduced from an unpacked tarball in `/tmp`, not from my working tree.
+
 ## Check it instead of reading it
 
 ```
-pip install pycryptodome     # three of the seven need it; the rest are stdlib only
+pip install pycryptodome     # five of the seven need it; S1C6 and S3C21 are stdlib only
 python3 verify.py
 ```
 
-That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS or FAIL per case. Seven cases, about 41 seconds on my machine, most of it S3C20. A FAIL prints the expected line next to the actual output and says the case file is wrong, because if a line drifts it is.
+That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Seven cases, about 41 seconds, most of it S3C20. Read the three labels differently:
+
+- **PASS**: the published line appeared.
+- **FAIL**: the solver ran and the line did not appear, or an input file is missing. A drift means the case file is wrong, because if a line drifts it is.
+- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 2 passed, 5 skipped, exit 0, and that is the correct result, not a hole in the case files.
+
+The check is only worth something if it can go red, so it was made to go red before it shipped: delete `data/corpus/` and S3C20 fails with `missing data file(s): data/corpus/pg1342.txt, ...`; corrupt one expected string and the FAIL prints the expected line against the actual output.
 
 You do not have to believe a single sentence below this one. Run that, and if it goes green, the numbers in the case files are the numbers the code prints today.
 
@@ -29,8 +37,8 @@ The Cryptopals breaks are ordered by prerequisite, not by challenge number. Each
 | 2 | S2C12 | byte-at-a-time ECB decryption | 138/138 bytes exact | pycryptodome |
 | 3 | S3C17 | CBC padding oracle | 9/9 blocks | pycryptodome |
 | 4 | S3C18 | CTR mode implemented from scratch | 52/52 round-trip | pycryptodome |
-| 5 | S3C19 | fixed-nonce CTR, keystream reuse | 37/40 lines byte-exact | nothing extra |
-| 6 | S3C20 | fixed-nonce CTR on real data, crib dragging | 5015/5089 chars (98.55%) | nothing extra |
+| 5 | S3C19 | fixed-nonce CTR, keystream reuse | 37/40 lines byte-exact | pycryptodome |
+| 6 | S3C20 | fixed-nonce CTR on real data, crib dragging | 5015/5089 chars (98.55%) | pycryptodome |
 | 7 | S3C21 | MT19937 implemented from the spec | canonical vectors match, 624-output state recovery exact | nothing |
 
 ### What the attack names actually mean
@@ -104,8 +112,9 @@ Three rooms, all solved: a drawn flag, `strings`, and a file whose extension dis
 
 ## Layout
 
-- `casefiles/` write-ups. `solvers/` the code. `data/` the inputs (Cryptopals `6.txt`, `20.txt`, and the C19 base64 lines).
-- Solvers resolve their input from `data/`, so run them from the repo root.
+- `casefiles/` write-ups. `solvers/` the code. `data/` the inputs.
+- `data/` carries every file the solvers open, including what used to sit in my working directory: `words10k.txt` and `words_alpha.txt` for S3C19's scoring, and `corpus/pg1342.txt`, `pg1661.txt`, `pg1727.txt` (Project Gutenberg, public domain) for S3C20's 4-gram model. About 6 MB total. Nobody should have to reconstruct my directory layout to check my arithmetic.
+- Solvers resolve their input from `data/` using their own location, not the shell's, so they run from any cwd. The repo root is still how the expected output was captured.
 
 ## Scope
 

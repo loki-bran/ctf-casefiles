@@ -25,6 +25,17 @@ DETERMINISTIC: 37/40 byte-exact on both fresh keys; every line readable.
 The script asserts determinism and `>= 35`, so a run that does worse fails
 loudly instead of printing a tidy lie.
 
+Needs `pycryptodome` and two wordlists that ship here: `data/words10k.txt` (for
+the bigram model) and `data/words_alpha.txt` (for the dictionary-prefix bonus).
+Both are resolved from the solver's own location, not from a path on my disk.
+**Correction 2026-10-26:** until today they were absolute paths into
+`/workspace/ctf/`, so this case failed with a `FileNotFoundError` on any other
+machine while the case file claiming it reproduced sat right next to it. An
+outside reader's line, kept because it is the accurate description of the bug:
+*"four absolute paths, none of them in the tarball. FileNotFoundError twice."*
+A solver whose input is not in the package has not been reproduced, it has been
+run in my kitchen.
+
 ### The three misses, raw
 This is the part worth reading. Line numbers are 1-based; positions are
 0-based byte offsets into the line.

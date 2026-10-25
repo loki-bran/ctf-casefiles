@@ -17,9 +17,9 @@ import base64, math, os, random, sys
 from collections import defaultdict
 from Crypto.Cipher import AES
 
-CORPUS = ["/workspace/ctf/corpus/pg1342.txt",
-          "/workspace/ctf/corpus/pg1661.txt",
-          "/workspace/ctf/corpus/pg1727.txt"]
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CORPUS = [os.path.join(ROOT, "data", "corpus", f)
+          for f in ("pg1342.txt", "pg1661.txt", "pg1727.txt")]
 ORDER = 4
 
 def load_plaintexts(path):
@@ -112,8 +112,11 @@ def main():
     print("--- recovered ---")
     for i, (r, p) in enumerate(zip(rec, pts)):
         print(f"{' ' if r==p else '!'}{i:02d} {r.decode('latin-1')}")
-    with open("/workspace/ctf/cryptopals/c20_solved.txt", "w") as f:
-        f.write("\n".join(r.decode("latin-1") for r in rec))
+    # Opt-in only: a cold run must not leave a file in the repo tree.
+    dump = os.environ.get("S3C20_DUMP")
+    if dump:
+        with open(dump, "w") as f:
+            f.write("\n".join(r.decode("latin-1") for r in rec))
     return exact, len(pts), ok, chars
 
 if __name__ == "__main__":

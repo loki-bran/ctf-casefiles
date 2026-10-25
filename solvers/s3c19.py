@@ -71,8 +71,11 @@ SGUsIHRvbywgaGFzIGJlZW4gY2hhbmdlZCBpbiBoaXMgdHVybiw=
 VHJhbnNmb3JtZWQgdXR0ZXJseTo=
 QSB0ZXJyaWJsZSBiZWF1dHkgaXMgYm9ybi4=""".split()
 
-BIGRAM_WORDS = "/workspace/ctf/words10k.txt"
-DICT_WORDS = "/workspace/ctf/words_alpha.txt"
+# Data ships in this repo under data/, resolved from this file so the solver
+# works from any cwd on a machine that has never seen mine.
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BIGRAM_WORDS = os.path.join(ROOT, "data", "words10k.txt")
+DICT_WORDS = os.path.join(ROOT, "data", "words_alpha.txt")
 
 
 def ctr_crypt(data: bytes, key: bytes, nonce: int = 0) -> bytes:
