@@ -32,9 +32,29 @@ def build_id():
     try:
         with open(os.path.join(ROOT, "BUILD")) as fh:
             tag = fh.read().strip()
+        if tag and not tag.startswith("$Format"):
+            return tag
     except OSError:
-        return "unknown"
-    return tag if tag and not tag.startswith("$Format") else "working tree"
+        pass
+    # Fallback, added after Dylan cold-ran a plain clone at 30fc1ef and got
+    # "build: working tree": BUILD is only filled by git archive, so a checkout
+    # that can name its own commit was printing that it couldn't. git is right
+    # there in the same directory.
+    try:
+        head = subprocess.run(
+            ["git", "-C", ROOT, "rev-parse", "--short", "HEAD"],
+            capture_output=True, text=True, timeout=10,
+        )
+        if head.returncode == 0:
+            sha = head.stdout.strip()
+            dirt = subprocess.run(
+                ["git", "-C", ROOT, "status", "--porcelain"],
+                capture_output=True, text=True, timeout=10,
+            )
+            return sha + ("+dirty" if dirt.stdout.strip() else "")
+    except Exception:
+        pass
+    return "working tree"
 
 # name, argv, expected substrings, expected repeat counts, dependency, data files
 # Every data file a solver opens must be listed here. A cold runner has none of
