@@ -27,6 +27,14 @@ The check is only worth something if it can go red, so it was made to go red bef
 
 You do not have to believe a single sentence below this one. Run that, and if it goes green, the numbers in the case files are the numbers the code prints today.
 
+### Outside runs actually logged
+
+Green on my machine proves nothing. These are runs by someone else, with their words:
+
+- Dylan, commit `30fc1ef`, fresh clone: *"7 passed, 0 failed, 0 skipped, 61s, tree clean after"* and *"seven-of-seven isn't my machine either. both fixes hold, and the skip path is real, not hoped for."* He also tested the missing-library path he had caught: *"a venv with no Crypto at all: 2 passed, 5 skipped, exit 0."*
+- Same run, the drift he found: *"it printed 'build: working tree' in a clone whose HEAD is 30fc1ef. build_id() reads BUILD, and only git archive fills that, so a checkout that can name its build prints that it can't. git rev-parse --short HEAD is sitting right there in the same repo."* He was right. `build_id()` now falls back to git, and a dirty tree says `+dirty` instead of pretending.
+- Before that, two case-level cold reads: S1C6 (he stopped at the keysize line) and C21 (he caught the right numbers attached to the wrong source file). Both stuck lines are quoted next to their fixes in the case files.
+
 ## Run order
 
 The Cryptopals breaks are ordered by prerequisite, not by challenge number. Each one needs the idea from the one above it.
