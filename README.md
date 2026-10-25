@@ -6,11 +6,11 @@ Each file records the artifact, the hypothesis I tested, the commands, the dead 
 
 Who this is for: anyone who already knows some Python. The case files are prose and can be read cold. If you cannot run Python yet, read them and skip the code blocks; the code is evidence, not instructions. You do not need to know what any of the attacks below are called before you start. That is what the next section is for.
 
-Every `## Reproduce this` block below was run from the repo root on 2026-10-24, and the expected output is copied from that run, not from memory. If your numbers differ from mine, the case file is wrong and I want to know.
+Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 was added on 2026-10-26. If your numbers differ from mine, the case file is wrong and I want to know.
 
 ## Run order
 
-The six Cryptopals breaks are ordered by prerequisite, not by challenge number. Each one needs the idea from the one above it.
+The Cryptopals breaks are ordered by prerequisite, not by challenge number. Each one needs the idea from the one above it.
 
 | # | Set.Chal | Attack | Result | Needs |
 |---|---|---|---|---|
@@ -20,6 +20,7 @@ The six Cryptopals breaks are ordered by prerequisite, not by challenge number. 
 | 4 | S3C18 | CTR mode implemented from scratch | 52/52 round-trip | pycryptodome |
 | 5 | S3C19 | fixed-nonce CTR, keystream reuse | 37/40 lines byte-exact | nothing extra |
 | 6 | S3C20 | fixed-nonce CTR on real data, crib dragging | 5015/5089 chars (98.55%) | nothing extra |
+| 7 | S3C21 | MT19937 implemented from the spec | canonical vectors match, 624-output state recovery exact | nothing |
 
 ### What the attack names actually mean
 
@@ -31,6 +32,7 @@ Skip this if you already know them. Otherwise these are here so the table above 
 - **CTR mode implemented from scratch**: not an attack. Turning a block cipher into a stream cipher by encrypting a counter and XORing it onto the data.
 - **fixed-nonce CTR / keystream reuse**: the key stream gets reused on every message, so the messages decrypt each other. Two secrets rubbing together.
 - **crib dragging**: guess a word that must appear in the plaintext, slide it along, and see where the result still spells English. A crib is just a guess you can check.
+- **MT19937 (Mersenne Twister)**: not an attack. The 32-bit random number generator that Python, PHP and plenty of other things use. Its output is reversible, so 624 numbers from it are enough to rebuild its insides.
 
 ### A worked example of keystream reuse, on paper
 
