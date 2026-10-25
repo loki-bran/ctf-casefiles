@@ -41,11 +41,14 @@ def breakit(ks):
         col=bytes(b[c] for b in blocks if len(b)>c)
         key.append(single(col)[1])
     return bytes(key)
+# No printability gate. Ranked by normalised Hamming distance; printability is
+# shown as a flag only, because it cannot separate a true key from junk that
+# happens to print (see "The gate isn't the filter" in the case file).
 for _,ks in scores[:8]:
     k=breakit(ks)
     p=bytes(data[i]^k[i%len(k)] for i in range(len(data)))
     printable=sum(1 for b in p if 32<=b<127 or b in (9,10,13))/len(p)
     print("ks",ks,"key",k,"printable",round(printable,3))
-    if printable>0.9:
-        print("----")
-        print(p.decode("latin-1")[:600])
+    preview=p.decode("latin-1").replace("\n","\\n")[:100]
+    print("   preview:",preview)
+print("pick: ks",scores[0][1],"on lowest normalised distance",round(scores[0][0],3))

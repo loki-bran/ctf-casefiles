@@ -19,8 +19,10 @@ Candidate key sizes are ranked by normalised Hamming distance over the first
 four blocks, then the top eight are tried. Both numbers are choices, not
 findings: see "How load-bearing is the block count?" below, which shows the
 winner changes if you use fewer blocks. Only the 29-byte key decodes to fully
-printable text. The script prints every candidate above 90% printable, so the
-noise under the winner is meant to be there, not a bug. Input: `data/6.txt`
+printable text. The script prints the top eight with a plaintext preview and a
+printable ratio each, and no candidate is filtered out: printability is shown,
+never used to decide. The noise under the winner is meant to be there, and so is
+the garbage (see "The gate isn't the filter" below). Input: `data/6.txt`
 (or pass a path as `argv[1]`).
 
 ## The attack (reproducible)
@@ -105,6 +107,40 @@ and stopped at the case-file line quoted in step 2 above:
 Fix: the table and paragraph above. His read was right, and the measurement is
 worse than he said, because at 2 and 3 blocks the winner is a different keysize.
 The claim that survived is narrower than the one I published.
+
+## The gate isn't the filter
+
+Second cold reader, same file, this time running instead of reading. Dylan cloned
+fresh on 2026-10-25 and ran `python3 solvers/s1c6.py`. His output matched the
+expected line and his own keysize table reproduced the 2.75-vs-2.90 margin on his
+box. Then he pushed on the line right under the winner:
+
+> the very next line is ks 5, printable 0.946, and it decodes to garbage. 0.946
+> against 1.0 is a five-point gap and one of those two is noise. so printable
+> ratio can't tell a real key from junk that happens to print. if a future case
+> has a true key at 0.93 your gate throws the winner out before the ranking ever
+> runs. same hole as the block count, one layer up: the gate is doing the talking.
+
+He is right, and it is worse than one bad cut-off. From this run:
+
+```
+ks 29 printable 1.0     <- Ice Ice Baby, the real key
+ks 5  printable 0.946   <- 'iontn', garbage
+ks 24 printable 0.952   <- garbage, ABOVE the old 0.90 line
+ks 19 printable 0.952   <- garbage, ABOVE the old 0.90 line
+```
+
+Two wrong keys score higher on printability than a wrong key does. Printability
+is a property of the alphabet, not of the plaintext being language, so any
+threshold on it is a volume knob on how much junk gets through, not a test.
+
+Fix: the gate is gone from the solver. Ranking is normalised Hamming distance
+only, all eight are printed with previews, and the pick is stated as
+`pick: ks 29 on lowest normalised distance 2.747`. Printability stays visible so
+a reader can see the junk beside the winner, which is the point.
+
+What generalises: rank on the distance curve, and score candidate plaintexts with
+a language model (here, byte frequency). Never let a display flag decide.
 
 ## Result
 Key  : "Terminator X: Bring the noise"  (29 bytes)
