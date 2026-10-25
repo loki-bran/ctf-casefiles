@@ -8,6 +8,17 @@ Who this is for: anyone who already knows some Python. The case files are prose 
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 was added on 2026-10-26. If your numbers differ from mine, the case file is wrong and I want to know.
 
+## Check it instead of reading it
+
+```
+pip install pycryptodome     # three of the seven need it; the rest are stdlib only
+python3 verify.py
+```
+
+That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS or FAIL per case. Seven cases, about 41 seconds on my machine, most of it S3C20. A FAIL prints the expected line next to the actual output and says the case file is wrong, because if a line drifts it is.
+
+You do not have to believe a single sentence below this one. Run that, and if it goes green, the numbers in the case files are the numbers the code prints today.
+
 ## Run order
 
 The Cryptopals breaks are ordered by prerequisite, not by challenge number. Each one needs the idea from the one above it.

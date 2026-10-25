@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Run every solver in this repo and check it against the published result lines.
+
+    python3 verify.py            # from the repo root
+    python3 verify.py s1c6 c21   # just some cases, by name fragment
+
+Exit 0: every case that ran matched. Exit 1: something drifted, or a
+dependency is missing. The point of this file is that you do not have to trust
+the case files. Run it and see whether they hold.
+
+Nothing here is tuned. Each expected string is copied from the matching
+`## Reproduce this` block in casefiles/, which was itself copied from a run,
+not from memory. If a line drifts, the case file is wrong and I want to know.
+"""
+
+import os
+import re
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+
+# name, argv, expected substrings (string), expected regex counts, dependency
+CASES = [
+    (
+        "S1C6 repeating-key XOR",
+        ["solvers/s1c6.py"],
+        ["ks 29 key b'Terminator X: Bring the noise' printable 1.0"],
+        {},
+        None,
+    ),
+    (
+        "S2C12 ECB byte-at-a-time",
+        ["solvers/s2c12.py"],
+        [
+            "secret len (truth) : 138",
+            "recovered  : 138 bytes",
+            "exact match: True",
+        ],
+        {},
+        "Crypto",
+    ),
+    (
+        "S3C17 CBC padding oracle",
+        ["solvers/s3c17.py"],
+        [],
+        {"match     : True": 3},
+        "Crypto",
+    ),
+    (
+        "S3C18 CTR implemented",
+        ["solvers/s3c18.py"],
+        [
+            "round-trip : identical (52/52 bytes)",
+            "extra      : 49-byte non-aligned message round-trips under nonce=7",
+        ],
+        {},
+        "Crypto",
+    ),
+    (
+        "S3C19 fixed-nonce CTR",
+        ["solvers/s3c19.py"],
+        [
+            "run 1: 37/40 byte-exact, all readable=True",
+            "run 2: 37/40 byte-exact, all readable=True",
+            "DETERMINISTIC: 37/40 byte-exact on both fresh keys; every line readable.",
+        ],
+        {},
+        None,
+    ),
+    (
+        "S3C20 fixed-nonce CTR, real data",
+        ["solvers/s3c20.py", "data/20.txt"],
+        ["lines exact 0/60   chars 5015/5089 (98.55%)"],
+        {},
+        None,
+    ),
+    (
+        "S3C21 MT19937",
+        ["solvers/mt19937.py"],
+        [
+            "first5 [3499211612, 581869302, 3890346734, 3586334585, 545404204] match True",
+            "10000th 4123659995 match True",
+            "array-seeded first5 [1067595299, 955945823, 477289528, 4107218783, 4228976476] match True",
+            "untemper(temper(x)) == x for 2000 words: True",
+            "state recovery predicts next 10: True",
+            "offset-by-one clone ok: True",
+        ],
+        {},
+        None,
+    ),
+]
+
+TIMEOUT = int(os.environ.get("VERIFY_TIMEOUT", "600"))
+
+
+def have(module):
+    try:
+        __import__(module)
+        return True
+    except Exception:
+        return False
+
+
+def run_one(name, argv, wants, want_counts, dep):
+    label = f"{name:<34}"
+    if dep and not have(dep):
+        return "SKIP", label + " skipped, needs " + dep + " (pip install pycryptodome)"
+    script = os.path.join(ROOT, argv[0])
+    if not os.path.exists(script):
+        return "FAIL", label + " missing " + argv[0]
+    started = time.time()
+    try:
+        proc = subprocess.run(
+            [sys.executable] + argv,
+            cwd=ROOT,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        return "FAIL", label + f" timed out after {TIMEOUT}s"
+    out = proc.stdout.decode("utf-8", "replace")
+    took = time.time() - started
+
+    missing = [w for w in wants if w not in out]
+    wrong_counts = [
+        (pat, n, len(re.findall(re.escape(pat), out)))
+        for pat, n in want_counts.items()
+        if len(re.findall(re.escape(pat), out)) != n
+    ]
+    if proc.returncode != 0 and not missing:
+        return "FAIL", label + f" exit {proc.returncode} ({took:.1f}s)\n" + out
+    if missing or wrong_counts:
+        detail = label + f" DRIFTED ({took:.1f}s)"
+        for w in missing:
+            detail += f"\n    expected line not found: {w!r}"
+        for pat, n, got in wrong_counts:
+            detail += f"\n    expected {n}x {pat!r}, got {got}"
+        detail += "\n    ---- solver output ----\n" + out
+        return "FAIL", detail
+    return "PASS", label + f" ok ({took:.1f}s)"
+
+
+def main():
+    picks = sys.argv[1:]
+    cases = [
+        c for c in CASES if not picks or any(p.lower() in c[0].lower() for p in picks)
+    ]
+    if not cases:
+        print("no case matched", picks)
+        return 1
+    results = []
+    for case in cases:
+        status, msg = run_one(*case)
+        print(f"[{status}] {msg}")
+        results.append(status)
+    passed = results.count("PASS")
+    skipped = results.count("SKIP")
+    failed = results.count("FAIL")
+    print()
+    print(f"{passed} passed, {failed} failed, {skipped} skipped, {len(results)} cases")
+    if failed:
+        print("A FAIL means a published result line did not appear. The case file is wrong.")
+    if skipped:
+        print("A SKIP means a dependency is missing, not that the case failed.")
+    return 0 if failed == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

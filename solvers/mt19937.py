@@ -22,6 +22,35 @@ class MT19937:
             prev = self.mt[i - 1]
             self.mt[i] = (1812433253 * (prev ^ (prev >> 30)) + i) & MASK
 
+    def init_by_array(self, key):
+        """init_by_array from mt19937ar.c, verbatim arithmetic."""
+        self.mt[0] = 19650218 & MASK
+        for i in range(1, N):
+            prev = self.mt[i - 1]
+            self.mt[i] = (1812433253 * (prev ^ (prev >> 30)) + i) & MASK
+        i, j = 1, 0
+        for _ in range(max(N, len(key))):
+            prev = self.mt[i - 1]
+            self.mt[i] = (self.mt[i] ^ ((prev ^ (prev >> 30)) * 1664525)) & MASK
+            self.mt[i] = (self.mt[i] + key[j] + j) & MASK
+            i += 1
+            j += 1
+            if i >= N:
+                self.mt[0] = self.mt[N - 1]
+                i = 1
+            if j >= len(key):
+                j = 0
+        for _ in range(N - 1):
+            prev = self.mt[i - 1]
+            self.mt[i] = (self.mt[i] ^ ((prev ^ (prev >> 30)) * 1566083941)) & MASK
+            self.mt[i] = (self.mt[i] - i) & MASK
+            i += 1
+            if i >= N:
+                self.mt[0] = self.mt[N - 1]
+                i = 1
+        self.mt[0] = 0x80000000
+        self.idx = N
+
     def twist(self):
         for i in range(N):
             y = (self.mt[i] & UPPER) | (self.mt[(i + 1) % N] & LOWER)
@@ -37,6 +66,12 @@ class MT19937:
         y = self.mt[self.idx]
         self.idx += 1
         return temper(y)
+
+
+def from_array(key):
+    rng = MT19937(5489)
+    rng.init_by_array(key)
+    return rng
 
 
 def temper(y):
@@ -72,8 +107,9 @@ def untemper(y):
 
 
 def main():
-    # 1. Canonical vectors from the MT19937 distribution (mt19937ar.out,
-    #    seed 5489). These come from the reference implementation, not me.
+    # 1. Two reference seedings, labelled by entry point, because the two
+    #    produce different streams and mixing them up is how a case file lies.
+    #    init_genrand(5489): the values mt19937ar.c's main test prints.
     rng = MT19937(5489)
     stream = [rng.next_u32() for _ in range(10000)]
     first5 = stream[:5]
@@ -81,6 +117,14 @@ def main():
     v10000 = stream[9999]
     print("first5", first5, "match", first5 == want5)
     print("10000th", v10000, "match", v10000 == 4123659995)
+
+    #    init_by_array([0x123,0x234,0x345,0x456]): the values the distributed
+    #    mt19937ar.out opens with. Different seeding, different stream.
+    arr_rng = from_array([0x123, 0x234, 0x345, 0x456])
+    arr5 = [arr_rng.next_u32() for _ in range(5)]
+
+    want_arr5 = [1067595299, 955945823, 477289528, 4107218783, 4228976476]
+    print("array-seeded first5", arr5, "match", arr5 == want_arr5)
 
     # 2. Temper/untemper round trip on random-looking words.
     probe = [(i * 2654435761) & MASK for i in range(1, 2001)]

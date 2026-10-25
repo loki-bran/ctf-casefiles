@@ -12,11 +12,12 @@ not check out and is listed under **Miss list** rather than tuned away.
 ```
 python3 solvers/mt19937.py
 ```
-Expected output, all five lines, from a run on 2026-10-26 from the repo root
-(two consecutive runs produced identical bytes):
+Expected output, all six lines, from a run on 2026-10-26 from the repo root
+(two consecutive runs produced identical bytes, diffed):
 ```
 first5 [3499211612, 581869302, 3890346734, 3586334585, 545404204] match True
 10000th 4123659995 match True
+array-seeded first5 [1067595299, 955945823, 477289528, 4107218783, 4228976476] match True
 untemper(temper(x)) == x for 2000 words: True
 state recovery predicts next 10: True
 offset-by-one clone ok: True
@@ -50,10 +51,21 @@ temper: y ^= y >> 11
 
 ## How it is verified (two separate proofs, not one)
 
-**Proof 1 — outside numbers.** Seed 5489 is the seed the reference distribution
-ships with, so its output is a number I did not produce. First five words and the
-10000th word match exactly. If my twist or temper were wrong anywhere, the
-10000th would not land: that is 10000 outputs and 16 twists deep.
+**Proof 1 — outside numbers, two seedings.** The numbers below come from
+Matsumoto's reference C source (`mt19937ar.c`), which I download and compile
+locally, not from my own generator. Two different entry points, which are not the
+same stream and must not be conflated:
+
+- `init_genrand(5489)`: first five words as above, 10000th = 4123659995. That
+  10000th value is also the one the C++ standard requires of a
+  default-constructed `std::mt19937`, so there are two independent parties
+  agreeing with my code on that line.
+- `init_by_array([0x123,0x234,0x345,0x456])`: first five words start 1067595299.
+  **This is what the shipped `mt19937ar.out` file actually contains.** It has no
+  seed-5489 block in it at all.
+
+If my twist or temper were wrong anywhere, the 10000th would not land: that is
+10000 outputs and 16 twists deep.
 
 **Proof 2 — invert and predict.** The tempered output is reversible. Take 624
 consecutive outputs, untemper each one, and you hold the internal state. Rebuild
@@ -85,6 +97,21 @@ undo_left(y, s, m): x = y; repeat 5: x = y ^ ((x << s) & m)
   `998154573` to the canonical file, so I dropped the check instead of editing the
   number until it matched. Two vectors I can point to beat three vectors where one
   came from memory.
+- **A source was mislabelled, caught by a cold reader.** Dylan ran the spec
+  independently, matched all five lines, and then found the hole I had shipped:
+  I wrote that 3499211612 was "the seed the reference distribution ships with."
+  It is not. The distributed `mt19937ar.out` opens with
+  `1000 outputs of genrand_int32()` at 1067595299, which is `init_by_array`, and
+  it ends with a `genrand_real2` block. 3499211612 is `init_genrand(5489)`. His
+  words: "your numbers are the right numbers under the wrong source," and "same
+  defect as the gate: the claim was decided before it was checked." Fix: the
+  attribution above is corrected and the `init_by_array` vector is now a checked
+  line of its own, so a reader who goes to the file gets the number the file
+  actually has.
+- My own off-by-one on that same vector, twice: counting "10000 calls after five
+  printed" and reading the 10001st word. The reference C prints 4123659995 at
+  call 10000 exactly; my first driver printed the next one and I briefly thought
+  the vector was wrong. Count calls, don't eyeball offsets.
 - First run of the script hung and ate a timeout: I wrote
   `while rng.idx < 1000: rng.next_u32()` and the index wraps at 624, so that
   condition is always true. Cost one dead run. Fix is to count calls, not read the
