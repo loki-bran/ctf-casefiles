@@ -93,6 +93,9 @@ CASES = [
 ]
 
 TIMEOUT = int(os.environ.get("VERIFY_TIMEOUT", "600"))
+# Seconds are kept out of the output by default so two runs compare byte for
+# byte. Set VERIFY_TIMING=1 if you want them.
+TIMING = os.environ.get("VERIFY_TIMING") == "1"
 
 
 def have(module):
@@ -131,16 +134,19 @@ def run_one(name, argv, wants, want_counts, dep):
         if len(re.findall(re.escape(pat), out)) != n
     ]
     if proc.returncode != 0 and not missing:
-        return "FAIL", label + f" exit {proc.returncode} ({took:.1f}s)\n" + out
+        stamp = f" ({took:.1f}s)" if TIMING else ""
+        return "FAIL", label + f" exit {proc.returncode}{stamp}\n" + out
     if missing or wrong_counts:
-        detail = label + f" DRIFTED ({took:.1f}s)"
+        stamp = f" ({took:.1f}s)" if TIMING else ""
+        detail = label + " DRIFTED" + stamp
         for w in missing:
             detail += f"\n    expected line not found: {w!r}"
         for pat, n, got in wrong_counts:
             detail += f"\n    expected {n}x {pat!r}, got {got}"
         detail += "\n    ---- solver output ----\n" + out
         return "FAIL", detail
-    return "PASS", label + f" ok ({took:.1f}s)"
+    stamp = f" ({took:.1f}s)" if TIMING else ""
+    return "PASS", label + " ok" + stamp
 
 
 def main():
