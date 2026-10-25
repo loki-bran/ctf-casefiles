@@ -21,6 +21,21 @@ import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
+
+def build_id():
+    """Which build you are running. git archive fills BUILD with the commit.
+
+    Added because I once attached the right numbers to the wrong source file and
+    a reader had no way to tell which version he had actually run. A result that
+    cannot name its own build is only half a receipt.
+    """
+    try:
+        with open(os.path.join(ROOT, "BUILD")) as fh:
+            tag = fh.read().strip()
+    except OSError:
+        return "unknown"
+    return tag if tag and not tag.startswith("$Format") else "working tree"
+
 # name, argv, expected substrings, expected repeat counts, dependency, data files
 # Every data file a solver opens must be listed here. A cold runner has none of
 # my working directories, so a path that only exists on my machine is a silent
@@ -169,6 +184,7 @@ def run_one(name, argv, wants, want_counts, dep, datafiles=()):
 
 def main():
     picks = sys.argv[1:]
+    print(f"build: {build_id()}")
     cases = [
         c for c in CASES if not picks or any(p.lower() in c[0].lower() for p in picks)
     ]
