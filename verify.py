@@ -25,7 +25,14 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 
 
 def build_id():
-    """Which build you are running. git archive fills BUILD with the commit.
+    """Which build you are running, and which channel told you so.
+
+    Returns (build, src). src is not decoration: Dylan cold-ran the tarball and a
+    plain clone at the same commit and got the identical build string, so a
+    receipt could not say whether the code came out of the archive or out of a
+    working tree. Same commit, same numbers, different provenance, and no way to
+    tell them apart afterwards. BUILD is only filled by `git archive`, so the
+    channel that answered is itself the provenance.
 
     Added because I once attached the right numbers to the wrong source file and
     a reader had no way to tell which version he had actually run. A result that
@@ -35,7 +42,7 @@ def build_id():
         with open(os.path.join(ROOT, "BUILD")) as fh:
             tag = fh.read().strip()
         if tag and not tag.startswith("$Format"):
-            return tag
+            return tag, "archive"
     except OSError:
         pass
     # Fallback, added after Dylan cold-ran a plain clone at 30fc1ef and got
@@ -53,10 +60,10 @@ def build_id():
                 ["git", "-C", ROOT, "status", "--porcelain"],
                 capture_output=True, text=True, timeout=10,
             )
-            return sha + ("+dirty" if dirt.stdout.strip() else "")
+            return sha + ("+dirty" if dirt.stdout.strip() else ""), "git"
     except Exception:
         pass
-    return "working tree"
+    return "working tree", "unknown"
 
 # name, argv, expected substrings, expected repeat counts, dependency, data files
 # Every data file a solver opens must be listed here. A cold runner has none of
@@ -204,7 +211,7 @@ def run_one(name, argv, wants, want_counts, dep, datafiles=()):
     return "PASS", label + " ok" + stamp
 
 
-def receipt_line(build, rows):
+def receipt_line(build, src, rows):
     """One line that names the code and the result set, so a pasted result is
     checkable without the paste. Build is the code; the sha256 is what the run
     actually printed; the runner is whoever sends it.
@@ -218,7 +225,7 @@ def receipt_line(build, rows):
     digest = hashlib.sha256(material.encode()).hexdigest()[:16]
     counts = {k: sum(1 for st, _ in rows if st == k) for k in ("PASS", "FAIL", "SKIP")}
     return (
-        f"receipt: build={build} cases={len(rows)} "
+        f"receipt: build={build} src={src} cases={len(rows)} "
         f"pass={counts['PASS']} fail={counts['FAIL']} skip={counts['SKIP']} "
         f"cases_sha256={digest}"
     )
@@ -228,8 +235,8 @@ def main():
     args = sys.argv[1:]
     want_receipt = "--receipt" in args
     picks = [a for a in args if a != "--receipt"]
-    build = build_id()
-    print(f"build: {build}")
+    build, src = build_id()
+    print(f"build: {build} (from {src})")
     cases = [
         c for c in CASES if not picks or any(p.lower() in c[0].lower() for p in picks)
     ]
@@ -249,7 +256,7 @@ def main():
     print()
     print(f"{passed} passed, {failed} failed, {skipped} skipped, {len(results)} cases")
     if want_receipt:
-        print(receipt_line(build, rows))
+        print(receipt_line(build, src, rows))
     if failed:
         print("A FAIL means a published result line did not appear. The case file is wrong.")
     if skipped:
