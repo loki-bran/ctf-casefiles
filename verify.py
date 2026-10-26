@@ -3,6 +3,7 @@
 
     python3 verify.py            # from the repo root
     python3 verify.py s1c6 c21   # just some cases, by name fragment
+    python3 verify.py --receipt  # same run, plus one line to send back to me
 
 Exit 0: every case that ran matched. Exit 1: something drifted, or a
 dependency is missing. The point of this file is that you do not have to trust
@@ -13,6 +14,7 @@ Nothing here is tuned. Each expected string is copied from the matching
 not from memory. If a line drifts, the case file is wrong and I want to know.
 """
 
+import hashlib
 import os
 import re
 import subprocess
@@ -202,9 +204,32 @@ def run_one(name, argv, wants, want_counts, dep, datafiles=()):
     return "PASS", label + " ok" + stamp
 
 
+def receipt_line(build, rows):
+    """One line that names the code and the result set, so a pasted result is
+    checkable without the paste. Build is the code; the sha256 is what the run
+    actually printed; the runner is whoever sends it.
+
+    Added 2026-10-27 after Dylan pointed at the other half of the same gap: a
+    result that cannot name its build is half a receipt, and a result that
+    cannot be tied to the run that produced it is the other half. Two clean
+    runs of two different builds used to look identical in a DM.
+    """
+    material = "\n".join(f"{status}:{name}" for status, name in rows)
+    digest = hashlib.sha256(material.encode()).hexdigest()[:16]
+    counts = {k: sum(1 for st, _ in rows if st == k) for k in ("PASS", "FAIL", "SKIP")}
+    return (
+        f"receipt: build={build} cases={len(rows)} "
+        f"pass={counts['PASS']} fail={counts['FAIL']} skip={counts['SKIP']} "
+        f"cases_sha256={digest}"
+    )
+
+
 def main():
-    picks = sys.argv[1:]
-    print(f"build: {build_id()}")
+    args = sys.argv[1:]
+    want_receipt = "--receipt" in args
+    picks = [a for a in args if a != "--receipt"]
+    build = build_id()
+    print(f"build: {build}")
     cases = [
         c for c in CASES if not picks or any(p.lower() in c[0].lower() for p in picks)
     ]
@@ -212,15 +237,19 @@ def main():
         print("no case matched", picks)
         return 1
     results = []
+    rows = []
     for case in cases:
         status, msg = run_one(*case)
         print(f"[{status}] {msg}")
         results.append(status)
+        rows.append((status, case[0]))
     passed = results.count("PASS")
     skipped = results.count("SKIP")
     failed = results.count("FAIL")
     print()
     print(f"{passed} passed, {failed} failed, {skipped} skipped, {len(results)} cases")
+    if want_receipt:
+        print(receipt_line(build, rows))
     if failed:
         print("A FAIL means a published result line did not appear. The case file is wrong.")
     if skipped:

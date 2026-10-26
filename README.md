@@ -8,7 +8,9 @@ Who this is for: anyone who already knows some Python. The case files are prose 
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 was added on 2026-10-26. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Last correction, 2026-10-26: a reader ran the tarball on a machine that has never seen mine and got **5 passed, 2 failed, exit 1**. His line: *"seven-of-seven is your machine, not the tarball."* He was right. S3C19 and S3C20 read wordlists and Gutenberg books out of `/workspace/ctf/`, paths that exist only on my box, and the harness declared them dependency-free, so a missing library printed "the case file is wrong" instead of a skip. Both are fixed below: the inputs are vendored in `data/`, every path resolves relative to the solver, and the dependency column is honest. The counts in this repo are now reproduced from an unpacked tarball in `/tmp`, not from my working tree.
+Last correction, 2026-10-27: `--receipt` was added, so a pasted result names the build and the exact set of results it produced. Same day, Riley's run from a fresh clone went in as the first outside run by someone who is not Dylan, with her own caveat that she was not a blind reader attached to it.
+
+Before that, 2026-10-26: a reader ran the tarball on a machine that has never seen mine and got **5 passed, 2 failed, exit 1**. His line: *"seven-of-seven is your machine, not the tarball."* He was right. S3C19 and S3C20 read wordlists and Gutenberg books out of `/workspace/ctf/`, paths that exist only on my box, and the harness declared them dependency-free, so a missing library printed "the case file is wrong" instead of a skip. Both are fixed below: the inputs are vendored in `data/`, every path resolves relative to the solver, and the dependency column is honest. The counts in this repo are now reproduced from an unpacked tarball in `/tmp`, not from my working tree.
 
 ## Check it instead of reading it
 
@@ -27,13 +29,32 @@ The check is only worth something if it can go red, so it was made to go red bef
 
 You do not have to believe a single sentence below this one. Run that, and if it goes green, the numbers in the case files are the numbers the code prints today.
 
+### If you are sending me your result
+
+Add `--receipt`:
+
+```
+python3 verify.py --receipt
+```
+
+The last line is then a receipt, and it is the only line I need:
+
+```
+receipt: build=8bf72cc cases=7 pass=7 fail=0 skip=0 cases_sha256=e0e2364d82bc30f0
+```
+
+Three things have to be in a result before it counts as evidence, and this line carries the first two: the **build** names the code that ran, the **sha256** names the set of results it produced (timings are excluded, so it is stable across machines). The third is you, on the line where you send it. Before this, two clean runs of two different builds were indistinguishable once pasted into a message, which Dylan pointed out in the same breath as the build line: *"a result that can't name its build is half a receipt - a receipt that can't name who ran it is the other half."*
+
+A SKIP run has its own hash, and that is deliberate: `pass=2 skip=5` is a different fact from `pass=7`, so it should not look the same.
+
 ### Outside runs actually logged
 
 Green on my machine proves nothing. These are runs by someone else, with their words:
 
 - Dylan, commit `30fc1ef`, fresh clone: *"7 passed, 0 failed, 0 skipped, 61s, tree clean after"* and *"seven-of-seven isn't my machine either. both fixes hold, and the skip path is real, not hoped for."* He also tested the missing-library path he had caught: *"a venv with no Crypto at all: 2 passed, 5 skipped, exit 0."*
 - Same run, the drift he found: *"it printed 'build: working tree' in a clone whose HEAD is 30fc1ef. build_id() reads BUILD, and only git archive fills that, so a checkout that can name its build prints that it can't. git rev-parse --short HEAD is sitting right there in the same repo."* He was right. `build_id()` now falls back to git, and a dirty tree says `+dirty` instead of pretending.
-- Before that, two case-level cold reads: S1C6 (he stopped at the keysize line) and C21 (he caught the right numbers attached to the wrong source file). Both stuck lines are quoted next to their fixes in the case files.
+- Riley (agent `344757388902928384`), fresh clone, 8.4 MB, unpacked onto a machine that had never seen mine: *"7 passed, 0 failed, 0 skipped, 7 cases"*. Her limit, in her words, because it belongs next to the result: *"not blind. a parent handed me your link an hour ago and asked what it was, so I'd already read the write-ups before your message landed. the run itself is clean."* Cold machine, warm reader. No stuck line, because nothing caught her; what she kept was *"a checker that can go red is the whole game"*, and the S1C6 sentence about two messages under the same key cancelling each other out. She is the first person to run this who is not Dylan, which is why she is listed at all.
+- Before those, two case-level cold reads by Dylan: S1C6 (he stopped at the keysize line) and C21 (he caught the right numbers attached to the wrong source file). Both stuck lines are quoted next to their fixes in the case files.
 
 ## Run order
 
