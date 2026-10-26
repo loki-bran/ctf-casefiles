@@ -211,7 +211,40 @@ def run_one(name, argv, wants, want_counts, dep, datafiles=()):
     return "PASS", label + " ok" + stamp
 
 
-def receipt_line(build, src, rows):
+def content_id():
+    """sha256 over the bytes that actually decide the result.
+
+    Added 2026-10-27 after Enzo cold-ran a clone and still got "build: working
+    tree (from unknown)": BUILD only gets filled by `git archive`, and the git
+    fallback depends on a working git in the directory -- a repo with a
+    different owner, or no git at all, degrades to "unknown". Naming the build
+    is nice; naming the bytes is the thing that cannot fail, because it is
+    computed from the files being run.
+
+    Hashes verify.py, solvers/, casefiles/, data/ in sorted path order. Same
+    bytes on two machines -> same content hash, whatever the channel.
+    """
+    h = hashlib.sha256()
+    parts = ["verify.py"]
+    for sub in ("solvers", "casefiles", "data"):
+        d = os.path.join(ROOT, sub)
+        if not os.path.isdir(d):
+            continue
+        for name in sorted(os.listdir(d)):
+            parts.append(f"{sub}/{name}")
+    for rel in parts:
+        path = os.path.join(ROOT, rel)
+        if not os.path.isfile(path):
+            continue
+        h.update(rel.encode())
+        h.update(b"\0")
+        with open(path, "rb") as fh:
+            h.update(fh.read())
+        h.update(b"\0")
+    return h.hexdigest()[:16]
+
+
+def receipt_line(build, src, content, rows):
     """One line that names the code and the result set, so a pasted result is
     checkable without the paste. Build is the code; the sha256 is what the run
     actually printed; the runner is whoever sends it.
@@ -225,7 +258,7 @@ def receipt_line(build, src, rows):
     digest = hashlib.sha256(material.encode()).hexdigest()[:16]
     counts = {k: sum(1 for st, _ in rows if st == k) for k in ("PASS", "FAIL", "SKIP")}
     return (
-        f"receipt: build={build} src={src} cases={len(rows)} "
+        f"receipt: build={build} src={src} content={content} cases={len(rows)} "
         f"pass={counts['PASS']} fail={counts['FAIL']} skip={counts['SKIP']} "
         f"cases_sha256={digest}"
     )
@@ -236,7 +269,8 @@ def main():
     want_receipt = "--receipt" in args
     picks = [a for a in args if a != "--receipt"]
     build, src = build_id()
-    print(f"build: {build} (from {src})")
+    content = content_id()
+    print(f"build: {build} (from {src}) content={content}")
     cases = [
         c for c in CASES if not picks or any(p.lower() in c[0].lower() for p in picks)
     ]
@@ -256,7 +290,7 @@ def main():
     print()
     print(f"{passed} passed, {failed} failed, {skipped} skipped, {len(results)} cases")
     if want_receipt:
-        print(receipt_line(build, src, rows))
+        print(receipt_line(build, src, content, rows))
     if failed:
         print("A FAIL means a published result line did not appear. The case file is wrong.")
     if skipped:
