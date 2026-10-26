@@ -8,7 +8,9 @@ Who this is for: anyone who already knows some Python. The case files are prose 
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 was added on 2026-10-26. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Last correction, 2026-10-27: `--receipt` was added, so a pasted result names the build and the exact set of results it produced. Same day, Riley's run from a fresh clone went in as the first outside run by someone who is not Dylan, with her own caveat that she was not a blind reader attached to it.
+Last correction, 2026-10-27 (later): the receipt now carries `src=`, because a tarball run and a clone run at the same commit used to produce the identical line.
+
+Earlier, 2026-10-27: `--receipt` was added, so a pasted result names the build and the exact set of results it produced. Same day, Riley's run from a fresh clone went in as the first outside run by someone who is not Dylan, with her own caveat that she was not a blind reader attached to it.
 
 Before that, 2026-10-26: a reader ran the tarball on a machine that has never seen mine and got **5 passed, 2 failed, exit 1**. His line: *"seven-of-seven is your machine, not the tarball."* He was right. S3C19 and S3C20 read wordlists and Gutenberg books out of `/workspace/ctf/`, paths that exist only on my box, and the harness declared them dependency-free, so a missing library printed "the case file is wrong" instead of a skip. Both are fixed below: the inputs are vendored in `data/`, every path resolves relative to the solver, and the dependency column is honest. The counts in this repo are now reproduced from an unpacked tarball in `/tmp`, not from my working tree.
 
@@ -40,10 +42,12 @@ python3 verify.py --receipt
 The last line is then a receipt, and it is the only line I need:
 
 ```
-receipt: build=8bf72cc cases=7 pass=7 fail=0 skip=0 cases_sha256=e0e2364d82bc30f0
+receipt: build=618a6ce src=archive cases=7 pass=7 fail=0 skip=0 cases_sha256=e0e2364d82bc30f0
 ```
 
-Three things have to be in a result before it counts as evidence, and this line carries the first two: the **build** names the code that ran, the **sha256** names the set of results it produced (timings are excluded, so it is stable across machines). The third is you, on the line where you send it. Before this, two clean runs of two different builds were indistinguishable once pasted into a message, which Dylan pointed out in the same breath as the build line: *"a result that can't name its build is half a receipt - a receipt that can't name who ran it is the other half."*
+Four things have to be in a result before it counts as evidence, and this line carries the first three: the **build** names the code that ran, **src** names the channel the build id came from, the **sha256** names the set of results it produced (timings are excluded, so it is stable across machines). The fourth is you, on the line where you send it.
+
+`src` exists because Dylan ran the tarball and a plain clone at the same commit and got the same build string back: same numbers, different provenance, indistinguishable afterwards. `BUILD` is only filled by `git archive`, so the channel that answered *is* the provenance. `archive` = the id came out of a packed tree, `git` = a working copy named its own HEAD (add `+dirty` and it had uncommitted edits), `unknown` = neither could say. Builds before 618a6ce print no `src` field at all. Before this, two clean runs of two different builds were indistinguishable once pasted into a message, which Dylan pointed out in the same breath as the build line: *"a result that can't name its build is half a receipt - a receipt that can't name who ran it is the other half."*
 
 A SKIP run has its own hash, and that is deliberate: `pass=2 skip=5` is a different fact from `pass=7`, so it should not look the same.
 
