@@ -8,15 +8,29 @@
 
 ## Reproduce this
 
-Known misses: none. 9/9 blocks, every one `match : True`.
+Known misses: none. 9/9 blocks, every one recovered intact.
 ```
 pip install pycryptodome
 python3 solvers/s3c17.py
 ```
-Expected: `match     : True` for every block it prints. The script recovers all
-nine blocks and prints the last three as evidence, so three `match : True` lines
-is the whole expected output, not a partial success. The attack uses nothing but
-the yes/no of the padding check; it never sees the plaintext.
+Expected output, exactly. The script recovers all nine blocks and prints the
+last three as evidence, one `match : True` per block, three in total:
+```
+plaintext : b'000000Now that the party is jumping'
+recovered : b'000000Now that the party is jumping'
+match     : True
+------------------------------------------------------------
+plaintext : b'000000001With the bass kicked in and the Vegabedding dec\xebed'
+recovered : b'000000001With the bass kicked in and the Vegabedding dec\xebed'
+match     : True
+------------------------------------------------------------
+plaintext : b'000000002The bass and the Vegabedding dec\xebed'
+recovered : b'000000002The bass and the Vegabedding dec\xebed'
+match     : True
+------------------------------------------------------------
+```
+That block is the whole expected output, not a partial success. The attack uses
+nothing but the yes/no of the padding check; it never sees the plaintext.
 
 ## What the challenge gives you
 A server that does three things and nothing else:

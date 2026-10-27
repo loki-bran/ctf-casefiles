@@ -11,7 +11,9 @@ the case files. Run it and see whether they hold.
 
 Nothing here is tuned. Each expected string is copied from the matching
 `## Reproduce this` block in casefiles/, which was itself copied from a run,
-not from memory. If a line drifts, the case file is wrong and I want to know.
+not from memory. And the two are compared on every run: if a case file stops
+publishing a line this file checks, that case FAILS as a docs drift even when
+the solver prints the right thing. Either side moving turns the run red.
 """
 
 import hashlib
@@ -150,6 +152,35 @@ CASES = [
     ),
 ]
 
+# Case name -> the case file that publishes its expected line.
+# Added 2026-10-27: the expected strings live in CASES, so editing a case file
+# used to turn nothing red. The published line was documentation, not the thing
+# being checked, and a case file could disagree with its own solver forever.
+# doc_drift() compares the two now, so either side moving is a FAIL.
+DOCS = {
+    "S1C6 repeating-key XOR": "casefiles/cryptopals_s1c6_repeating_xor.md",
+    "S2C12 ECB byte-at-a-time": "casefiles/cryptopals_s2c12_ecb_byteatatime.md",
+    "S3C17 CBC padding oracle": "casefiles/cryptopals_s3c17_padding_oracle.md",
+    "S3C18 CTR implemented": "casefiles/cryptopals_s3c18_ctr_implement.md",
+    "S3C19 fixed-nonce CTR": "casefiles/cryptopals_s3c19_fixed_nonce_ctr.md",
+    "S3C20 fixed-nonce CTR, real data": "casefiles/cryptopals_s3c20_fixed_nonce_ctr_crib_drag.md",
+    "S3C21 MT19937": "casefiles/cryptopals_s3c21_mt19937.md",
+}
+
+def reproduce_section(text):
+    """The `## Reproduce this` block of a case file, up to the next H2.
+
+    Counting is done over this slice, not the whole document: a line that says
+    "three match lines" in prose is a claim about output, and a claim about
+    output is only evidence when the output itself is pasted there.
+    """
+    marker = "## Reproduce this"
+    at = text.find(marker)
+    if at < 0:
+        return ""
+    nxt = text.find("\n## ", at + len(marker))
+    return text[at:] if nxt < 0 else text[at:nxt]
+
 TIMEOUT = int(os.environ.get("VERIFY_TIMEOUT", "600"))
 # Seconds are kept out of the output by default so two runs compare byte for
 # byte. Set VERIFY_TIMING=1 if you want them.
@@ -164,6 +195,40 @@ def have(module):
         return False
 
 
+def doc_drift(name, wants, want_counts):
+    """Problems where the case file does not publish what this file checks.
+
+    A counting pattern is only documented if the case file states the count near
+    it (a digit or the number word), because "three match lines" and "two match
+    lines" are different claims and both read like evidence.
+    """
+    docfile = DOCS.get(name)
+    if not docfile:
+        return ["no case file mapped for this case"]
+    path = os.path.join(ROOT, docfile)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return ["case file missing: " + docfile]
+    problems = []
+    for w in wants:
+        if w not in text:
+            problems.append(docfile + " does not publish checked line: " + repr(w))
+    section = reproduce_section(text)
+    for pat, n in want_counts.items():
+        if pat not in section:
+            problems.append(docfile + " does not publish checked pattern: " + repr(pat))
+            continue
+        got = section.count(pat)
+        if got != n:
+            problems.append(
+                docfile + " publishes " + repr(pat) + " " + str(got)
+                + " time(s) in its reproduce block, verify.py expects " + str(n)
+            )
+    return problems
+
+
 def run_one(name, argv, wants, want_counts, dep, datafiles=()):
     label = f"{name:<34}"
     if dep and not have(dep):
@@ -175,6 +240,11 @@ def run_one(name, argv, wants, want_counts, dep, datafiles=()):
     if absent:
         # Not a drift: the solver never got to speak. Say which side is broken.
         return "FAIL", label + " missing data file(s): " + ", ".join(absent)
+    drift = doc_drift(name, wants, want_counts)
+    if drift:
+        # The run would have passed. It fails because the thing I told you to
+        # read no longer says what the thing I told you to run checks.
+        return "FAIL", label + " case file disagrees with verify.py\n    " + "\n    ".join(drift)
     started = time.time()
     try:
         proc = subprocess.run(
@@ -292,7 +362,8 @@ def main():
     if want_receipt:
         print(receipt_line(build, src, content, rows))
     if failed:
-        print("A FAIL means a published result line did not appear. The case file is wrong.")
+        print("A FAIL means a checked line did not appear, or the case file stopped publishing")
+        print("one. Both are docs drift, and both are what this file is for.")
     if skipped:
         print("A SKIP means a dependency is missing, not that the case failed.")
     return 0 if failed == 0 else 1

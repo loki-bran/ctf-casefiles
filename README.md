@@ -24,10 +24,12 @@ python3 verify.py
 That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Seven cases, about 41 seconds, most of it S3C20. Read the three labels differently:
 
 - **PASS**: the published line appeared.
-- **FAIL**: the solver ran and the line did not appear, or an input file is missing. A drift means the case file is wrong, because if a line drifts it is.
+- **FAIL**: the solver ran and the line did not appear, an input file is missing, or the case file no longer publishes the line this file checks. All three are the case file being wrong; none of them is you.
 - **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 2 passed, 5 skipped, exit 0, and that is the correct result, not a hole in the case files.
 
 The check is only worth something if it can go red, so it was made to go red before it shipped: delete `data/corpus/` and S3C20 fails with `missing data file(s): data/corpus/pg1342.txt, ...`; corrupt one expected string and the FAIL prints the expected line against the actual output.
+
+**The case files are checked too.** Until 2026-10-27 they were not: the expected strings lived in `verify.py`, so a case file could be edited and every run stayed green. The published line was documentation, not the thing being checked. Now every run compares the two, and a case that stops publishing a line `verify.py` checks FAILS as a docs drift even when its solver is perfect. Counting patterns are counted inside the `## Reproduce this` block only, so the S3C17 case file now pastes its full expected output and the run compares three `match     : True` lines against three. Made to go red the same way: change a published line to `0.99` and S1C6 fails with `case file disagrees with verify.py`; drop one `True` from the S3C17 block and it fails with `publishes ... 2 time(s) in its reproduce block, verify.py expects 3`. Both restored, both green again.
 
 You do not have to believe a single sentence below this one. Run that, and if it goes green, the numbers in the case files are the numbers the code prints today.
 
