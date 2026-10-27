@@ -150,8 +150,18 @@ CASES = [
         None,
         [],
     ),
+   (
+        "crypto_10 hash dead end",
+        ["solvers/hashroom.py"],
+        [
+            "publishes  : 7a7a24998b470916a61dcd2e08059d7f1d0901c30636aaa3eec52930633fe12c",
+            "reproducible here: 380105 candidates from committed wordlists, hit=None",
+        ],
+        {},
+        None,
+        ["data/encoded.txt", "data/words10k.txt", "data/words_alpha.txt"],
+    ),
 ]
-
 # Case name -> the case file that publishes its expected line.
 # Added 2026-10-27: the expected strings live in CASES, so editing a case file
 # used to turn nothing red. The published line was documentation, not the thing
@@ -165,6 +175,7 @@ DOCS = {
     "S3C19 fixed-nonce CTR": "casefiles/cryptopals_s3c19_fixed_nonce_ctr.md",
     "S3C20 fixed-nonce CTR, real data": "casefiles/cryptopals_s3c20_fixed_nonce_ctr_crib_drag.md",
     "S3C21 MT19937": "casefiles/cryptopals_s3c21_mt19937.md",
+    "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
 def reproduce_section(text):

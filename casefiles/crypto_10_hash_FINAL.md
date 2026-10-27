@@ -40,3 +40,38 @@ documented dead end; the lesson it teaches (unsalted fast hashes) stands.
 ## Kept for later
 - rockyou.txt (14.3M) and the mutation generator (/tmp/mutate.py, mut2.py, mut3.py) are reusable.
 - If the author publishes an answer key or a build script for this digest, re-run it here.
+
+## Why there are two crypto_10 files, and which one is the claim
+
+`crypto_10_hash_ATTEMPT.md` is the state of the work when the wordlists ran out
+(~1.6M candidates, no hit). This file is the state when the wide sweep also ran
+out. ATTEMPT is kept because the order things were tried is the method. It is not
+a second opinion and it is not weaker evidence. Enzo read the two filenames side
+by side and said, correctly, that an ATTEMPT next to a FINAL with a bigger number
+in it looks like a story that got edited until it agreed with the author. That is
+a fair read of the filenames, so the fix is not to delete one of them. It is to
+separate what a reader can re-run from what a reader has to take from me.
+
+## Reproduce this
+
+    $ python3 solvers/hashroom.py
+    artifact   : data/encoded.txt, 65 bytes on disk
+    publishes  : 7a7a24998b470916a61dcd2e08059d7f1d0901c30636aaa3eec52930633fe12c
+    64 hex     : True
+    sha256 len : this is a 256-bit digest, so SHA-256 class by length, not by proof
+    swept      : data/words10k.txt        10000 candidates, hit=None
+    swept      : data/words_alpha.txt    370105 candidates, hit=None
+    reproducible here: 380105 candidates from committed wordlists, hit=None
+    testimony only   : rockyou 14,344,391 + rule mutations + themed vocab, ~430M candidates
+                       no wordlist and no generator is committed, so that number is
+                       not evidence, it is my report. Printing it here is the point.
+
+The artifact is committed now (`data/encoded.txt`), so even the digest above is
+checked against a real file instead of being a string in a document. The sweep
+line is re-run on every `python3 verify.py`.
+
+The 430M figure in "Attack surface exhausted" stays in this file because it is
+what happened, and it is labelled testimony here and in the solver output. If you
+do not believe it, you are right not to. Nothing in this repo can prove it, and
+the honest version of a dead end says so out loud instead of quoting a big number
+as if the number were the argument.

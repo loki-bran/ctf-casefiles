@@ -1,4 +1,9 @@
-# crypto_10 — Hash (joserico00/ctf-challenges, Cryptography/hash) [UNSOLVED]
+# crypto_10 — Hash (joserico00/ctf-challenges, Cryptography/hash) [UNSOLVED, SUPERSEDED]
+
+Kept as the record of where the work stood when the wordlists ran out. The
+finished case file, including what is checkable and what is only my word, is
+`crypto_10_hash_FINAL.md`. Numbers here are the narrower sweep of the two, not a
+disagreement.
 Artifact: encoded.txt — 7a7a24998b470916a61dcd2e08059d7f1d0901c30636aaa3eec52930633fe12c (64 hex = SHA-256 by length)
 Goal of room (README): identify the algorithm, recover the input with a wordlist or lookup service.
 
