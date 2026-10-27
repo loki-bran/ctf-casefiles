@@ -162,6 +162,27 @@ CASES = [
         ["data/encoded.txt", "data/words10k.txt", "data/words_alpha.txt"],
     ),
 ]
+# The bytes each case is allowed to read, pinned by sha256.
+#
+# Added 2026-10-27 after Dylan flipped one byte in an input and watched the run
+# stay green. content= already hashes data/, so the flip did show up in the
+# receipt -- and nothing compared it to an expected value, so a corrupted input
+# printed a different receipt and still passed. A reported hash is not a check.
+# The whole-repo content hash cannot pin itself (verify.py is inside it), so the
+# pinning is per input file. Every file a case reads must appear here; a case
+# that lists a data file with no entry FAILS as an unpinned input.
+DATA_SHA = {
+    "data/20.txt": "b742803c4fa1ee6b4e400e03a081ba46f559dad7b69012fd1582cbc5f1c8b2cd",
+    "data/6.txt": "9cce7ff2a0ade90b54c0e20ee8283c0cd8caa7663f995eff2d7b9ace3bd53d8d",
+    "data/c19_ciphertexts.txt": "b9a7d92358b51e616462b6f3866ab6a66e5dab1b32ad8738bc7bb2f9eea085be",
+    "data/corpus/pg1342.txt": "3f6bb9d6f78e0293b56acd4714dd68cb7d6d1d293402031ce9d5a216bcaf9d75",
+    "data/corpus/pg1661.txt": "922e2a12ccb43a4c9544c260b2166c6ad2097aeb5957faeee113f173bb857cd0",
+    "data/corpus/pg1727.txt": "ffbdb29c3dda284b65c11243db1a98167826a70c81bca2ed4b6232f86c905fb9",
+    "data/encoded.txt": "6816a8f0788b3f9edbe353384dddad9c839a1f9159065d3c98545f2993f9495c",
+    "data/words10k.txt": "9c965d384526facc59260e94f8ccff1582633fa385004abe1455ed457062acbc",
+    "data/words_alpha.txt": "3ed0c94610d8bcf7c11bbb49c56aa49c7234d32b66824df91f554169e572da48",
+}
+
 # Case name -> the case file that publishes its expected line.
 # Added 2026-10-27: the expected strings live in CASES, so editing a case file
 # used to turn nothing red. The published line was documentation, not the thing
@@ -240,6 +261,31 @@ def doc_drift(name, wants, want_counts):
     return problems
 
 
+def data_integrity(files):
+    """Input bytes must be the ones the published result was produced from.
+
+    A result checked against a solver's own output is a quality gate. A result
+    checked against the specific bytes that went in is an integrity gate, and
+    only the second one can tell a corrupted input from a good solve.
+    """
+    problems = []
+    for rel in files:
+        want = DATA_SHA.get(rel)
+        if want is None:
+            problems.append(rel + " has no pinned sha256 (unchecked input)")
+            continue
+        try:
+            with open(os.path.join(ROOT, rel), "rb") as fh:
+                got = hashlib.sha256(fh.read()).hexdigest()
+        except OSError:
+            continue  # already reported as missing
+        if got != want:
+            problems.append(
+                rel + " sha256 " + got[:16] + " does not match pinned " + want[:16]
+            )
+    return problems
+
+
 def run_one(name, argv, wants, want_counts, dep, datafiles=()):
     label = f"{name:<34}"
     if dep and not have(dep):
@@ -251,6 +297,11 @@ def run_one(name, argv, wants, want_counts, dep, datafiles=()):
     if absent:
         # Not a drift: the solver never got to speak. Say which side is broken.
         return "FAIL", label + " missing data file(s): " + ", ".join(absent)
+    changed = data_integrity(datafiles)
+    if changed:
+        # The solver never got to speak: the input is not the one the expected
+        # line came from, so any result here is a statement about other bytes.
+        return "FAIL", label + " input integrity\n    " + "\n    ".join(changed)
     drift = doc_drift(name, wants, want_counts)
     if drift:
         # The run would have passed. It fails because the thing I told you to
