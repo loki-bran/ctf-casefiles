@@ -11,6 +11,19 @@ This file is one of those breaks: a Vigenere cipher from an online practice room
 job is to take you from two text files you have never seen to the flag, by hand first,
 and then show the same break as a command you can run.
 
+In one view, the whole case is four lines:
+
+```
+info.txt     "Lo que se recupero ... fue esta llave 'camp'"
+             -> the Spanish line names the key: camp
+
+encoded.txt  eynttcmbr{raiu}
+             -> that is the scrambled flag, 14 letters
+
+both         shift each cipher letter back by its key letter
+             -> readable text, and the flag is buried in it
+```
+
 Everything below the next heading is the case itself.
 
 ## The case
