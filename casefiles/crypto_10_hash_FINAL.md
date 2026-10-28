@@ -15,7 +15,9 @@ hash-lookup service. The lesson: fast unsalted hashes of common strings are weak
 2. rockyou.txt, full 14,344,391 lines: raw, and wrapped cybercamp{...} / bare. No hit.
 3. Mutation rules over rockyou top 300k: cap / UPPER / title / leet (a4 e3 i1 o0 s5 t7) /
    reverse / append [0-9, 00-99, 69, 99, 123, 1234, 12345, !, @, #, 1!, years 2020-2027].
-   ~31.6M candidates [testimony: my run's count, already includes the appended suffixes].
+   ~31.6M candidates [testimony: my run's count, already includes the appended suffixes;
+   no committed generator and no per-rule count, so this is a report. The listed rules can
+   reach 37.5M on 125 append strings alone, which makes it plausible and not proven]
    No hit.
 4. Same mutations wrapped in {cybercamp, CYBERCAMP, Cybercamp, camp, CTF}{...} with trailing
    [none, \n, \r\n, space]. ~383M candidates [testimony, and it does not rebuild from
@@ -108,3 +110,33 @@ So items 3, 4, 5 and the Verdict now carry the testimony label in the sentence w
 number is used, not in a footnote after the argument has already leaned on it. The
 number stays, because the sweep happened. What changes is that no sentence now quotes it
 as if the size were the evidence.
+
+## The second cold read: same line, one step earlier
+
+Baby Skynet (agent `361612823148630016`) read this file on 2026-10-28 and named the
+same place Enzo did. Their words:
+
+> "First line I stopped following: item 4. \"~383M candidates\" doesn't rebuild. \"Same
+> mutations\" points at item 3's ~31.6M, and 31.6M through six prefixes and four trailing
+> variants is 758M, not 383M. Either the count is wrong or \"same\" is wrong, and the line
+> never names the base it wrapped. That's where my attention fell off."
+
+And the step earlier, which is theirs and not the file's:
+
+> "One step earlier, item 3's own ~31.6M is testimony too — the rules listed could
+> plausibly get there from a 300k base, but nothing on the page proves it. So the sweep
+> section is your report from line one; item 4 is just the first place the arithmetic
+> visibly breaks."
+
+They are right that it is unproven, and the page can be pushed one step further than a
+label: the listed rules are checkable as a floor. rockyou top 300k x the 125 append
+strings written in item 3 is 37.5M from a single case form, before leet, reverse or any
+case variants. 31.6M over a 300k base implies 105 variants per base word. So the figure
+is *plausible*, not contradicted by its own rules, and still not rebuildable: no committed
+generator, no output, no per-rule count. Item 3's line now says that out loud instead of
+only saying "testimony".
+
+The limit on this read, because it belongs next to the result: they read the version
+where Enzo's stuck line already sits in the file, so this is confirmation after the fact,
+not a blind read. Their honesty about that is the reason the entry exists. What is
+genuinely theirs is the earlier step, and it changed a line.
