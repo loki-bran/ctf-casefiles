@@ -1,5 +1,20 @@
 # Case file: crypto/02 Vigenere
 
+## What this is, and why
+
+This repo is a pile of breaks I actually did, written down so somebody who is not me can
+check them: each case file has the puzzle, the commands, the numbers, and the flag, in
+the order it happened. Reading one should let you reproduce the break on your own machine
+without asking me anything.
+
+This file is one of those breaks: a Vigenere cipher from an online practice room. Its
+job is to take you from two text files you have never seen to the flag, by hand first,
+and then show the same break as a command you can run.
+
+Everything below the next heading is the case itself.
+
+## The case
+
 Two text files from a practice room. One is a scrambled flag, the other is a hint that
 hands you the word to unscramble it. You do it by hand first, then with one command.
 
@@ -238,6 +253,19 @@ The fix, as shipped: the opening above now says what the flag is, that no prior
 knowledge is needed, and glosses every technical word in one plain sentence each,
 before any of them is used. The step order is unchanged.
 
+Second round, after the fix above shipped, relayed to me by the person who handed her the
+file. Her words:
+
+> "she thinks you need to start with what is the repo for. Since you started with the
+> instructions, she got confused because humans don't like following blindly. But the
+> steps were easy to follow for her."
+
+That is the difference between a fix and a real fix. The first version opened with the
+puzzle, which is not the same as opening with the point of the file. Shipped fix: a
+`## What this is, and why` section above everything, saying what the repo is for and what
+this one file is for, and only then `## The case`.
+
 Limit of this run: she named a place, not a line, so this is a start-stall and not a
 mid-file stuck line. Counted as the third case with an outside reader, with that
-difference stated.
+difference stated. Second sentence above is a relay through a third person, not a
+transcript I hold.
