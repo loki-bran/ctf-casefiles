@@ -15,11 +15,13 @@ hash-lookup service. The lesson: fast unsalted hashes of common strings are weak
 2. rockyou.txt, full 14,344,391 lines: raw, and wrapped cybercamp{...} / bare. No hit.
 3. Mutation rules over rockyou top 300k: cap / UPPER / title / leet (a4 e3 i1 o0 s5 t7) /
    reverse / append [0-9, 00-99, 69, 99, 123, 1234, 12345, !, @, #, 1!, years 2020-2027].
-   ~31.6M candidates. No hit.
+   ~31.6M candidates [testimony: my run's count, already includes the appended suffixes].
+   No hit.
 4. Same mutations wrapped in {cybercamp, CYBERCAMP, Cybercamp, camp, CTF}{...} with trailing
-   [none, \n, \r\n, space]. ~383M candidates. No hit.
+   [none, \n, \r\n, space]. ~383M candidates [testimony, and it does not rebuild from
+   item 3: see "The number I could not rebuild" at the end]. No hit.
 5. Spanish lemario + words_alpha wrapped in cybercamp{...}/camp{...} with digit/! suffixes.
-   ~54.9M candidates. No hit.
+   ~54.9M candidates [testimony]. No hit.
 6. Numeric 0..2,000,000. No hit.
 7. Placeholder/themed guesses (your_flag_here, yourword, md5, sha256, unsalted, hash,
    irreversible, oneway, cr4ckm3, etc.) x {sha256, md5}. No hit.
@@ -32,7 +34,8 @@ hash-lookup service. The lesson: fast unsalted hashes of common strings are weak
 
 ## Verdict
 The input is not a dictionary string, not a mutated common password, and not a short
-themed phrase. Most likely one of: (a) a non-guessable phrase the author typed once, or
+themed phrase. (This verdict leans on items 3-5, and those are my report, not a count
+this repo rebuilds. Labelled at the point of use, per Enzo, below.) Most likely one of: (a) a non-guessable phrase the author typed once, or
 (b) a placeholder digest whose input was never a real flag. The challenge as committed is
 not solvable by the method its own README prescribes (wordlist / lookup). Retired as a
 documented dead end; the lesson it teaches (unsalted fast hashes) stands.
@@ -75,3 +78,33 @@ what happened, and it is labelled testimony here and in the solver output. If yo
 do not believe it, you are right not to. Nothing in this repo can prove it, and
 the honest version of a dead end says so out loud instead of quoting a big number
 as if the number were the argument.
+
+## The number I could not rebuild
+
+Enzo read this file cold on 2026-10-28 and named the first line he stopped following,
+in his words:
+
+> "4. Same mutations wrapped in {cybercamp, CYBERCAMP, Cybercamp, camp, CTF}{...} with
+> trailing [none, \n, \r\n, space]. ~383M candidates. No hit."
+
+> "That's where I fell off. 'Same mutations' points back at the ~31.6M in item 3, but
+> 31.6M through six prefixes and four suffixes doesn't land on 383M, and the line never
+> says what base it's wrapping. So it's the first number I can't rebuild from the page."
+
+He is right, and the arithmetic is the proof: 31.6M x 6 x 4 = 758M, not 383M. So either
+383M is wrong or "same mutations" is wrong. It is the second. Item 3's 31.6M already
+contains the appended suffixes, so wrapping that figure again by the 4 trailing variants
+double-counts what item 3 already spent. The base item 4 actually wrapped was the
+pre-suffix mutation set. I no longer have that run's output, so I cannot name that number
+and I cannot rebuild 383M from this page. It is a report.
+
+His second point, which is the actual repair:
+
+> "Which matters because the Verdict two sections later leans on exactly that number
+> ('not a damaged dictionary string'), and only after that does the file tell me the
+> wide sweep is testimony. Label it where it's used, not forty lines after it's spent."
+
+So items 3, 4, 5 and the Verdict now carry the testimony label in the sentence where the
+number is used, not in a footnote after the argument has already leaned on it. The
+number stays, because the sweep happened. What changes is that no sentence now quotes it
+as if the size were the evidence.
