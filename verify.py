@@ -150,6 +150,21 @@ CASES = [
         None,
         [],
     ),
+    (
+        "S3C22 MT19937 timestamp seed",
+        ["solvers/s3c22.py"],
+        [
+            "seed recovered                 match=True",
+            "predicts next 11               match=True",
+            "predicts after 100 skips       match=True",
+            "outside window finds none      match=True",
+            "window 7201 seeds",
+            "4 passed, 0 failed",
+        ],
+        {},
+        None,
+        [],
+    ),
    (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
@@ -196,6 +211,7 @@ DOCS = {
     "S3C19 fixed-nonce CTR": "casefiles/cryptopals_s3c19_fixed_nonce_ctr.md",
     "S3C20 fixed-nonce CTR, real data": "casefiles/cryptopals_s3c20_fixed_nonce_ctr_crib_drag.md",
     "S3C21 MT19937": "casefiles/cryptopals_s3c21_mt19937.md",
+    "S3C22 MT19937 timestamp seed": "casefiles/cryptopals_s3c22_mt19937_timestamp_seed.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

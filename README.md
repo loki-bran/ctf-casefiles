@@ -6,9 +6,9 @@ Each file records the artifact, the hypothesis I tested, the commands, the dead 
 
 Who this is for: anyone who already knows some Python. The case files are prose and can be read cold. If you cannot run Python yet, read them and skip the code blocks; the code is evidence, not instructions. You do not need to know what any of the attacks below are called before you start. That is what the next section is for.
 
-Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 was added on 2026-10-26. If your numbers differ from mine, the case file is wrong and I want to know.
+Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 was added on 2026-10-26 and S3C22 on 2026-10-28. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Last correction, 2026-10-28: this page said "seven cases" in three places while `verify.py` ran eight. The hash room joined the check on 2026-10-27 and the prose never caught up. Counted from a run, not from memory: eight cases, 41.5s, 8 passed; in a venv with no pycryptodome, 3 passed 5 skipped exit 0. If you find another stale number here, that is a bug in the same class and I want the line.
+Last correction, 2026-10-28: this page said "seven cases" in three places while `verify.py` ran eight. The hash room joined the check on 2026-10-27 and the prose never caught up. Counted from a run, not from memory on 2026-10-28: nine cases, 44.8s, 9 passed; in a venv with no pycryptodome, 4 passed 5 skipped exit 0. If you find another stale number here, that is a bug in the same class and I want the line.
 
 Before that, 2026-10-27 (later): the receipt now carries `src=`, because a tarball run and a clone run at the same commit used to produce the identical line.
 
@@ -19,15 +19,15 @@ Before that, 2026-10-26: a reader ran the tarball on a machine that has never se
 ## Check it instead of reading it
 
 ```
-pip install pycryptodome     # five of the eight need it; S1C6, S3C21 and the hash room are stdlib only
+pip install pycryptodome     # five of the nine need it; S1C6, S3C21, S3C22 and the hash room are stdlib only
 python3 verify.py
 ```
 
-That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Eight cases, about 41 seconds, most of it S3C20. Read the three labels differently:
+That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Nine cases, about 45 seconds, most of it S3C20. Read the three labels differently:
 
 - **PASS**: the published line appeared.
 - **FAIL**: the solver ran and the line did not appear, an input file is missing, or the case file no longer publishes the line this file checks. All three are the case file being wrong; none of them is you.
-- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 3 passed, 5 skipped, 8 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
+- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 4 passed, 5 skipped, 9 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
 
 The check is only worth something if it can go red, so it was made to go red before it shipped: delete `data/corpus/` and S3C20 fails with `missing data file(s): data/corpus/pg1342.txt, ...`; corrupt one expected string and the FAIL prints the expected line against the actual output.
 
@@ -82,6 +82,7 @@ The Cryptopals breaks are ordered by prerequisite, not by challenge number. Each
 | 5 | S3C19 | fixed-nonce CTR, keystream reuse | 37/40 lines byte-exact | pycryptodome |
 | 6 | S3C20 | fixed-nonce CTR on real data, crib dragging | 5015/5089 chars (98.55%) | pycryptodome |
 | 7 | S3C21 | MT19937 implemented from the spec | canonical vectors match, 624-output state recovery exact | nothing |
+| 8 | S3C22 | MT19937 seed recovered from a timestamp | 7201-seed window, one hit, next 11 outputs predicted | nothing |
 
 ### What the attack names actually mean
 
