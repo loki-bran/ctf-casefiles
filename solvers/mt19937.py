@@ -142,15 +142,29 @@ def main():
     actual = [rng.next_u32() for _ in range(10)]
     print("state recovery predicts next 10:", predicted == actual)
 
-    # 4. Same recovery after a twist boundary is crossed.
-    rng = MT19937(999)
-    rng.next_u32()  # shift the stream by one
-    outs = [rng.next_u32() for _ in range(N)]
-    clone = MT19937(0)
-    clone.mt = [untemper(o) for o in outs]
-    clone.idx = N
-    print("offset-by-one clone ok:", [clone.next_u32() for _ in range(5)]
-          == [rng.next_u32() for _ in range(5)])
+    # 4. Same recovery, starting anywhere in the stream and not only at a
+    #    twist boundary. An earlier version of this check compared five
+    #    outputs, which is not evidence for a stream-length claim; this one
+    #    walks 200000 outputs at five different offsets. Measured, not proven:
+    #    why a shifted window is as good as the canonical state is in the case
+    #    file, labelled as unexplained.
+    def offset_clone_holds(offset, horizon):
+        rng = MT19937(999)
+        for _ in range(offset):
+            rng.next_u32()
+        outs = [rng.next_u32() for _ in range(N)]
+        clone = MT19937(0)
+        clone.mt = [untemper(o) for o in outs]
+        clone.idx = N
+        for _ in range(horizon):
+            if clone.next_u32() != rng.next_u32():
+                return False
+        return True
+
+    horizon = 200000
+    held = [offset_clone_holds(k, horizon) for k in (1, 2, 3, 4, 7)]
+    print("offset-window clone, 200000 outputs at offsets 1,2,3,4,7:"
+          " all identical", all(held))
 
 
 if __name__ == "__main__":

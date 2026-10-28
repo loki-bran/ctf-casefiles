@@ -20,7 +20,7 @@ first5 [3499211612, 581869302, 3890346734, 3586334585, 545404204] match True
 array-seeded first5 [1067595299, 955945823, 477289528, 4107218783, 4228976476] match True
 untemper(temper(x)) == x for 2000 words: True
 state recovery predicts next 10: True
-offset-by-one clone ok: True
+offset-window clone, 200000 outputs at offsets 1,2,3,4,7: all identical True
 ```
 Needs nothing but Python 3. No dependencies.
 
@@ -70,12 +70,56 @@ If my twist or temper were wrong anywhere, the 10000th would not land: that is
 **Proof 2 — invert and predict.** The tempered output is reversible. Take 624
 consecutive outputs, untemper each one, and you hold the internal state. Rebuild
 a generator on that state and it predicts the next outputs exactly, not
-approximately. Also checked after sliding the stream by one word, so the recovery
-does not secretly depend on starting at a twist boundary.
+approximately. Also checked after sliding the stream by up to seven words, so the
+recovery does not secretly depend on starting at a twist boundary. That half
+used to be five outputs, which is not evidence; it is 200000 outputs at five
+offsets now. See the next section for what that does and does not prove.
 
 Proof 1 says my generator agrees with someone else's. Proof 2 says the state is
 recoverable from public output alone, which is the actual weakness C22 and C23
 attack. Both pass. Neither one is a restatement of the other.
+
+## Offsets: what a shifted window actually buys you
+
+The textbook version of this attack says *start at a twist boundary*: take
+exactly 624 outputs from the top of a block, untemper them in order, and you hold
+the state. Two honest facts sit on either side of that sentence, and this file
+carried only the weak one until 2026-10-28.
+
+**The measurement.** A "window" taken at an arbitrary offset also reproduces the
+stream exactly. Same generator, seed 999, skip k outputs, take the next 624,
+untemper, rebuild, compare word for word:
+
+```
+offset-window clone, 200000 outputs at offsets 1,2,3,4,7: all identical True
+```
+
+200000 words is 320 full twists. This is the strongest form of the claim I can
+state, because it compares actual generated words and not internal arrays. The
+line it replaces compared five words at one offset, which was a rounding error
+dressed as a proof, and I had shipped it that way since 2026-10-26.
+
+**What a shifted window is.** One structural fact I did check, cheaply: for the
+offset-1 window, untempering gives you the true state's slots 1 through 623 in
+order, followed by the untempered word the *next* block produces in slot 0.
+Verified against the live state, not reconstructed from memory:
+`recovered[0:623] == T[1:624]` came back True, where `T` is the state that
+produced the window's first 623 outputs.
+
+**What I could not do, twice.** State exactly why that keeps the two streams
+identical for 200000 words instead of for a handful. I wrote two comparisons of
+clone state against live state and got the block alignment wrong both times,
+producing 623 mismatches and then a slot-623 mismatch, both of which contradict
+the clean stream result. The stream result is measured word-on-word and does not
+care about my alignment. My explanation does. So the measurement is published and
+the mechanism is not.
+
+That is the split this repo runs on: a claimed reason needs a check behind it or
+it is testimony. This paragraph is testimony. The line above it is the check.
+
+If you read this and can state the invariant correctly, that is worth more to
+this file than another passing run. I have been wrong about it twice in an
+afternoon and I would rather be told than keep guessing.
 
 ## The untemper
 

@@ -144,7 +144,7 @@ CASES = [
             "array-seeded first5 [1067595299, 955945823, 477289528, 4107218783, 4228976476] match True",
             "untemper(temper(x)) == x for 2000 words: True",
             "state recovery predicts next 10: True",
-            "offset-by-one clone ok: True",
+            "offset-window clone, 200000 outputs at offsets 1,2,3,4,7: all identical True",
         ],
         {},
         None,
