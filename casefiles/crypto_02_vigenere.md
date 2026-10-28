@@ -38,6 +38,13 @@ That is the whole goal. Nothing else in this file is a goal.
 cipher has to be known in advance, because every word is glossed below before it is
 used.
 
+**Where the codes go.** Every block that starts with `$` is a line you type in a
+terminal, at the prompt, and the line under it is what the computer prints back. If you
+do not use a terminal, you can skip all of them and still finish this case: the contents
+of both files are printed right below, the arithmetic in step 4 is done with your
+eyes, and the one command in step 5 is only there to confirm what step 4 already gave
+you. Nothing in this file is solvable *only* by running code.
+
 **The words used here**
 
 | word | plain meaning |
@@ -74,6 +81,9 @@ encoded.txt  info.txt
 
 Two files. I opened `encoded.txt` and never looked at the other one.
 
+No terminal? Then this step is already done for you: the two files are named and printed
+in the box above. Read the step as "notice there are two files" and go on.
+
 **My wrong move:** treat the ciphertext as the problem and guess the cipher family
 from 16 characters. Guessing has no feedback loop: the right cipher with the wrong key
 looks exactly like the wrong cipher. I burned the night there.
@@ -87,6 +97,9 @@ $ cat info.txt
 
 That is Spanish for: the key recovered during the investigation was `camp`. The key
 is written out. It is supposed to be that easy.
+
+No terminal? The line quoted under the `$ cat` command is the whole file. That is what
+you would have seen.
 
 Small thing worth noticing: `llave` is a door key or a tap. The word for a cipher key
 is `clave`. Whoever wrote the hint used the wrong one, and a clean translation hides
