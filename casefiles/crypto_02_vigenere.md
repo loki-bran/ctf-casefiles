@@ -4,110 +4,127 @@ Track: joserico00/ctf-challenges -> Cryptography/
 Room files: `Cryptography/vigenere/encoded.txt`, `Cryptography/vigenere/info.txt`
 Flag format: `cybercamp{...}`
 
+Two files, one hides the key to the other. The order you read them in is the case.
+
 ```
 encoded.txt: eynttcmbr{raiu}
 info.txt:    "Lo que se recupero durante nuestra investigacion fue este llave 'camp'"
 ```
 
-Two files. One of them is the answer to the other. The order you read them in is the
-whole case.
-
-## Reproduce this
-
-From the repo root:
-
-```bash
-python3 solvers/vigenere.py 'eynttcmbr{raiu}' camp
-```
-
-Expected line: `cybercamp{rots}`
-
 ## Steps
 
-Follow these in order. Skipping one is what cost me the night.
+Five of them. Each one is a command and what it should print.
 
-### Step 1. Count the files before you open one.
-There are two. I opened `encoded.txt` and never looked at the other one.
+### 1. List the files before opening one
 
-**Wrong move, mine:** treat the ciphertext as the problem and start guessing the
-family from sixteen characters. With one short string and no hint you are testing
-guesses against nothing. Nonsense does not tell you that you guessed wrong, because
-the right cipher with the wrong key also produces nonsense. I burned the night there.
+```bash
+$ ls
+encoded.txt  info.txt
+```
 
-### Step 2. Read the file that is not ciphertext.
-`info.txt` says: the key recovered was `camp`. It is written out, plainly, in Spanish.
-Translate the sentence before deciding it can't be that easy.
+Two files. I opened `encoded.txt` and never looked at the other one.
 
-### Step 3. Decide the family from the key, not from the ciphertext.
-The hint gives a *word* as a key, and a word that repeats. That rules out a single
-shift cipher. It is a repeating-key shift (Vigenere): each letter of the text is
-shifted by the next letter of the key, and the key wraps.
+**My wrong move:** treat the ciphertext as the problem and guess the cipher family
+from 16 characters. Guessing has no feedback loop: the right cipher with the wrong key
+looks exactly like the wrong cipher. I burned the night there.
 
-### Step 4. Get the rule and the indexing right.
-`P = (C - K) mod 26`, subtract, not add (add and you get a Caesar of the key).
-The key advances on **letters only**; braces and punctuation do not consume a key
-letter. That detail is the second thing that turns an almost-right run into garbage.
+### 2. Read the file that is not ciphertext
 
-### Step 5. Run it and check the prefix.
-The flag format tells you the first nine plaintext letters must be `cybercamp`.
-If your run doesn't start with that, the phase or the sign is wrong, and you know it
-in one second instead of one night.
+```bash
+$ cat info.txt
+"Lo que se recupero durante nuestra investigacion fue este llave 'camp'"
+```
+
+That is Spanish for: the key recovered during the investigation was `camp`. The key
+is written out. It is supposed to be that easy.
+
+### 3. Pick the family from the key, not the ciphertext
+
+A *word* as key means the shift repeats. One repeating shift is a Vigenere. Not a
+single Caesar.
+
+```text
+key:    camp|camp|camp
+cipher: eyn t tcmbr{raiu}
+```
+
+### 4. Get the rule and the indexing right
+
+```text
+P = (C - K) mod 26      subtract, not add
+```
+
+Key advances on **letters only**. Braces and punctuation do not eat a key letter.
+
+```text
+e - c = 2 = c
+y - a = 24 = y
+n - m = 1 = b
+t - p = 4 = e
+```
+
+### 5. Run it, and check the prefix
+
+```bash
+$ python3 solvers/vigenere.py 'eynttcmbr{raiu}' camp
+cybercamp{rots}
+```
+
+The flag format tells you the first nine letters must be `cybercamp`. Wrong phase or
+wrong sign shows up there in one second instead of one night.
 
 ## Why it works
 
-Vigenere is a Caesar cipher with a different shift per position. Key letter `a` means
-shift 0, `b` means 1, and so on. Encrypting moves each letter forward by its key
-letter; decrypting moves it back. Because the key is a word and the text is longer
-than the word, the key repeats, so the same plaintext letter at two positions lands
-on two different ciphertext letters. That is why frequency counting on the raw text
-fails here, and why a key of known length changes everything: with `camp` known, every
-position's shift is known.
-
-Checked against the prefix, letter by letter: `e`-`c` = 2 = `c`, `y`-`a` = 24 = `y`,
-`n`-`m` = 1 = `b`, `t`-`p` = 4 = `e`. The run keeps that alignment through the brace
-and returns `cybercamp{rots}`.
+Vigenere is a Caesar cipher with a different shift per position: key `a` is shift 0,
+`b` is 1, and so on. Because the key is shorter than the text it wraps, so the same
+plaintext letter encrypts differently at different positions, which is why raw letter
+frequency fails here. With `camp` known, every position's shift is known, and the
+cipher becomes five subtractions in a loop.
 
 ## Dead ends, kept
 
-1. "Shift cipher, brute all 25 keys." Wrong family. Every output was noise.
+1. "Shift cipher, brute all 25 keys." Wrong family, every output was noise.
 2. Aligning the key over the braces too. The phase slips and everything after the
    brace is garbage even with the right key.
 3. Guessing keys before reading `info.txt`: `campus`, `camping`, `llave`, `clave`,
-   `cybercamp`. All wrong. The right key was stated in the hint file, in Spanish.
+   `cybercamp`. All wrong. The right key was in the hint file, in Spanish.
 
 ## Exercise
 
-### Level 1: same format, new text
+### Level 1: key in the hint, same format
 
-One Spanish sentence hides the key again, and the answer I want is the key, not the
-plaintext.
-
-```
+```text
 encoded.txt: nsoecwnma{gboyfvt}
 info.txt:    "La palabra que abrio la puerta era 'luna'"
 ```
 
-If you read the hint file before you started guessing, you'll get there in one pass.
-If you skipped Step 1 and went at the ciphertext, this exercise will cost you
-roughly what the room cost me. (`python3 solvers/vigenere.py 'nsoecwnma{gboyfvt}' luna`
-will tell you whether you were right, but find the key before you run it.)
+Read the hint first and this is one pass. Go at the ciphertext first and it costs
+about what the room cost me. Check with:
 
-### Level 2: no hint file at all
-
-Only the ciphertext this time. No `info.txt`, no Spanish sentence, no key.
-
+```bash
+$ python3 solvers/vigenere.py 'nsoecwnma{gboyfvt}' luna
 ```
+
+Find the key before you run it, or the answer means nothing.
+
+### Level 2: no hint file
+
+```text
 encoded.txt: rgwskrihd{gxvz_zxibzfl_uzja_gxvz_ygdei}
 ```
 
-You are not meant to brute it. You already know something the room did not tell me:
-the flag prefix is `cybercamp{`, so the first nine plaintext letters are known. Line
-those nine against the first nine ciphertext letters, subtract, and the key falls out.
-If the key is shorter than nine, the first nine differences repeat, and the repeat is
-the length.
+No `info.txt`, no key, and brute force is not the move. You know one thing the room
+didn't tell me: the prefix is `cybercamp{`, so the first nine plaintext letters are
+known.
 
-That is the move I should have made on the room instead of guessing `campus`. Known
-plaintext beats a dictionary every time.
+```text
+cipher:  r g w s k r i h d
+plain:   c y b e r c a m p
+shift:   ? ? ? ? ? ? ? ? ?     subtract these nine
+```
 
-Check it with `python3 solvers/vigenere.py '<ciphertext>' <key>` and compare the flag
-against what you claimed the key was. The flag is not the answer. The key is.
+If the key is shorter than nine, those nine differences repeat, and the repeat is the
+length. That is what I should have done instead of guessing `campus`.
+
+Check with `python3 solvers/vigenere.py '<ciphertext>' <key>`. The flag is not the
+answer. The key is.
