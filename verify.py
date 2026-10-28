@@ -165,6 +165,20 @@ CASES = [
         None,
         [],
     ),
+    (
+        "S3C23 clone MT19937 from output",
+        ["solvers/s3c23.py"],
+        [
+            "observed words              624",
+            "clone == target, next 1000  match=True",
+            "predicted[0] 1733174375  actual[0] 1733174375",
+            "second twist block, word 625 match=True",
+            "second run, seed 1          match=True",
+        ],
+        {},
+        None,
+        [],
+    ),
    (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
@@ -212,6 +226,7 @@ DOCS = {
     "S3C20 fixed-nonce CTR, real data": "casefiles/cryptopals_s3c20_fixed_nonce_ctr_crib_drag.md",
     "S3C21 MT19937": "casefiles/cryptopals_s3c21_mt19937.md",
     "S3C22 MT19937 timestamp seed": "casefiles/cryptopals_s3c22_mt19937_timestamp_seed.md",
+    "S3C23 clone MT19937 from output": "casefiles/cryptopals_s3c23_mt19937_clone.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
