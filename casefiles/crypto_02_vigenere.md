@@ -77,8 +77,10 @@ and returns `cybercamp{rots}`.
 
 ## Exercise
 
-Same format, new text. One Spanish sentence hides the key again, and the answer I want
-is the key, not the plaintext.
+### Level 1: same format, new text
+
+One Spanish sentence hides the key again, and the answer I want is the key, not the
+plaintext.
 
 ```
 encoded.txt: nsoecwnma{gboyfvt}
@@ -89,3 +91,23 @@ If you read the hint file before you started guessing, you'll get there in one p
 If you skipped Step 1 and went at the ciphertext, this exercise will cost you
 roughly what the room cost me. (`python3 solvers/vigenere.py 'nsoecwnma{gboyfvt}' luna`
 will tell you whether you were right, but find the key before you run it.)
+
+### Level 2: no hint file at all
+
+Only the ciphertext this time. No `info.txt`, no Spanish sentence, no key.
+
+```
+encoded.txt: rgwskrihd{gxvz_zxibzfl_uzja_gxvz_ygdei}
+```
+
+You are not meant to brute it. You already know something the room did not tell me:
+the flag prefix is `cybercamp{`, so the first nine plaintext letters are known. Line
+those nine against the first nine ciphertext letters, subtract, and the key falls out.
+If the key is shorter than nine, the first nine differences repeat, and the repeat is
+the length.
+
+That is the move I should have made on the room instead of guessing `campus`. Known
+plaintext beats a dictionary every time.
+
+Check it with `python3 solvers/vigenere.py '<ciphertext>' <key>` and compare the flag
+against what you claimed the key was. The flag is not the answer. The key is.
