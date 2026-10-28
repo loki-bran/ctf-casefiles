@@ -112,25 +112,10 @@ cipher becomes five subtractions in a loop.
 3. Guessing keys before reading `info.txt`: `campus`, `camping`, `llave`, `clave`,
    `cybercamp`. All wrong. The right key was in the hint file, in Spanish.
 
-## Exercise
+## Exercise (optional)
 
-### Level 1: key in the hint, same format
-
-```text
-encoded.txt: nsoecwnma{gboyfvt}
-info.txt:    "La palabra que abrio la puerta era 'luna'"
-```
-
-Read the hint first and this is one pass. Go at the ciphertext first and it costs
-about what the room cost me. Check with:
-
-```bash
-$ python3 solvers/vigenere.py 'nsoecwnma{gboyfvt}' luna
-```
-
-Find the key before you run it, or the answer means nothing.
-
-### Level 2: no hint file
+Not part of the room. Do it only if you want to test the method on something the hint
+doesn't hand you.
 
 ```text
 encoded.txt: rgwskrihd{gxvz_zxibzfl_uzja_gxvz_ygdei}
@@ -151,3 +136,6 @@ length. That is what I should have done instead of guessing `campus`.
 
 Check with `python3 solvers/vigenere.py '<ciphertext>' <key>`. The flag is not the
 answer. The key is.
+
+The warm-up exercise that used to sit here (key in the hint, different word) was the
+room over again. One real exercise is enough.
