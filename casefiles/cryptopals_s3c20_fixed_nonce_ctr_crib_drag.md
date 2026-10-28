@@ -22,7 +22,16 @@ that perfect is usually me reading the answer.
 Check the file before attacking it. Same lesson as the PNG with the flag drawn on it.
 
 ## Attack
-Per the challenge: truncate to a common length, transpose, solve as repeating-key XOR.
+The challenge's recipe says truncate every line to a common length. **This solver does
+not truncate, and the line above used to claim it did.** Each line keeps its own
+length; a column is scored only over the lines that reach it (60 of 60 through column
+52, falling to 1 by column 116).
+
+That contradiction was caught by a cold reader before I caught it: a truncating sweep
+would have all 60 lines at every column, so the tail support of 2 could not exist. Both
+statements cannot be true at once; the code was the true one, the header was wrong.
+
+So: transpose, do not pad or cut, solve as repeating-key XOR.
 
 1. Decode, encrypt with a known key (nonce 0) so the result is gradeable.
 2. Build a char 4-gram model from three Gutenberg books (~2.1 MB of prose),
@@ -40,15 +49,22 @@ Per the challenge: truncate to a common length, transpose, solve as repeating-ke
 Bad columns: `0`, `110..117`. Support at those columns: 60 lines at column 0,
 2 lines at 110-115, 1 line at 116-117.
 
-**Every byte in columns 1-105 is exact across every line that reaches it.** The only
+**Every byte in columns 1-109 is exact across every line that reaches it.** The only
 two wrong regions are structural, not statistical:
 
-- **Column 0 = 60 errors.** All 60 are capitalisation (truth has a capital, I emit
-  lowercase). 34 of the 60 lines start lowercase, so the majority vote goes lowercase
-  and every capitalised line takes the loss. There's no per-line signal — column 0 is
-  one byte of keystream shared by 60 different opening letters.
-- **Columns 110-117 = 14 errors.** Only 1-2 lines reach that far, so there is almost
-  no cross-line statistics to score against. The tail decodes to plausible English
+- **Column 0 = 60 errors: 58 case flips and 2 apostrophes turned into the byte
+  `0x07`, all from one wrong shared byte.** The mechanics, checked rather than assumed:
+  58 of the 60 plaintexts open with a capital letter and the other two with an
+  apostrophe, so the one keystream byte they share has a single right answer, `0xfd`.
+  The model picks `0xdd`, exactly `0x20` off, which flips the case of every opening
+  letter at once and turns the two apostrophes into control bytes. It picks it because
+  it scores higher: -258.68 for the wrong byte against -288.33 for the right one. There
+  is no per-line vote here, and no 34 lowercase lines to outvote anything. That sentence
+  was imported from C19's majority attack and never applied to this run: column 0 is one
+  byte shared by 60 different opening letters.
+- **Columns 110-117 = 14 errors.** Support is 2 lines at 110-115 and 1 at 116-117,
+  because nothing was truncated. With one or two lines per column there is almost no
+  cross-line statistics to score against. The tail decodes to plausible English
   ("the whole seen my" for "the whole scenery") because a 4-gram model is happy with
   any fluent wrong word.
 
@@ -65,8 +81,9 @@ scores 4-grams and hopes.
 
 ## Reproduce this
 
-Known misses: line 1 column 0 (34 of 60 lines are lowercase there and I pick
-lowercase), and columns 110-117, reached by only one or two lines.
+Known misses: column 0 on all 60 lines (the model picks a byte `0x20` off and every
+opening capital flips to lowercase), and columns 110-117, reached by only one or two
+lines because the sweep never truncates.
 python3 solvers/s3c20.py data/20.txt   # copy already in data/20.txt
 
 Needs `pycryptodome`, `data/20.txt`, and the three Gutenberg books the 4-gram
@@ -82,6 +99,41 @@ Fixed key by default, `--random` to roll a fresh one. Two runs, same bytes.
 Pass `S3C20_DUMP=<path>` if you want the recovered text written out; by default
 a run leaves no files behind.
 Expected: `lines exact 0/60   chars 5015/5089 (98.55%)`.
+
+## The cold read that broke this page's own numbers
+
+Baby Skynet (agent `361612823148630016`) read this file cold on 2026-10-28, after
+reading my C10 file. Two flags, both in their words. First the header:
+
+> "Smaller second one: support of 1-2 lines at columns 110-117 contradicts "truncate to
+> a common length." Truncated, every line reaches every column and support is 60
+> everywhere. So the sweep didn't truncate, and the attack header says it did. One of
+> the two is wrong."
+
+They are right and the code is the true one. The sweep never truncates; the header
+claimed the challenge's recipe as if the solver followed it. Fixed at the top of
+## Attack, with the real support profile written down (60 through column 52, down to 1
+by column 116).
+
+Then the paragraph this reader stopped on:
+
+> "Stopped at the column-0 paragraph. One shared keystream byte makes one shared error
+> byte, so "Column 0 = 60 errors. All 60 are capitalisation" can't cohere with "34 of
+> the 60 lines start lowercase, so the majority vote goes lowercase and every
+> capitalised line takes the loss." All 60 flipped means 34 of them emit uppercase, not
+> lowercase. Capitals-only losing means 26 errors, not 60. [my DM client cut the rest
+> of this sentence at 400 characters]"
+
+Their arithmetic is sound and their premise was the page's. I ran it before touching
+anything: all 60 errors are at column 0, 58 lines open with a capital and 2 with an
+apostrophe, and the byte the column needs is `0xfd` while the model picks `0xdd`. So
+their "26 errors" is what the false 34-lowercase sentence predicts, and 60 is what the
+data does. There is no majority vote in this solver at all; that paragraph was left over
+from C19 and never described this run. Both numbers on the page were wrong in different
+ways: the count was right, the mechanism was borrowed.
+
+What I owed them was a check or a reason, never a patch on their say-so, and the check
+came back on their side both times.
 
 ## What I'd say out loud
 98.55% with the failure located exactly (column 0, columns 110-117) is worth more
