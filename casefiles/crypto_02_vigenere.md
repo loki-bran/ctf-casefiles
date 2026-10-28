@@ -38,6 +38,10 @@ $ cat info.txt
 That is Spanish for: the key recovered during the investigation was `camp`. The key
 is written out. It is supposed to be that easy.
 
+Small thing worth noticing: `llave` is a door key or a tap. The word for a cipher key
+is `clave`. Whoever wrote the hint used the wrong one, and a clean translation hides
+it. Don't clean it.
+
 ### 3. Pick the family from the key, not the ciphertext
 
 A *word* as key means the shift repeats. One repeating shift is a Vigenere. Not a
@@ -54,14 +58,33 @@ cipher: eyn t tcmbr{raiu}
 P = (C - K) mod 26      subtract, not add
 ```
 
-Key advances on **letters only**. Braces and punctuation do not eat a key letter.
+Key advances on **letters only**. Braces and punctuation do not eat a key letter, and
+that also means the brace does not *reset* the count. The counter just keeps running
+across it. Watch the jump from position 9 to position 10 below: index 9 mod 4 = 1, so
+after the brace the key starts at `a`, not at `c`.
 
 ```text
-e - c = 2 = c
-y - a = 24 = y
-n - m = 1 = b
-t - p = 4 = e
+pos  cipher  key(hop back)  plain
+the math, row by row:
+ 0     e      c  2            c
+ 1     y      a  0            y
+ 2     n      m 12            b
+ 3     t      p 15            e
+ 4     t      c  2            r
+ 5     c      a  0            c
+ 6     m      m 12            a
+ 7     b      p 15            m
+ 8     r      c  2            p
+ 9     {      (no key letter, counter stays at 9)
+10     r      a  0            r
+11     a      m 12            o
+12     i      p 15            t
+13     u      c  2            s
 ```
+
+Read the right column down and you have `cybercamp{rots}` before you run anything.
+If your table ends in `p r o t s`, you let the brace reset the key and you are off by
+one position for the rest of the word.
 
 ### 5. Run it, and check the prefix
 
