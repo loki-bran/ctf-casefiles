@@ -179,6 +179,23 @@ CASES = [
         None,
         [],
     ),
+    (
+        "S3C24 MT19937 stream cipher",
+        ["solvers/s3c24.py"],
+        [
+            "stream round-trip 43 bytes       match=True",
+            "run 1 seed recovered             match=True",
+            "run 2 seed recovered             match=True",
+            "outside 16-bit space finds none  match=True",
+            "timestamp seed recovered         match=True",
+            "predicts a later reset token     match=True",
+            "one 65536-seed pass, 3 ciphertexts   timestamp window 3601 seeds",
+            "10 passed, 0 failed",
+        ],
+        {},
+        None,
+        [],
+    ),
    (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
@@ -227,6 +244,7 @@ DOCS = {
     "S3C21 MT19937": "casefiles/cryptopals_s3c21_mt19937.md",
     "S3C22 MT19937 timestamp seed": "casefiles/cryptopals_s3c22_mt19937_timestamp_seed.md",
     "S3C23 clone MT19937 from output": "casefiles/cryptopals_s3c23_mt19937_clone.md",
+    "S3C24 MT19937 stream cipher": "casefiles/cryptopals_s3c24_mt19937_stream.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
