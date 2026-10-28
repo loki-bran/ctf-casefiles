@@ -44,42 +44,60 @@ it. Don't clean it.
 
 ### 3. Pick the family from the key, not the ciphertext
 
-A *word* as key means the shift repeats. One repeating shift is a Vigenere. Not a
+A **word** as key means the shift repeats. One repeating shift is a Vigenere. Not a
 single Caesar.
 
+Every pipe sits over a pipe, so each cipher letter has exactly one key letter above it:
+
 ```text
-key:    camp|camp|camp
-cipher: eyn t tcmbr{raiu}
+cipher: e y n t | t c m b | r { | r a i u
+key:    c a m p | c a m p | c   | a m p c
 ```
+
+The pipes group the key as `camp`, repeated. Notice the third group: the brace `{`
+sits in it and has nothing above it. Braces and punctuation take no key letter, but
+they also don't reset the count, so the key carries on straight through. 13 key
+letters for 14 cipher characters, and that one missing letter is the whole trap.
 
 ### 4. Get the rule and the indexing right
 
+Start with it as letters, no arithmetic:
+
 ```text
-P = (C - K) mod 26      subtract, not add
+cipher letter - key letter = plain letter
 ```
 
-Key advances on **letters only**. Braces and punctuation do not eat a key letter, and
-that also means the brace does not *reset* the count. The counter just keeps running
-across it. Watch the jump from position 9 to position 10 below: index 9 mod 4 = 1, so
-after the brace the key starts at `a`, not at `c`.
+Encrypting walks forward through the alphabet by the key. Decrypting walks backward
+by the same amount. Same formula, written out:
 
 ```text
-pos  cipher  key(hop back)  plain
-the math, row by row:
- 0     e      c  2            c
- 1     y      a  0            y
- 2     n      m 12            b
- 3     t      p 15            e
- 4     t      c  2            r
- 5     c      a  0            c
- 6     m      m 12            a
- 7     b      p 15            m
- 8     r      c  2            p
- 9     {      (no key letter, counter stays at 9)
-10     r      a  0            r
-11     a      m 12            o
-12     i      p 15            t
-13     u      c  2            s
+P = (C - K) mod 26
+```
+
+Read it as: `C` is the letter you were handed, `K` is the key letter above it, `P` is
+the one you want. Letters stand in as numbers, a=0 through z=25, so `e` is 4, and
+the key `c` is 2: hop back 2 from 4 and you land on 2, which is `c`. `mod 26` only
+means wrap around the alphabet when you fall off the bottom (`a` back one is `z`).
+
+Row by row with the index written out. Watch position 9 to 10: the brace eats no key
+letter and resets nothing, so index 9 mod 4 = 1 and the key picks up at `a`, not `c`.
+
+```text
+pos  cipher  key  back  plain
+  0    e      c      2  c
+  1    y      a      0  y
+  2    n      m     12  b
+  3    t      p     15  e
+  4    t      c      2  r
+  5    c      a      0  c
+  6    m      m     12  a
+  7    b      p     15  m
+  8    r      c      2  p
+  9    {                (no key letter, counter stays at 9)
+ 10    r      a      0  r
+ 11    a      m     12  o
+ 12    i      p     15  t
+ 13    u      c      2  s
 ```
 
 Read the right column down and you have `cybercamp{rots}` before you run anything.
