@@ -1,10 +1,32 @@
 # Case file: crypto/02 Vigenere
 
+Two text files from a practice room. One is a scrambled flag, the other is a hint that
+hands you the word to unscramble it. You do it by hand first, then with one command.
+
+**What you are solving for:** the flag, a line that looks like `cybercamp{something}`.
+That is the whole goal. Nothing else in this file is a goal.
+
+**What you need before you start:** nothing but counting and small subtraction. No
+cipher has to be known in advance, because every word is glossed below before it is
+used.
+
+**The words used here**
+
+| word | plain meaning |
+|---|---|
+| plaintext | the readable message, the one you want |
+| ciphertext | that message after it is scrambled |
+| key | a short word that decides how each letter is scrambled. The hint file hands it to you |
+| shift | how far a letter moves along the alphabet: `a` is 0, `b` is 1, ... `z` is 25 |
+| Caesar | every letter moves the same number of steps |
+| Vigenere | the number of steps changes per letter, following the key |
+| mod 26 | counting wraps at 26, so one step past `z` is `a` |
+
 Track: joserico00/ctf-challenges -> Cryptography/
 Room files: `Cryptography/vigenere/encoded.txt`, `Cryptography/vigenere/info.txt`
 Flag format: `cybercamp{...}`
 
-Two files, one hides the key to the other. The order you read them in is the case.
+One file hides the key to the other. The order you read them in is the case.
 
 ```
 encoded.txt: eynttcmbr{raiu}
@@ -198,3 +220,24 @@ answer. The key is.
 
 The warm-up exercise that used to sit here (key in the hint, different word) was the
 room over again. One real exercise is enough.
+
+## Reader test, cold
+
+Read by someone who has not written code in about ten years, unnamed, and not told
+whose file it was. What she said, verbatim:
+
+> "it's not beginner friendly because of the technical terms. And she completely does
+> not understand what it's for."
+
+Her stop is the top of the file, not a line inside it: this version opened with file
+names, a track and a flag format, and never said what you were solving or what the
+words meant. Someone out of practice cannot autofill that from habit, which is why she
+was the right reader and why the fix is here rather than in step 4.
+
+The fix, as shipped: the opening above now says what the flag is, that no prior
+knowledge is needed, and glosses every technical word in one plain sentence each,
+before any of them is used. The step order is unchanged.
+
+Limit of this run: she named a place, not a line, so this is a start-stall and not a
+mid-file stuck line. Counted as the third case with an outside reader, with that
+difference stated.
