@@ -75,9 +75,50 @@ P = (C - K) mod 26
 ```
 
 Read it as: `C` is the letter you were handed, `K` is the key letter above it, `P` is
-the one you want. Letters stand in as numbers, a=0 through z=25, so `e` is 4, and
-the key `c` is 2: hop back 2 from 4 and you land on 2, which is `c`. `mod 26` only
-means wrap around the alphabet when you fall off the bottom (`a` back one is `z`).
+the one you want.
+
+Now do it with your fingers. Line the alphabet up with numbers, starting at zero:
+
+```text
+letter:  a  b  c  d  e  f  g  ...  w  x  y  z
+number:  0  1  2  3  4  5  6  ... 22 23 24 25
+```
+
+Take the first letter of the cipher, `e`, and the key above it, `c`:
+
+```text
+cipher e  ->  find e on the row  ->  4
+key    c  ->  find c on the row  ->  2
+4 - 2 = 2
+2 on the row is c            so e comes from plaintext c
+```
+
+Do the next one the same way, no shortcuts:
+
+```text
+cipher y  ->  24
+key    a  ->   0
+24 - 0 = 24
+24 is y                      so y comes from plaintext y
+```
+
+And the one that needs the wrap, key `m` over cipher `n`:
+
+```text
+cipher n  ->  13
+key    m  ->  12
+13 - 12 = 1                  so n comes from plaintext b
+```
+
+That is all `mod 26` does. If the subtraction goes below zero, count back up from the
+top: `a` back one is `z`, `a` back two is `y`.
+
+```text
+cipher a  ->  0
+key    d  ->  3
+0 - 3 = -3                   too low, so add 26: 23
+23 is y                      so a comes from plaintext y
+```
 
 Row by row with the index written out. Watch position 9 to 10: the brace eats no key
 letter and resets nothing, so index 9 mod 4 = 1 and the key picks up at `a`, not `c`.
