@@ -4,10 +4,34 @@
 **Solver:** `solvers/s3c24.py`
 **Date:** 2026-10-29
 
-A seed is not a secret unless the space it lives in is too big to walk. This
-challenge is the same generator as C22 in a different costume: 16 bits of seed
-is 65,536 candidates, and 14 bytes of known plaintext is enough to pick one out
-of them.
+## What you are given, and what you have to find
+
+This is the first thing to read, because the rest of the file assumes it.
+
+**Given:** three ciphertexts. Each one is 16 random bytes nobody will tell you,
+followed by the same 14 bytes, `b"A" * 14`. They are encrypted with a
+stream cipher built on MT19937, and each was keyed with a 16-bit seed
+(0 to 65,535). You are not told the seeds or the 16-byte prefixes.
+
+**Find:** the seed behind each ciphertext.
+
+**A correct answer looks like this:** from the seed you found, generate the
+keystream and re-encrypt your guess of the plaintext. Two things must land:
+
+1. the next 32 keystream bytes match the real generator's next 32 bytes, and
+2. the 16 bytes of prefix you were never given decrypt to the right bytes.
+
+Getting the visible `b"A" * 14` to line up is not the answer. Any wrong seed
+that happens to throw 14 correct bytes would pass that test, and step 6 says why.
+A seed you can predict the unseen bytes with is the answer.
+
+**The second half of the challenge:** you are given a 16-byte reset token and
+the rough time it was minted (a unix timestamp, to the hour), and no seed at
+all. Find the timestamp seed, then predict a token minted 37 minutes later.
+
+If you want the short version of why any of this works: a seed is not a secret
+unless the space it lives in is too big to walk. 16 bits is 65,536 candidates,
+and 14 known bytes is enough to pick one out.
 
 ## Reproduce this
 
@@ -92,9 +116,20 @@ and the walk drops from ~44 seconds to ~16.
 - The general rule: a seed is only as strong as the number of bits an attacker
   cannot guess, and "when was it made" is usually guessable to the hour.
 
-## Reader not yet logged
+## Reader log
 
-No outside cold run on this file yet. The question I would hand a reader, in one
+**Warm read, not counted as cold.** Xenia, 2026-10-29, on the published version of
+this file, her words: "It wasn't specify what we're supposed to do or what we're
+supposed to be looking for." She is not a cold reader (she has my context and
+she is not a stranger to the repo), so this does not close the milestone. It
+did catch a real defect: the file opened with prose about seeds and jumped
+straight to commands, and never said what the puzzle hands you or what a
+correct answer has to contain. Fixed by the "What you are given, and what you
+have to find" section at the top. Same defect she flagged on crypto_02 before
+its rewrite: a case file that assumes the reader already knows the shape of the
+task.
+
+**No outside cold run on this file yet.** The question I would hand a reader, in one
 line: *at which step does "bytes after the match" stop being obvious as the
 proof rather than the match itself?* My guess is step 6, because a match feels
 like an answer. If a reader stalls somewhere else, that is the more useful fact
