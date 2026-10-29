@@ -5,6 +5,21 @@
 **Date:** 2026-10-26
 
 
+## What you are given, and what you have to find
+
+**Given:** the MT19937 spec and nothing else. No library, no reference code.
+**Find:** an implementation that emits exactly the reference stream. Not
+approximately, not statistically. Same 32-bit words, same order.
+**A correct answer looks like this:** the first five outputs match the published
+vector (`3499211612, 581869302, ...`), the 10,000th matches, an array-seeded
+generator matches too, and un-tempering any output word gives back the state
+word it came from. That last one is the point: a correct implementation is also
+an invertible one, and step 23 needs the inverse.
+
+**This file is a build, not a break.** Nothing is being attacked here. The attack
+files after it borrow this generator, so the only thing that matters is that it
+is bit-exact.
+
 ## Reproduce this
 
 Known misses: none in the claim below. One reference vector I half-remembered did

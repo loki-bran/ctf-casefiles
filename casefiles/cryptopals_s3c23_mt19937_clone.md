@@ -5,6 +5,21 @@
 **Date:** 2026-10-28
 
 
+## What you are given, and what you have to find
+
+**Given:** 624 consecutive 32-bit outputs from an MT19937, and nothing else. The
+seed is never shown to you.
+**Find:** a copy of the generator that predicts the 625th output and everything
+after it, including across a twist boundary.
+**A correct answer looks like this:** next 1000 outputs identical to the target,
+and word 625, which is the first word of a fresh twist block, still identical.
+Getting 624 words to line up proves you recovered the current state. Predicting
+past the twist proves you recovered the generator, not a snapshot.
+
+Why 624: the state is 624 words and tempering is a bijection, so 624 outputs
+unscramble back into the whole state exactly. One word fewer and the clone has
+nowhere to stand.
+
 ## Reproduce this
 
 ```

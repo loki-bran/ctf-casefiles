@@ -8,6 +8,19 @@ The seed is a unix timestamp. That does not make it unknown, only un-narrowed.
 One output plus a guess about when the generator was seeded is enough, because
 the search space is small enough to walk.
 
+## What you are given, and what you have to find
+
+**Given:** one 32-bit output from an MT19937, and the fact that it was seeded
+with a unix timestamp. You do not get the timestamp. You may get roughly when.
+**Find:** the seed.
+**A correct answer looks like this:** you regenerate the stream from your
+candidate seed and get the same output word back, and the next word you predict
+also matches. One match is thin comfort at 32 bits; the second word is what
+turns a guess into an answer.
+
+The timestamp does not make the seed unknown, only un-narrowed. A window of an
+hour is 3,601 candidates, and 3,601 candidates is a for-loop.
+
 ## Reproduce this
 
 ```

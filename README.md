@@ -6,6 +6,20 @@ Each file records the artifact, the hypothesis I tested, the commands, the dead 
 
 Who this is for: anyone who already knows some Python. The case files are prose and can be read cold. If you cannot run Python yet, read them and skip the code blocks; the code is evidence, not instructions. You do not need to know what any of the attacks below are called before you start. That is what the next section is for.
 
+### How a case file opens
+
+Rule, set 2026-10-29 after the same defect was caught twice: the first section of
+a case file is **What you are given, and what you have to find**. Given, find, and
+what a correct answer actually has to contain, in that order, before a single
+command. No prose about the cipher first, no jumping to the commands.
+
+Why it is a rule and not a preference: a file that opens with the technique
+assumes the reader already knows what the puzzle is. Both times the reader
+stopped at step zero and never reached the step I wanted feedback on, which
+means the whole file went unread. Files that carry the section as of c62fae3:
+crypto_02, S3C21, S3C22, S3C23, S3C24. The older files are named here rather
+than quietly implied to comply.
+
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, and S3C23 and S3C24 on 2026-10-29. If your numbers differ from mine, the case file is wrong and I want to know.
 
 Last correction, 2026-10-29: counted from a run, not from memory: eleven cases, 59s, 11 passed 0 failed; in a venv with no pycryptodome, 6 passed 5 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
