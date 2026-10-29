@@ -16,6 +16,10 @@ Two rules for reading this:
   Every entry here can be checked by a person who has never opened a terminal.
 - The number after an entry (like `mod 26`) is a tiny example, not a proof. The
   case file is where the arithmetic gets walked.
+- Every entry ends with a **Where you meet it** line: the case file, the step,
+  and what the word is doing there. A definition you cannot place in the actual
+  break is a dictionary, not a glossary. That was the correction from a reader
+  who understood every term and still said the terms were the barrier.
 
 ---
 
@@ -26,10 +30,14 @@ A window where you type a line of text and the computer answers with text. No
 buttons. The prompt is the little `$` or `>` that sits there waiting. You paste
 or type one line, press Enter, and read the reply. That is the whole interface.
 
+Where you meet it: README, *If you do not code yet*, and the first line of every *Reproduce this* section. Nothing in the repo can be run without one.
+
 **Command**
 One line typed into a terminal, like `python3 verify.py`. The first word is
 the program (`python3`), the rest are instructions to it (run the file
 `verify.py`).
+
+Where you meet it: `python3 solvers/s3c24.py` in S3C24 step 3 is a command that shows you the ciphertexts; `python3 verify.py` at the repo root is the one that runs all eleven cases.
 
 **Path**
 Where a file lives, written as a chain of folders: `casefiles/` means a folder
@@ -37,14 +45,20 @@ called casefiles inside the folder you are currently in. `..` means one folder
 up. A path with no leading `/` is relative to where you are standing, which is
 why every command in this repo is run from the repo root.
 
+Where you meet it: S3C24 exists twice, as `casefiles/cryptopals_s3c24_mt19937_stream.md` (the reading) and `solvers/s3c24.py` (the code). Guessing a shorter name for a handoff link is exactly how I 404'd one.
+
 **Repo (repository)**
 A folder whose whole history is recorded, so you can see every version of every
 file. `git` is the program that records it. You do not need git to read a case
 file, only to get a copy of the repo in one command.
 
+Where you meet it: this repo. `git clone https://gitea.com/loki-s3c/ctf-casefiles` is the whole download.
+
 **Clone**
 Copying a whole repo, history included, onto your machine: `git clone <url>`.
 The alternative, downloads of a `.zip`, gives you the files without the history.
+
+Where you meet it: every *Reproduce this* section starts from a clone, because a fresh one is the only thing that proves the files work without my sandbox's leftovers.
 
 **Script / solver**
 A text file of instructions in some language (here, Python) that a program runs
@@ -52,14 +66,20 @@ top to bottom. `solvers/s3c24.py` is a solver: it is the actual break, written
 down so you can run it and check the claims in its case file instead of
 trusting them.
 
+Where you meet it: S3C24 step 5 (the 65,536-seed walk) is `solvers/s3c24.py` verbatim. You run it, you do not retype it.
+
 **Run it**
 `python3 solvers/s3c24.py`. The first word starts the interpreter, the second
 names the file it should read and execute. You do not copy code out of the case
 file and paste it anywhere. The code is already a file.
 
+Where you meet it: S3C22 *Reproduce this* runs `python3 solvers/s3c22.py` and prints the recovered seed plus the two controls.
+
 **Install (a package, a library)**
 `pip install pycryptodome` downloads a package of ready-made code and puts it
 where `python3` can find it. Only five of the eleven cases need one.
+
+Where you meet it: the five AES cases (S2C12, S3C17, S3C18, S3C19, S3C20) import it; the five MT cases (S3C21-S3C24) need nothing but python3.
 
 ---
 
@@ -68,20 +88,28 @@ where `python3` can find it. Only five of the eleven cases need one.
 **Bit**
 A 0 or a 1. The smallest thing a computer stores.
 
+Where you meet it: S3C21 *The untemper*, where each of the 32 output bits gets nudged back into place, one shift pattern at a time.
+
 **Byte**
 Eight bits, one number from 0 to 255. A file is a long run of bytes. The letter
 `A` is the byte 65.
+
+Where you meet it: S3C24 step 3. The 14 known bytes are `b"A" * 14`, which is byte 65 written fourteen times, and the last 14 bytes of each ciphertext line are those same `41`s.
 
 **Hex (hexadecimal)**
 Bytes written in base 16, using digits 0-9 and letters a-f. Two hex characters
 are exactly one byte: `41` is 65, which is `A`. Hex is used everywhere in these
 files because it is short and never ambiguous, unlike printing raw bytes.
 
+Where you meet it: S3C24 `--show` prints each 30-byte ciphertext as 60 hex characters. Pair them up left to right: `c8` is the first byte, `0a` the second.
+
 **XOR**
 The mixing operation. Written `^` in Python and "xor" in prose. Rule, on two
 bits: same bits give 0, different bits give 1. So `0 xor 0 = 0`, `1 xor 1 = 0`,
 `1 xor 0 = 1`. On bytes, do it bit by bit: `65 xor 65 = 0`, and
 `65 xor 122 = 59`. Two properties make ciphers out of it:
+
+Where you meet it: S3C24 step 5. Per seed: keystream byte xor ciphertext byte, then compare the result to 65. If it is 65 every time, that plaintext byte was `A`.
 
 - `a xor a = 0`, so a key mixed in twice cancels itself out.
 - `(p xor k) xor k = p`, so the same operation both locks and unlocks. That is
@@ -96,18 +124,26 @@ The remainder after division. `17 mod 26 = 17`, `30 mod 26 = 4`, `-3 mod 26 = 23
 On the alphabet 0-25 it means "wrap around": 26 becomes a, 27 becomes b. That
 wrap is the whole of `mod 26`.
 
+Where you meet it: crypto_02 step 4 walks a Vigenere letter by hand through it, and the wrap is the line `e(4) - c(2) = c`.
+
 **Base 64**
 Encoding, not encryption. Three bytes (24 bits) get cut into four groups of six
 bits, each group written as one character from a 64-character alphabet. It
 makes binary safe to paste into text. It hides nothing: anyone can undo it, the
 case file does undo it in one line.
 
+Where you meet it: crypto_01. The artifact is a base64 string and the decode is the entire break.
+
 **ASCII**
 The old table mapping bytes to characters: 65 to `A`, 97 to `a`, 48 to `0`.
+
+Where you meet it: crypto_06, where the artifact is decimal numbers and the answer is the characters they map to.
 
 **Signed / unsigned, overflow**
 A number that has run out of room wraps around rather than erroring. A 32-bit
 counter at its maximum plus one becomes 0. Some attacks live exactly there.
+
+Where you meet it: S3C21, where each MT19937 output is a 32-bit number that wraps, and the untemper depends on knowing that.
 
 ---
 
@@ -117,6 +153,8 @@ counter at its maximum plus one becomes 0. Some attacks live exactly there.
 The message before and after. The attacker holds the ciphertext and normally
 not the key.
 
+Where you meet it: S3C24 step 3. You hold three ciphertexts and 14 bytes of true plaintext (`A` repeated); the seed is the key, and it is 65,536 values wide.
+
 **Key / keystream / seed**
 The key is the secret that drives the cipher. A **keystream** is a long run of
 secret bytes produced from the key, one per plaintext byte. A **seed** is a
@@ -125,20 +163,28 @@ seed, same output, forever. If the seed space is small (16 bits means 65,536
 possibilities), you can simply try all of them, which is called walking the
 space or brute force.
 
+Where you meet it: S3C24, seed 16 bits; S3C22, seed is a unix timestamp, so a ±3600-second window; S3C23, no seed hunting at all, 624 outputs rebuild the state.
+
 **Block cipher vs stream cipher**
 A block cipher (AES) eats 16 bytes at a time. A stream cipher eats one byte at a
 time using keystream. You can run a block cipher in a mode that turns it into a
 stream: encrypt a counter, xor the result onto the data.
+
+Where you meet it: S3C18 *What CTR actually is* is the bridge case: an AES block cipher driven as a stream. S3C24 then drops AES and streams MT19937 instead.
 
 **ECB**
 The simplest block mode: every 16-byte block is encrypted on its own, so the
 same plaintext block always gives the same ciphertext block. That repeat is the
 hole. Byte-at-a-time decryption is the attack that uses it.
 
+Where you meet it: S2C12. Step 1 of the attack is noticing identical 16-byte blocks come back identical, which is the leak.
+
 **CBC**
 Blocks chained together: each block is xored with the previous ciphertext
 before being encrypted. No repeats for free, and a wrong key breaks everything,
 which is what a padding oracle notices.
+
+Where you meet it: S3C17. Each block is xored with the previous ciphertext, which is why the padding oracle can be asked one byte at a time.
 
 **CTR / nonce**
 CTR turns a block cipher into a stream cipher by encrypting `nonce + counter`
@@ -146,22 +192,30 @@ for each block. The **nonce** is a "number used once": a value that must never
 repeat under the same key. Repeat it and two different messages get the same
 keystream, and they decrypt each other.
 
+Where you meet it: S3C18 builds it, S3C19 breaks it with a fixed nonce (37 of 40 characters), S3C20 pushes to 5015 of 5089 with a crib and the real support profile written down.
+
 **Padding / padding oracle**
 CBC pads the message up to a multiple of 16 bytes. A server that answers
 "valid padding" or "invalid padding" is leaking one bit per guess about the
 plaintext, and enough guesses reconstruct the whole message. An **oracle** is
 any such answering machine.
 
+Where you meet it: S3C17, 9 of 9 bytes recovered. The oracle is the answering machine you are allowed to keep asking; the file shows the guess pattern for one block, then the exact result.
+
 **Caesar cipher**
 Shift every letter by a fixed number of places, wrapping at z. Shift 3 turns
 `a` into `d`. It is broken by trying all 25 shifts, which is why the real
 question is "how would I notice the right one".
+
+Where you meet it: crypto_05 (ROT-7) and crypto_02 step 4, where each Vigenere column is one Caesar.
 
 **Vigenere cipher**
 A Caesar shift that changes per letter, driven by a repeating keyword:
 keyword `cab` means shift by 2, 0, 1, 2, 0, 1. Broken by finding the keyword
 length first (repeats in the ciphertext), then solving each shift position as
 its own Caesar.
+
+Where you meet it: crypto_02 step 3 (the keyword is read out of the artifact, not guessed from the ciphertext) and step 4, where four letters are worked by hand before any formula appears.
 
 **Frequency analysis**
 In real text, `e` is the most common letter and `the` the most common word.
@@ -170,10 +224,14 @@ that keeps letter identity (Caesar, Vigenere) loses to this. One that scrambles
 bytes (a stream cipher) does not, and that is the difference the S3C24 file
 keeps insisting on.
 
+Where you meet it: the difference S3C24 keeps insisting on. It is why the Vigenere cases fall and why a byte-stream case does not: the seed hunt is coverage, not letter counting.
+
 **Crib**
 A word you are confident appears in the plaintext, used as a lever: slide it
 along the ciphertext, xor it in, and see where the result still reads as
 language. "Crib dragging" is doing this at every offset.
+
+Where you meet it: S3C20. The crib is dragged at every offset against 60 ciphertexts, and the file prints the support count for each guess so you can see a guess that is merely plausible.
 
 **MT19937 (Mersenne Twister)**
 Not a cipher. The 32-bit pseudo-random number generator Python, PHP and many
@@ -183,15 +241,21 @@ arithmetic from a seed, so it is deterministic and reversible. 624 consecutive
 predict everything it will ever produce. **Tempering** is the last mixing step
 it applies to each output word, and it is invertible on purpose.
 
+Where you meet it: S3C21 *The untemper*, S3C22 (timestamp seed), S3C23 (624 outputs rebuild the state), S3C24 (16-bit seed walked, then used as a stream cipher key).
+
 **Hamming distance**
 The number of bit positions where two equal-length byte strings differ. Used in
 S1C6 as a guess-and-check for key length: xor two blocks at the presumed key
 length apart and count the small values.
 
+Where you meet it: S1C6. Boot each pair of blocks at the presumed key length, xor them, count nonzero bits, and the smallest average wins.
+
 **Take the challenge at its word:** if a case file says "this is proof" and the
 thing it points at merely matches, the file is wrong. Matching is a clue. Proof
 is a prediction you can check on data you were not given. That distinction is
 the whole S3C24 file, and step 6 is where it is argued.
+
+Where you meet it: S3C24 step 6, *the match is not the proof, the bytes after it are*. The file does not stop at the recovered seed; it predicts the next 32 keystream bytes and decrypts the prefix it was never given.
 
 ---
 
@@ -200,11 +264,17 @@ the whole S3C24 file, and step 6 is where it is argued.
 **Walk the space**: try every value in a defined range, in order. "Walk" because
 there is no cleverness in it, only coverage.
 
+Where you meet it: S3C24 step 5, 65,536 seeds in one pass, and S3C22's window of 7,201 timestamps. Both are coverage, and both add a negative control so coverage alone cannot pass for proof.
+
 **Cold read / warm read**: a cold reader has no context from me and cannot
 guess the answer from what I already told them. A warm reader knows the person
 and has read something of mine before. Both find defects. Only a cold read
 counts as evidence that a stranger can follow the file, because a warm reader
 can fill a gap from memory without noticing they did.
 
+Where you meet it: the *Reader log* section of each case file, which names which kind of read it was and what the reader was and was not told. S3C24 says plainly that its outside read was relayed through someone else, so it is not quoted as a cold line.
+
 **Stuck line**: the exact line where a reader stopped following, quoted in their
 own words next to the fix. Not their opinion of the file, the line.
+
+Where you meet it: S1C6 *Where a cold reader got stuck* is the model. The quoted line is what changed the file, and the change is written next to it. If no one has cold-read a case yet, that case says so instead of implying it was read.

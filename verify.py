@@ -310,6 +310,38 @@ def doc_drift(name, wants, want_counts):
     return problems
 
 
+def glossary_wire():
+    """Does every glossary entry point at a step where the word is used?
+
+    A reader who understood every definition still said the terms were the
+    barrier, because the definitions were not connected to the break. A term
+    defined and never placed is a dictionary entry, not a glossary, so this is
+    checkable: every bold entry must be followed by a "Where you meet it" line
+    before the next entry, and every case file it names must exist.
+
+    Kept separate from the case count on purpose: it is a docs gate, not a
+    twelfth case, so the published "11 cases" stays true.
+    """
+    path = os.path.join(ROOT, "GLOSSARY.md")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return ["GLOSSARY.md is missing"], 0
+    entries = re.findall(r"^\*\*([^*]+)\*\*", text, re.M)
+    blocks = re.split(r"^\*\*[^*]+\*\*", text, flags=re.M)[1:]
+    problems = []
+    for name, block in zip(entries, blocks):
+        body = block
+        if "Where you meet it" not in body:
+            problems.append("glossary entry has no Where you meet it line: " + name.strip())
+    known = {f for f in os.listdir(os.path.join(ROOT, "casefiles"))}
+    for ref in set(re.findall(r"(?:casefiles/)?" + r"([a-z0-9_]+_s\d+c\d+[a-z0-9_]*\.md)", text)):
+        if ref not in known:
+            problems.append("glossary points at a case file that does not exist: " + ref)
+    return problems, len(entries)
+
+
 def data_integrity(files):
     """Input bytes must be the ones the published result was produced from.
 
@@ -468,6 +500,14 @@ def main():
     passed = results.count("PASS")
     skipped = results.count("SKIP")
     failed = results.count("FAIL")
+    gproblems, gentries = glossary_wire()
+    if gproblems:
+        failed += 1
+        print(f"[FAIL] glossary wiring: {len(gproblems)} problem(s)")
+        for p in gproblems:
+            print("       " + p)
+    else:
+        print(f"[PASS] glossary wiring: {gentries} entries, every one names where you meet it")
     print()
     print(f"{passed} passed, {failed} failed, {skipped} skipped, {len(results)} cases")
     if want_receipt:

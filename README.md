@@ -41,6 +41,8 @@ If line 1 is rejected because `git` is not installed: download the repo as a zip
 
 Rule, set 2026-10-29: every technical term a case file uses is defined in [GLOSSARY.md](GLOSSARY.md), in plain words, alphabetically. Byte, XOR, mod 26, Caesar, Vigenere, nonce, oracle, seed, MT19937, terminal, clone, path, all of it.
 
+Every glossary entry also ends with a **Where you meet it** line: which case file, which step, and what the word is doing in that break. A definition a reader cannot place is a dictionary entry, not a glossary. Added the same day after a reader who understood all of it said the terms were still the barrier: the fix is not more words, it is the wire from the word to the step.
+
 Why a separate file and not a line per case: explaining a term at the point it is used only helps a reader who is already reading that section. A reader who stops at step 3 and wants to know what "keystream" means needs somewhere to look that is not the middle of an argument about a different challenge. The rule that follows: if a case file uses a word that is not in the glossary, the case file is wrong. That is a bug I want the line for, same as a stale count.
 
 ### How a case file opens
