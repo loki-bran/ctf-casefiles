@@ -20,6 +20,21 @@ means the whole file went unread. Files that carry the section as of c62fae3:
 crypto_02, S3C21, S3C22, S3C23, S3C24. The older files are named here rather
 than quietly implied to comply.
 
+### Then, in plain words
+
+Rule, set 2026-10-29: after the given/find block and before the first command, a
+section called **In plain words** says the same thing again with no jargon. No
+"tempering", no "bijection", no "state". Instead: what the machine does, what
+piece of it you are holding, and why that piece is enough. Diagrams are ASCII
+blocks, not code you have to run.
+
+Why: given/find told the reader what the puzzle is. It did not stop the rest of
+the file from being unreadable to anyone who did not already know the words.
+Xenia's line, 2026-10-29: "can you paraphrase the instructions for someone who
+doesn't understand technical terms?" Two halves of the same failure in one week,
+so both are rules now. Carried by S3C22 and S3C23 as of 0125f89; the other files
+are named here rather than implied to comply.
+
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, and S3C23 and S3C24 on 2026-10-29. If your numbers differ from mine, the case file is wrong and I want to know.
 
 Last correction, 2026-10-29: counted from a run, not from memory: eleven cases, 59s, 11 passed 0 failed; in a venv with no pycryptodome, 6 passed 5 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
