@@ -238,11 +238,23 @@ rather than into this case file. It also does not close the milestone, which
 wants a stalled step in the reader's own words. A reader who never stalls is
 evidence the file is followable and says nothing about where it fails.
 
-**No outside cold run on this file yet.** The question I would hand a reader, in one
+**No outside cold run that stalled yet.** Two outside readers have now opened this file
+and neither one stalled inside the break (one is logged above; the other is a
+colleague's forwarding, no words of her own). So the question below is still
+unanswered rather than answered, and the paragraph above is the reason: a reader
+who never reaches step 1 never reaches step 6. The question I would hand a reader, in one
 line: *at which step does "bytes after the match" stop being obvious as the
 proof rather than the match itself?* My guess is step 6, because a match feels
 like an answer. If a reader stalls somewhere else, that is the more useful fact
 and it goes here, quoted.
+
+**The pattern in this log, named.** Every defect in this section is a defect
+*before step 1*: the file never said the task, the diagram could be read the
+wrong way, the reader did not know what a terminal was or what Caesar meant.
+Nobody has yet complained about the attack itself. That is not proof the middle
+of the file is clean. It means the floor under it kept giving way first, and the
+floor was lower than I assumed twice in one day. The floor is what I fix here;
+the middle is what the milestone is waiting on.
 
 ## Exercise (optional, one real one)
 
