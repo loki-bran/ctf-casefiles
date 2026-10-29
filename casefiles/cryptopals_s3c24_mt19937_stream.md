@@ -54,6 +54,28 @@ If you want the short version of why any of this works: a seed is not a secret
 unless the space it lives in is too big to walk. 16 bits is 65,536 candidates,
 and 14 known bytes is enough to pick one out.
 
+## In plain words
+
+Somebody built a lock out of a machine that looks random. The machine is Python's
+`random`, and its whole behaviour is decided by one small starting number: the
+seed. Small seed, small list of possibilities. A 16-bit seed is only 65,536
+numbers, so instead of cracking the lock you try every key in the drawer.
+
+You get to recognise the right key because a little piece of the message is known.
+
+```
+seed 0      -> keystream -> XOR -> [ 16 unknown bytes ][ 14 known bytes ]
+seed 1      -> keystream -> XOR -> [ 16 unknown bytes ][ 14 known bytes ]
+   ...                                                        ^ this tail must read AAAAAAAAAAAAAA
+seed 65535  -> keystream -> XOR -> [ 16 unknown bytes ][ 14 known bytes ]
+```
+
+One of those 65,536 rows turns the end of the ciphertext back into the fourteen
+A's. That row is your seed. The second half of the challenge does the same thing
+with a bigger number (the seed is the time the token was minted, and you know
+roughly when), so you only walk a couple of hours of seeds instead of the whole
+clock.
+
 ## Reproduce this
 
 ```
