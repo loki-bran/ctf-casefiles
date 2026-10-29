@@ -21,6 +21,36 @@ turns a guess into an answer.
 The timestamp does not make the seed unknown, only un-narrowed. A window of an
 hour is 3,601 candidates, and 3,601 candidates is a for-loop.
 
+## In plain words
+
+MT19937 is a random number machine. You give it a number when you start it (the
+seed) and it produces a long strip of numbers that look random. Give the same
+seed twice and you get the same strip, every time.
+
+Here someone started that machine using the clock as the seed. Then they handed
+you one number off the strip and told you roughly when they started it. Clock
+times are guessable, so you don't have to guess the seed blindly: start your own
+copy at every clock time within an hour of the guess, and see which start
+reproduces the number you were given.
+
+One number lining up is weak. An hour is 7201 starts, and one of them matching
+by pure chance is about a one in 600,000 event, so it does happen. The proof is
+the next part: take the start that matched, ask it for the next eleven numbers,
+and compare them against the strip you kept. All eleven landing means you found
+the seed, not a lucky collision.
+
+```
+real machine    seed = 1729999999  (a clock time)
+                strip: n0 n1 n2 n3 ... n11     <- you are handed n0 only
+
+your machine    for t in 1729996399 .. 1730003599:   (one hour either side)
+                    if first_number(t) == n0:
+                        candidate = t
+
+candidate   ->  strip: n0 n1 n2 n3 ... n11    <- must match the strip you kept
+                                 ^^ the other eleven are the proof
+```
+
 ## Reproduce this
 
 ```

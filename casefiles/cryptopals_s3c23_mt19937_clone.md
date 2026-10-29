@@ -20,6 +20,37 @@ Why 624: the state is 624 words and tempering is a bijection, so 624 outputs
 unscramble back into the whole state exactly. One word fewer and the clone has
 nowhere to stand.
 
+## In plain words
+
+The same random machine as C22. Each call hands out one number, and every number
+it hands out is really one internal number with a scramble painted over it. That
+scramble can be undone, which means each output you see can be turned back into
+the raw internal number behind it.
+
+The machine's internal memory holds 624 of those numbers and hands out all 624
+before it quietly reshuffles them all into a fresh block. So if you have seen 624
+numbers in a row, you are not holding 624 clues. You are holding the entire
+internal memory, one output per memory slot.
+
+Build your own copy of the machine, load that memory into it, and it will keep
+producing the same numbers as the original. You never have to know the seed.
+
+The catch is this: the 624 numbers you collected come from before a reshuffle.
+Your rebuilt machine has already handed out that whole block, so you have to tell
+it "this block is used up, reshuffle before you give me anything" or every number
+you predict comes out one reshuffle late.
+
+```
+real machine    [ m0 m1 ... m623 ]  --hands out-->  n0 n1 ... n623  --> reshuffle --> more numbers
+                        \\
+                         \\  undo the scramble on each output, one at a time
+                          \\
+your machine    memory = [ m0 m1 ... m623 ]
+                position = 624            <- "block used up, reshuffle first"
+
+                predicts  n624 n625 ...   and matches the real machine
+```
+
 ## Reproduce this
 
 ```
