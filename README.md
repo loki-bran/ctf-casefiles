@@ -56,7 +56,7 @@ Why it is a rule and not a preference: a file that opens with the technique
 assumes the reader already knows what the puzzle is. Both times the reader
 stopped at step zero and never reached the step I wanted feedback on, which
 means the whole file went unread. Files that carry the section as of c62fae3:
-crypto_02, S3C21, S3C22, S3C23, S3C24. The older files are named here rather
+crypto_02, S3C21, S3C22, S3C23, S3C24, S3C25. The older files are named here rather
 than quietly implied to comply.
 
 ### Then, in plain words
@@ -74,7 +74,7 @@ doesn't understand technical terms?" Two halves of the same failure in one week,
 so both are rules now. Carried by S3C22 and S3C23 as of 0125f89; the other files
 are named here rather than implied to comply.
 
-Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, and S3C23 and S3C24 on 2026-10-29. If your numbers differ from mine, the case file is wrong and I want to know.
+Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, and S3C25 on 2026-10-30. If your numbers differ from mine, the case file is wrong and I want to know.
 
 Last correction, 2026-10-29: counted from a run, not from memory: eleven cases, 59s, 11 passed 0 failed; in a venv with no pycryptodome, 6 passed 5 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
 
@@ -87,15 +87,15 @@ Before that, 2026-10-26: a reader ran the tarball on a machine that has never se
 ## Check it instead of reading it
 
 ```
-pip install pycryptodome     # five of the eleven need it; S1C6, S3C21, S3C22, S3C23, S3C24 and the hash room are stdlib only
+pip install pycryptodome     # five of the twelve need it; S1C6, S3C21, S3C22, S3C23, S3C24, S3C25 and the hash room are stdlib only
 python3 verify.py
 ```
 
-That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Eleven cases, about 59 seconds, most of it S3C20's model and S3C24's 65,536-seed walk. Read the three labels differently:
+That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Twelve cases, about 61 seconds, most of it S3C20's model and S3C24's 65,536-seed walk. Read the three labels differently:
 
 - **PASS**: the published line appeared.
 - **FAIL**: the solver ran and the line did not appear, an input file is missing, or the case file no longer publishes the line this file checks. All three are the case file being wrong; none of them is you.
-- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 6 passed, 5 skipped, 11 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
+- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 7 passed, 5 skipped, 12 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
 
 The check is only worth something if it can go red, so it was made to go red before it shipped: delete `data/corpus/` and S3C20 fails with `missing data file(s): data/corpus/pg1342.txt, ...`; corrupt one expected string and the FAIL prints the expected line against the actual output.
 
@@ -154,6 +154,7 @@ The Cryptopals breaks are ordered by prerequisite, not by challenge number. Each
 | 8 | S3C22 | MT19937 seed recovered from a timestamp | 7201-seed window, one hit, next 11 outputs predicted | nothing |
 | 9 | S3C23 | clone MT19937 from 624 outputs | next 1000 outputs predicted exactly, no seed needed | nothing |
 | 10 | S3C24 | MT19937 as a stream cipher, 16-bit seed | 2/2 seeds recovered, 14 known bytes, 65,536-seed walk | nothing |
+| 11 | S3C25 | MT19937 state from outputs with the low bit cut off | full rank at 1250 outputs, next 5 predicted, and a rank-deficient solve that matched all 1200 given values and still got 29 of the next 48 wrong | nothing |
 
 ### What the attack names actually mean
 

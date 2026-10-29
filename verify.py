@@ -197,6 +197,18 @@ CASES = [
         [],
     ),
    (
+        "S3C25 MT19937 with the low bit cut",
+        ["solvers/s3c25.py"],
+        [
+            "fit 1200: rank 19891  next 400 after the fit: 371/400 match (29 wrong, last one 45 positions in)",
+            "fit 1300: rank 19937  next 400 after the fit: 400/400 match",
+            "next5: [1476685052, 1194447297, 861742281, 1440793305, 1696716001]  (right 5/5)",
+        ],
+        {},
+        None,
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -245,6 +257,7 @@ DOCS = {
     "S3C22 MT19937 timestamp seed": "casefiles/cryptopals_s3c22_mt19937_timestamp_seed.md",
     "S3C23 clone MT19937 from output": "casefiles/cryptopals_s3c23_mt19937_clone.md",
     "S3C24 MT19937 stream cipher": "casefiles/cryptopals_s3c24_mt19937_stream.md",
+    "S3C25 MT19937 with the low bit cut": "casefiles/cryptopals_s3c25_mt19937_cut_bit.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

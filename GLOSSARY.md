@@ -115,6 +115,23 @@ Where you meet it: S3C24 `--show` prints each 30-byte ciphertext as 60 hex chara
 
 Every case file that prints ciphertext prints hex. So every number you read off `--show` is hex and every number a solver compares it to may be decimal: `0x41 == 65`. Convert before you compare, or you will think a matching byte is a mismatch.
 
+**Equation (and rank)**
+A statement that has to be true, with unknowns in it. `x + 3 = 7` pins `x` by
+itself. `x + y = 7` does not, because many pairs fit, and no amount of staring
+at that one line will pick one. Add a second different statement, `x - y = 1`,
+and now both have to hold at once, and only `x = 4, y = 3` fits.
+
+Rank is how many genuinely different statements you have. Twenty equations that
+are near-copies of each other have a low rank, and loose unknowns stay loose no
+matter how many copies you pile up. Rank is not a count of equations, it is a
+count of what they actually pin down.
+
+Where you meet it: S3C25 steps 4 to 6. 40,300 equations come out of 1300 cut
+numbers, but rank only reaches 19,937 (the number of bits a real MT19937 state
+holds) at 1250 of them. Step 5 is the same solve at 1200: it reproduces every
+number it was given and still gets 29 of the next 48 wrong, because 77 bits were
+never pinned down and an arbitrary choice filled them.
+
 **XOR**
 The mixing operation. Written `^` in Python and "xor" in prose. Rule, on two
 bits: same bits give 0, different bits give 1. So `0 xor 0 = 0`, `1 xor 1 = 0`,
