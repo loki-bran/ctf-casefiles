@@ -92,10 +92,19 @@ Where you meet it: S3C21 *The untemper*, where each of the 32 output bits gets n
 
 **Byte**
 Eight bits, one number from 0 to 255. A file is a long run of bytes. The letter
-`A` is the byte 65.
+`A` is the byte 65 written in decimal, or `41` written in hex. Same byte, two
+spellings. When a number is meant as hex it gets `0x` in front (`0x41`) or is
+printed in a column of two-character pairs; a bare `65` is decimal.
 
-Where you meet it: S3C24 step 3. The 14 known bytes are `b"A" * 14`, which is byte 65 written fourteen times, and the last 14 bytes of each ciphertext line are those same `41`s.
+Where you meet it: S3C24 step 3. The 14 known bytes are `b"A" * 14`, which is byte 65 (decimal) written fourteen times, and `--show` prints the last 14 bytes of each ciphertext line as those same `41`s (hex). The file compares `65`, the decimal, so watch the base change across that step.
 
+**Decimal (base 10)**
+The counting you already do: ten digits, 0 to 9. Unless a file says otherwise,
+every bare number in it is decimal. `65` decimal is `0x41` hex is the character
+`A`. A number printed as two hex characters is *not* decimal: `41` is 65, not
+forty-one.
+
+Where you meet it: S3C24 step 3. The plaintext byte the file hunts for is decimal `65`; the same byte in the `--show` hex dump is `41`. Getting this pair the wrong way round is the most common way to be sure you have failed when you have not.
 **Hex (hexadecimal)**
 Bytes written in base 16, using digits 0-9 and letters a-f. Two hex characters
 are exactly one byte: `41` is 65, which is `A`. Hex is used everywhere in these
@@ -103,13 +112,14 @@ files because it is short and never ambiguous, unlike printing raw bytes.
 
 Where you meet it: S3C24 `--show` prints each 30-byte ciphertext as 60 hex characters. Pair them up left to right: `c8` is the first byte, `0a` the second.
 
+Every case file that prints ciphertext prints hex. So every number you read off `--show` is hex and every number a solver compares it to may be decimal: `0x41 == 65`. Convert before you compare, or you will think a matching byte is a mismatch.
+
 **XOR**
 The mixing operation. Written `^` in Python and "xor" in prose. Rule, on two
 bits: same bits give 0, different bits give 1. So `0 xor 0 = 0`, `1 xor 1 = 0`,
-`1 xor 0 = 1`. On bytes, do it bit by bit: `65 xor 65 = 0`, and
-`65 xor 122 = 59`. Two properties make ciphers out of it:
-
-Where you meet it: S3C24 step 5. Per seed: keystream byte xor ciphertext byte, then compare the result to 65. If it is 65 every time, that plaintext byte was `A`.
+`1 xor 0 = 1`. On bytes, do it bit by bit: `65 xor 65 = 0` (decimal in,
+decimal out), and `65 xor 122 = 59`, which is `0x41 xor 0x7a = 0x3b`. Two
+properties make ciphers out of it:
 
 - `a xor a = 0`, so a key mixed in twice cancels itself out.
 - `(p xor k) xor k = p`, so the same operation both locks and unlocks. That is
@@ -117,6 +127,8 @@ Where you meet it: S3C24 step 5. Per seed: keystream byte xor ciphertext byte, t
 
 Pad to the same length before you xor: shorter numbers are treated as having
 leading zeros, so `65 xor 7` is `65 xor 07`.
+
+Where you meet it: S3C24 step 5. Per seed: keystream byte xor ciphertext byte, then compare the result to 65. If it is 65 every time, that plaintext byte was `A`. The ciphertext bytes come out of the solver as decimal numbers already, so that comparison stays in decimal end to end.
 
 **Mod (modulo)**
 The remainder after division. `17 mod 26 = 17`, `30 mod 26 = 4`, `-3 mod 26 = 23`
