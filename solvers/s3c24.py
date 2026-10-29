@@ -71,6 +71,15 @@ def recover_timestamp_seed(token, guess, window):
 
 
 def main():
+    # --show exists so a reader can see the three ciphertexts as actual bytes.
+    # The plain run keeps the same output as before; nothing here is checked.
+    if "--show" in sys.argv:
+        known = b"A" * 14
+        runs = [(0x2A5C, bytes(range(16))), (0xB113, bytes(range(200, 216)))]
+        for i, (seed, prefix) in enumerate(runs, 1):
+            print("run %d ciphertext %s" % (i, MTStream(seed).crypt(prefix + known).hex()))
+        return 0
+
     ok = True
     checks = 0
 

@@ -15,6 +15,27 @@ stream cipher built on MT19937, and each was keyed with a 16-bit seed
 
 **Find:** the seed behind each ciphertext.
 
+**A byte, since the rest of this file uses the word:** eight bits, one number
+0 to 255, usually written as two hex characters. A ciphertext is just a long run
+of those numbers. Nothing here is letters rearranged, and nothing here is an
+anagram. Scrambled bytes and scrambled letters are not the same puzzle.
+
+**Where the ciphertexts are:** not printed in this file, and that is deliberate
+plus one mistake of mine. There is no blob for you to copy. `solvers/s3c24.py`
+builds the three ciphertexts at step 3 from fixed seeds and fixed 16-byte
+prefixes, then the attack walks every seed to see which one lands on the known
+`b"A" * 14` tail. So the "given" is the shape (16 unknown bytes, then 14 known),
+not a string. If you want the actual bytes in front of you, step 3 prints them.
+
+
+**`b"A" * 14`, since it repeats all over this file:** in Python a `b` in front
+of quotes means bytes, not text. `"A" * 14` repeats the letter A fourteen times.
+So `b"A" * 14` is fourteen bytes, each one the number 65 (hex `41`). They are the
+only plaintext bytes the puzzle hands you. You do not "use" them as a key; the
+attack walks seeds and checks which one turns the ciphertext back into those
+fourteen bytes at the tail. That check is the trapdoor, and step 6 is about why it
+is not quite proof on its own.
+
 **A correct answer looks like this:** from the seed you found, generate the
 keystream and re-encrypt your guess of the plaintext. Two things must land:
 
@@ -73,6 +94,19 @@ seed walk.
    16 bytes you will pretend not to know, encrypt with a 16-bit seed. That is
    the challenge's shape: 14 known bytes, random filler in front, and the seed
    is the thing to find.
+
+   To see the three ciphertexts as actual bytes, ask the solver to show them:
+
+   ```
+   python3 solvers/s3c24.py --show
+   ```
+   ```
+   run 1 ciphertext c80a33910c718851310b01da5a91828d6d0df76f3395fcc8e7dc707478a3
+   run 2 ciphertext ac6c357a1b0908409805f88808b59384d9d38c906125d5afff080d24bbde
+   ```
+   Each line is 30 bytes: 16 bytes 00..0f (run 1) or c8..d7 (run 2), then the
+   14 known `41` bytes ending the line. Run 3 is the negative control and is
+   not shown, because it is built from a seed outside 0..65535.
 
 4. **The wrong move, named as a step: reuse one stream object for two
    ciphertexts.** `MTStream(seed).crypt(ct_a)` consumes the keystream, so the
