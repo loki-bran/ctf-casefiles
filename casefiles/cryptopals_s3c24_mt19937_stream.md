@@ -32,7 +32,8 @@ not a string. If you want the actual bytes in front of you, step 3 prints them.
 
 **`b"A" * 14`, since it repeats all over this file:** in Python a `b` in front
 of quotes means bytes, not text. `"A" * 14` repeats the letter A fourteen times.
-So `b"A" * 14` is fourteen bytes, each one the number 65 (hex `41`). They are the
+So `b"A" * 14` is fourteen bytes, each one the number 65 in decimal, which is
+`41` in hex. Two spellings of one byte; `--show` prints the hex one. They are the
 only plaintext bytes the puzzle hands you. You do not "use" them as a key; the
 attack walks seeds and checks which one turns the ciphertext back into those
 fourteen bytes at the tail. That check is the trapdoor, and step 6 is about why it
@@ -162,7 +163,10 @@ seed walk.
 
 5. **Walk 65,536 seeds once, comparing every ciphertext in the same pass.** For
    each seed: build the state, generate one block, XOR it against each
-   ciphertext, compare the last 14 bytes to `b"A" * 14`. Three walks would cost
+   ciphertext, compare the last 14 bytes to `b"A" * 14`. In numbers that is: the
+   solver works in decimal, so it compares against 65 repeated, while the hex
+   dump shows `41`. Same byte, different base. Do not compare a hex reading
+   against a decimal expectation and conclude you failed. Three walks would cost
    three times as much for the same answer, and the walk is the whole price.
 
 6. **The match is not the proof; the bytes after it are.** Take the recovered

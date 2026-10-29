@@ -105,6 +105,7 @@ every bare number in it is decimal. `65` decimal is `0x41` hex is the character
 forty-one.
 
 Where you meet it: S3C24 step 3. The plaintext byte the file hunts for is decimal `65`; the same byte in the `--show` hex dump is `41`. Getting this pair the wrong way round is the most common way to be sure you have failed when you have not.
+
 **Hex (hexadecimal)**
 Bytes written in base 16, using digits 0-9 and letters a-f. Two hex characters
 are exactly one byte: `41` is 65, which is `A`. Hex is used everywhere in these
