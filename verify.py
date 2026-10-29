@@ -209,6 +209,20 @@ CASES = [
         [],
     ),
    (
+        "S4C25 CTR edit oracle",
+        ["solvers/s4c25.py"],
+        [
+            "keystream recovered, 1 edit call   True",
+            "non-aligned slice, offset 37       True",
+            "edit() calls used                  2",
+            "same msg, different key, no leak   True",
+            "5 passed, 0 failed",
+        ],
+        {},
+        "Crypto",
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -258,6 +272,7 @@ DOCS = {
     "S3C23 clone MT19937 from output": "casefiles/cryptopals_s3c23_mt19937_clone.md",
     "S3C24 MT19937 stream cipher": "casefiles/cryptopals_s3c24_mt19937_stream.md",
     "S3C25 MT19937 with the low bit cut": "casefiles/cryptopals_s3c25_mt19937_cut_bit.md",
+    "S4C25 CTR edit oracle": "casefiles/cryptopals_s4c25_ctr_edit.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
