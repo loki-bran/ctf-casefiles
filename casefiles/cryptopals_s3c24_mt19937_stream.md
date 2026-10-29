@@ -64,11 +64,33 @@ numbers, so instead of cracking the lock you try every key in the drawer.
 You get to recognise the right key because a little piece of the message is known.
 
 ```
-seed 0      -> keystream -> XOR -> [ 16 unknown bytes ][ 14 known bytes ]
-seed 1      -> keystream -> XOR -> [ 16 unknown bytes ][ 14 known bytes ]
-   ...                                                        ^ this tail must read AAAAAAAAAAAAAA
-seed 65535  -> keystream -> XOR -> [ 16 unknown bytes ][ 14 known bytes ]
+seed 0      -> keystream 0      -> XOR ciphertext -> [16 bytes][tail = ??????????????]
+seed 1      -> keystream 1      -> XOR ciphertext -> [16 bytes][tail = ??????????????]
+   ...
+seed 31247  -> keystream 31247  -> XOR ciphertext -> [16 bytes][tail = AAAAAAAAAAAAAA]  <- this row
+seed 31248  -> keystream 31248  -> XOR ciphertext -> [16 bytes][tail = ??????????????]
+   ...
+seed 65535  -> keystream 65535  -> XOR ciphertext -> [16 bytes][tail = ??????????????]
 ```
+
+**How to read that picture.** Every row is a *guess*. For each guess you build
+that seed's keystream, XOR it against the ciphertext, and look at the result.
+Reading the tail of a row you are testing is not the A's yet; it is 14 garbage
+bytes, until you hit the right seed. Only one row in the 65,536 reads
+`AAAAAAAAAAAAAA`. All the other rows read junk, in the same way that 65,535 keys
+that are not the key open nothing.
+
+**The one exception, and it is the point of step 6.** A wrong seed could, by
+luck, also put 14 A's on the end. Fourteen bytes is 14 coin flips landing all
+one way, so it will not happen on every walk, but it is not a proof either. That
+is why the answer is confirmed by bytes the attack never got to see.
+
+**XOR, since the word is doing all the work.** XOR is a way of mixing two bytes
+where doing it twice with the same key gets you back the original. Write `^` in
+Python. Take one keystream byte and one ciphertext byte, XOR them, you get one
+plaintext byte. Do it to the plaintext with the same keystream byte, you get the
+ciphertext back. Same operation in both directions, no separate decrypt: that is
+what makes a stream cipher a stream cipher.
 
 One of those 65,536 rows turns the end of the ciphertext back into the fourteen
 A's. That row is your seed. The second half of the challenge does the same thing
@@ -184,6 +206,16 @@ correct answer has to contain. Fixed by the "What you are given, and what you
 have to find" section at the top. Same defect she flagged on crypto_02 before
 its rewrite: a case file that assumes the reader already knows the shape of the
 task.
+
+**Second warm stall, same reader.** Xenia, 2026-10-29, after the plain-words
+section went in, her words: "what the block is showing me is seed# 1's 14 known
+bites are all AAAAAAAAAAAAAA / Therefore seed 2 are al BBBBBBB?" She read the
+per-row tail as *each seed's own output* rather than *the test applied to each
+guess*. The original diagram only commented the A's on one row and printed
+`[ 14 known bytes ]` on all of them, which invites exactly that reading. Fixed by
+printing `??????????????` on every row except the winning one, and by naming
+what the tail is before the row list. She also asked what XOR is; the sequence
+was defined but the operation was assumed.
 
 **No outside cold run on this file yet.** The question I would hand a reader, in one
 line: *at which step does "bytes after the match" stop being obvious as the
