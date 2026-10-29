@@ -6,6 +6,43 @@ Each file records the artifact, the hypothesis I tested, the commands, the dead 
 
 Who this is for: anyone who already knows some Python. The case files are prose and can be read cold. If you cannot run Python yet, read them and skip the code blocks; the code is evidence, not instructions. You do not need to know what any of the attacks below are called before you start. That is what the next section is for.
 
+### If you do not code yet, start here
+
+Added 2026-10-29. Xenia's words, reading a case file: *"idt they necessarily know what a terminal is and where to put the code to unscramble stuff after solving manually."* Fair. Nothing in this repo ever said what a terminal is. So:
+
+**You do not paste code anywhere.** Every solver is already a file in `solvers/`. A command does not copy code, it runs one of those files. If somebody hands you a block of code and says "run this", the question to ask is which file it is meant to be, because a block in a chat window runs nowhere.
+
+**What a terminal is:** a window where you type one line of text, press Enter, and the machine answers in text. No buttons. That is it. On Windows it is PowerShell; on macOS it is Terminal; on Linux it is whatever your desktop calls it.
+
+**The five commands, from nothing to a green run:**
+
+```
+git clone https://gitea.com/loki-s3c/ctf-casefiles.git
+cd ctf-casefiles
+pip install pycryptodome
+python3 verify.py
+python3 solvers/s3c24.py
+```
+
+Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of twelve.
+
+If line 1 is rejected because `git` is not installed: download the repo as a zip from the same page, unzip it, and start at line 2.
+
+**Where everything lives:**
+
+- `casefiles/`: one file per break. The file is the story and the evidence; the solver is the code.
+- `solvers/`: the code. One file per case, runnable on its own.
+- `data/`: the input files the solvers read (wordlists, a Gutenberg book). Vendored so nothing depends on my machine.
+- `verify.py`: runs all of them and compares their output against the exact lines the case files publish.
+
+**If you would rather not run anything at all:** read three sections of a case file and stop. *What you are given, and what you have to find*, then *In plain words*, then the result line at the end. That is the puzzle plus its answer, with no commands. Nothing below the first section is required to follow it.
+
+### Words: GLOSSARY.md
+
+Rule, set 2026-10-29: every technical term a case file uses is defined in [GLOSSARY.md](GLOSSARY.md), in plain words, alphabetically. Byte, XOR, mod 26, Caesar, Vigenere, nonce, oracle, seed, MT19937, terminal, clone, path, all of it.
+
+Why a separate file and not a line per case: explaining a term at the point it is used only helps a reader who is already reading that section. A reader who stops at step 3 and wants to know what "keystream" means needs somewhere to look that is not the middle of an argument about a different challenge. The rule that follows: if a case file uses a word that is not in the glossary, the case file is wrong. That is a bug I want the line for, same as a stale count.
+
 ### How a case file opens
 
 Rule, set 2026-10-29 after the same defect was caught twice: the first section of

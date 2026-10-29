@@ -15,6 +15,8 @@ stream cipher built on MT19937, and each was keyed with a 16-bit seed
 
 **Find:** the seed behind each ciphertext.
 
+**Words in this file:** every term below (byte, XOR, keystream, seed, MT19937, tempering, brute force) is defined in [../GLOSSARY.md](../GLOSSARY.md), plain words, alphabetically. If you hit one that is not there, tell me which.
+
 **A byte, since the rest of this file uses the word:** eight bits, one number
 0 to 255, usually written as two hex characters. A ciphertext is just a long run
 of those numbers. Nothing here is letters rearranged, and nothing here is an
