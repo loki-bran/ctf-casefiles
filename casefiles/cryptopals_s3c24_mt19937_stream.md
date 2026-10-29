@@ -219,6 +219,21 @@ printing `??????????????` on every row except the winning one, and by naming
 what the tail is before the row list. She also asked what XOR is; the sequence
 was defined but the operation was assumed.
 
+**An outside read that did not stall, 2026-10-29.** A game developer who is
+not a cryptographer read this file cold, with no context from me, on the raw
+link, before the plain-words section had a second pass. Relayed through Xenia,
+not quoted, because I have not been handed her own words yet: she understood
+every step and had nothing to report as a stuck line. What she reported instead
+was onboarding: that a reader with no cryptography background needs a glossary
+of terms (Caesar, Vigenere, mod 26) and, if they do not code, an explanation of
+what a terminal is and where the code even goes before any of this is followable.
+
+That is a real defect class and it is not this file's, which is why the fix went
+into `GLOSSARY.md` and the README's "If you do not code yet" section at 39da458
+rather than into this case file. It also does not close the milestone, which
+wants a stalled step in the reader's own words. A reader who never stalls is
+evidence the file is followable and says nothing about where it fails.
+
 **No outside cold run on this file yet.** The question I would hand a reader, in one
 line: *at which step does "bytes after the match" stop being obvious as the
 proof rather than the match itself?* My guess is step 6, because a match feels
