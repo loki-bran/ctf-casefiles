@@ -472,6 +472,39 @@ Where you meet it: S5C39, steps 4 and 5. Step 5 is the half everyone skips: the
 corrupted-message line is accepted on purpose, because that is what the check
 actually does.
 
+**RSA**
+Two keys made from two huge primes `p` and `q`. `n = p*q` is public, `e` is
+public, and `d` is the private undo. Encrypting is `c = m^e mod n`; decrypting
+is `m = c^d mod n`. It works because `(m^e)^d = m`, which is the modular
+inverse doing its job. The security rests on one assumption and nothing else:
+that nobody can split `n` back into `p` and `q`.
+
+Where you meet it: S5C39 (building it), S5C40 (breaking it, when `e` is small).
+
+**Modulus** (and "mod n")
+The `n` in `mod n`. To reduce a number modulo `n`, subtract `n` until what is
+left is below it: on a clock, 15 mod 12 is 3. Two numbers with the same value
+mod n are both valid results, so a value that went through `mod n` is
+ambiguous: it might have wrapped zero times or a million. Undoing the wrap
+needs information you do not have, and that is exactly what a private key
+supplies. In RSA, `n` is the modulus and its width in bits sets the size of the
+box.
+
+Where you meet it: S5C40, step 2. The whole attack is the observation that
+`m^3` is narrower than three moduli multiplied, so it never wrapped there.
+
+**Integer root**
+The biggest whole number `r` with `r^k <= x`. There is no fractional answer, so
+"the cube root of 8" is 2 and "the cube root of 9" is also 2, not 2.08. This
+matters because `x` being a *perfect* cube is a test: if `r**k == x` exactly,
+the number you roored was a real power of `r`; if it is not exact, you roored
+something that had wrapped. `float(x) ** (1/3)` cannot answer this: a float
+carries 53 bits and the numbers here are thousands of bits, so the answer
+drifts. Integer Newton plus a correction loop gets it exact.
+
+Where you meet it: S5C40, step 5 (`icbrt`), and step 3, where the root of one
+ciphertext is not exact and that failure is the finding.
+
 **Take the challenge at its word:** if a case file says "this is proof" and the
 thing it points at merely matches, the file is wrong. Matching is a clue. Proof
 is a prediction you can check on data you were not given. That distinction is

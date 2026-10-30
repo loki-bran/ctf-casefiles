@@ -393,6 +393,24 @@ CASES = [
         None,
         [],
     ),
+    (
+        "S5C40 E=3 RSA broadcast",
+        ["solvers/s5c40.py"],
+        [
+            "  ok   a ciphertext is not m^3, it is m^3 mod n: True",
+            "  ok   c1 is not even a perfect cube: False",
+            "  ok   x is a perfect cube: True",
+            "  ok   root == plaintext integer: True",
+            "  ok   byte-exact plaintext: True",
+            "  sha256     ef6dfeb085db1532",
+            "  ok   two ciphertexts still recover the message: False",
+            "  ok   v1.5 padded: root recovers the block byte-exact: True",
+            "38 passed, 0 failed",
+        ],
+        {},
+        None,
+        [],
+    ),
    (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
@@ -453,6 +471,7 @@ DOCS = {
     "S5C37 SRP zero key": "casefiles/cryptopals_s5c37_srp_zero_key.md",
     "S5C38 SRP offline dictionary": "casefiles/cryptopals_s5c38_srp_offline_dict.md",
     "S5C39 RSA implemented": "casefiles/cryptopals_s5c39_rsa_implement.md",
+    "S5C40 E=3 RSA broadcast": "casefiles/cryptopals_s5c40_rsa_broadcast.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
