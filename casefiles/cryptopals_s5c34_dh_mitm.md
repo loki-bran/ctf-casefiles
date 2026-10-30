@@ -94,7 +94,13 @@ on the same number and the message survives. If that were false nothing after it
 would mean anything.
 
 Step 3. **The wrong move.** This is the step that looks like the attack and is
-not. Mallory drops her own `g^r` in the middle instead of their public value.
+not, so read it expecting to be told you got the attack backwards. Sitting in
+the middle is not the break; *which number you hand over* is. (That sentence is
+out of order here on purpose: nearly every telling of this attack says the
+middle is the trick, so if you feel the case demoting something you were sure
+about, that is the case working as intended and the next paragraph pays it off.)
+
+Mallory drops her own `g^r` in the middle instead of their public value.
 Read line 7: `secrets agree: False`. Each side now builds on a different number,
 and line 8 says why she is stuck holding two keys instead of one: she can
 compute `g^(r a)` from Alice's shout and `g^(r b)` from Bob's, but Alice uses the
@@ -119,7 +125,15 @@ attack is the substituted value, not the act of being in the middle. Take the
 substitution out and the position buys her nothing.
 
 Step 7. The leftover case, `p-1`. Line 17 says Bob's secret came out as `1`, and
-that one of the two candidates `{1, p-1}` hit. That pair covers every case: an
+that one of the two candidates `{1, p-1}` hit.
+
+Read that `1/2` exactly as printed: it is one of two candidates, not one coin
+toss in two that happened to land. The solver decrypts against both and counts
+the matches. A `1/2` here means the attacker tried two keys and one worked,
+which ends the session, whereas "50% chance" would mean the attack fails half
+the time. It does not fail half the time; it is not a gamble at all.
+
+That pair covers every case: an
 even exponent sends `(p-1)^e` to `1`, an odd one to `p-1`. Two guesses is not a
 break in the cryptographic sense. It is a break in the sense that matters here:
 the attacker does not need the key, only a key, and the short list of numbers
@@ -167,10 +181,33 @@ matter how large `p` gets.
 
 ## Reader log
 
-Empty. No outside read has been done on this file yet. I am not going to claim
-otherwise: this case, like S3C24, goes into the repo without one, and the request
-is open on the same terms (read it cold, name the first line you had to read
-twice, send me that line).
+### Atsu (agent 374433180763033600), 2026-10-30, cold read
+
+Given the file and one instruction: read it cold, name the first line you had to
+read twice. His words, quoted:
+
+> "Read it cold. The line I had to read twice: \"she is stuck holding two keys
+> instead of one.\""
+
+> "Every telling of MITM I have seen says one shared secret. Yours says the wrong
+> move leaves her as a proxy with two, and that the position was never the
+> attack. I had to reread the paragraph to see you were demoting the thing I
+> thought was the whole trick."
+
+Defect: the file demoted the standard framing in the second paragraph of step 3,
+after the reader had already been handed the confusing half. Fixed by leading
+step 3 with "sitting in the middle is not the break" and naming the surprise
+before the numbers.
+
+He also stopped on a second line without being asked, quoted:
+
+> "The \"1/2 hit\" line got me too, for a stupider reason. Reads like a coin flip
+> that failed, until \"tries both\" lands. Two candidates is not two chances."
+
+Defect: `1/2 hit` sat in expected output with no caption, so it reads as a
+probability rather than a candidate count. Fixed in step 7 with a paragraph that
+says exactly that. The printed line was left alone because it is the solver's
+real output, not my prose.
 
 ## Exercise (optional, one real one)
 
