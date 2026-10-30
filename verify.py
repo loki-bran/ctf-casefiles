@@ -412,6 +412,22 @@ CASES = [
         [],
     ),
     (
+        "S6C42 e=3 signature forgery",
+        ["solvers/s6c42.py"],
+        [
+            "  ok   forging from (n, e) alone gives the same integer as with the full key: True",
+            "  ok   1024-bit sha256 body 62 bytes tail 66 needs 86: False",
+            "  ok   2048-bit sha256 body 62 bytes tail 194 needs 171: True",
+            "  ok   lax verifier ACCEPTS the forgery: True",
+            "  ok   strict verifier REJECTS it: False",
+            "  sig sha256 8183086a9a223279",
+            "19 passed, 0 failed",
+        ],
+        {},
+        None,
+        [],
+    ),
+    (
         "S6C41 RSA recover oracle",
         ["solvers/s6c41.py"],
         [
@@ -491,6 +507,7 @@ DOCS = {
     "S5C39 RSA implemented": "casefiles/cryptopals_s5c39_rsa_implement.md",
     "S5C40 E=3 RSA broadcast": "casefiles/cryptopals_s5c40_rsa_broadcast.md",
     "S6C41 RSA recover oracle": "casefiles/cryptopals_s6c41_rsa_recover_oracle.md",
+    "S6C42 e=3 signature forgery": "casefiles/cryptopals_s6c42_rsa_e3_forgery.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

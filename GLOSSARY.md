@@ -472,6 +472,18 @@ Where you meet it: S5C39, steps 4 and 5. Step 5 is the half everyone skips: the
 corrupted-message line is accepted on purpose, because that is what the check
 actually does.
 
+**DigestInfo**
+The little byte string that says *which* hash you used, glued in front of the hash
+itself. For SHA-1 it is `30 21 30 09 06 05 2b 0e 03 02 1a 05 00 04 14`, 15 bytes,
+and then the 20 hash bytes follow. For SHA-256 it is 19 bytes and then 32. A
+verifier reads it to learn what to hash your message with. It is not a secret and
+it is the same on every machine; its only job is to stop a signature made with
+one hash from verifying under another.
+
+Where you meet it: S6C42, step 1, where the lax and strict verifiers print the
+header they expect, and S6C42 step 3, where those 19 bytes are much of the reason
+a 1024-bit forgery does not fit.
+
 **RSA**
 Two keys made from two huge primes `p` and `q`. `n = p*q` is public, `e` is
 public, and `d` is the private undo. Encrypting is `c = m^e mod n`; decrypting
