@@ -336,6 +336,31 @@ length apart and count the small values.
 
 Where you meet it: S1C6. Boot each pair of blocks at the presumed key length, xor them, count nonzero bits, and the smallest average wins.
 
+**Generator (g), order, and a group**
+Cryptography with a "group" is arithmetic modulo a large prime `p`: you add and
+multiply, then take the remainder. A **generator** `g` is a starting number
+whose powers `g^1, g^2, g^3 ...  mod p` walk through many different values.
+The **order** of `g` is how many steps it takes before the walk returns to `1`.
+A good generator has a huge order, so the walk is useless to guess. A bad one
+has a tiny order, and its powers land on a handful of numbers you can list:
+`1` has order 1 (`1, 1, 1...`), `p` is `0` modulo `p` and stays `0`, and
+`p-1` is `-1` so its powers only ever alternate `p-1, 1, p-1, 1...`.
+
+Where you meet it: S5C34 and S5C35. Both breaks are the same fact: an attacker
+who gets to choose the number you raise to a power gets to choose how few
+values the result can be.
+
+**Discrete log (the hard direction)**
+`g^a mod p` is cheap: one line of arithmetic. Going the other way, from `g^a`
+back to `a`, is the **discrete logarithm**, and for a 2048-bit prime nobody
+knows how to do it in useful time. Diffie-Hellman rests on that gap: public
+values travel, exponents do not.
+
+Where you meet it: S5C34 and S5C35. Neither break solves a discrete log. Both
+avoid it by making the *result* come from a set small enough to guess, which is
+the point: the attack does not get cleverer, it moves the problem somewhere
+dumb.
+
 **Take the challenge at its word:** if a case file says "this is proof" and the
 thing it points at merely matches, the file is wrong. Matching is a clue. Proof
 is a prediction you can check on data you were not given. That distinction is

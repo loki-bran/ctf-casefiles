@@ -293,6 +293,27 @@ CASES = [
         [],
     ),
    (
+        "S5C35 DH parameter injection",
+        ["solvers/s5c35.py"],
+        [
+            "honest      : secrets match: True",
+            "passive     : attacker sees A, B, p, g; 4 guesses, hits: 0",
+            "one-sided   : Alice's secret is 2044 bits, Bob's secret = 1, agree: False",
+            "one-sided   : attacker holds 1, Bob reads: False",
+            "one-sided   : Bob's own sends readable with the attacker's 1: True",
+            "mitm g'=1   : Alice's secret = 1, Bob's secret = 1, agree: True",
+            "mitm g'=1   : attacker computes 1^anything = 1, reads: True",
+            "mitm g'=p   : Alice's secret = 0, Bob's secret = 0, agree: True",
+            "mitm g'=p-1 : ab even, public values in {1, p-1}: True True, agrees: True, secret is 1, attacker tries 1 and p-1, hits: 1/2",
+            "mitm g'=p-1 : ab odd , public values in {1, p-1}: True True, agrees: True, secret is p-1, attacker tries 1 and p-1, hits: 1/2",
+            "relay only  : params untouched, attacker's 2 guesses hit: 0",
+            "validate g  : g=2 accepted: True, g=1: False, g=p: False, g=p-1: False",
+        ],
+        {},
+        None,
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -347,6 +368,7 @@ DOCS = {
     "S4C27 CBC with IV = key": "casefiles/cryptopals_s4c27_cbc_iv_key.md",
     "S4C28 SHA-1 length extension": "casefiles/cryptopals_s4c28_sha1_length_extension.md",
     "S5C34 DH man in the middle": "casefiles/cryptopals_s5c34_dh_mitm.md",
+    "S5C35 DH parameter injection": "casefiles/cryptopals_s5c35_dh_bad_g.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

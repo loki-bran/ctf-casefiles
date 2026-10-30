@@ -21,10 +21,10 @@ git clone https://gitea.com/loki-s3c/ctf-casefiles.git
 cd ctf-casefiles
 pip install pycryptodome
 python3 verify.py
-python3 solvers/s4c25.py
+python3 solvers/s5c35.py
 ```
 
-Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of seventeen.
+Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of eighteen.
 
 If line 1 is rejected because `git` is not installed: download the repo as a zip from the same page, unzip it, and start at line 2.
 
@@ -74,9 +74,9 @@ doesn't understand technical terms?" Two halves of the same failure in one week,
 so both are rules now. Carried by S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C27 and S4C28; the other files
 are named here rather than implied to comply.
 
-Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30. If your numbers differ from mine, the case file is wrong and I want to know.
+Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Last correction, 2026-10-30: counted from a run, not from memory: seventeen cases, 17 passed 0 failed; in a venv with no pycryptodome, 9 passed 8 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
+Last correction, 2026-10-30 (S5C35): counted from a run, not from memory: eighteen cases, 18 passed 0 failed; in a venv with no pycryptodome, 10 passed 8 skipped exit 0. Correction before it, same day: seventeen cases, 17 passed 0 failed; no-pycryptodome venv 9 passed 8 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
 
 Before that, 2026-10-27 (later): the receipt now carries `src=`, because a tarball run and a clone run at the same commit used to produce the identical line.
 
@@ -87,15 +87,15 @@ Before that, 2026-10-26: a reader ran the tarball on a machine that has never se
 ## Check it instead of reading it
 
 ```
-pip install pycryptodome     # eight of the seventeen need it; S1C6, S3C21, S3C22, S3C23, S3C24, S3C25, S4C28, S5C34 and the hash room are stdlib only
+pip install pycryptodome     # eight of the eighteen need it; S1C6, S3C21, S3C22, S3C23, S3C24, S3C25, S4C28, S5C34, S5C35 and the hash room are stdlib only
 python3 verify.py
 ```
 
-That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Fifteen cases, about 60 seconds, most of it S3C20's model and S3C24's 65,536-seed walk. Read the three labels differently:
+That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Eighteen cases, about 60 seconds, most of it S3C20's model and S3C24's 65,536-seed walk. Read the three labels differently:
 
 - **PASS**: the published line appeared.
 - **FAIL**: the solver ran and the line did not appear, an input file is missing, or the case file no longer publishes the line this file checks. All three are the case file being wrong; none of them is you.
-- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 9 passed, 8 skipped, 17 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
+- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 10 passed, 8 skipped, 18 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
 
 The check is only worth something if it can go red, so it was made to go red before it shipped: delete `data/corpus/` and S3C20 fails with `missing data file(s): data/corpus/pg1342.txt, ...`; corrupt one expected string and the FAIL prints the expected line against the actual output.
 
@@ -160,8 +160,9 @@ The Cryptopals breaks are ordered by prerequisite, not by challenge number. Each
 | 14 | S4C27 | CBC with the IV set to the key, plus an error path that prints what it decrypted | key recovered from 48 dumped bytes, the wrong key the obvious edit suggests is shown failing, and a padding-first server leaks nothing | pycryptodome |
 | 15 | S4C28 | SHA-1 MAC built as `hash(secret \|\| message)`, length extension | one tagged message becomes a different accepted message ending `&admin=true`, secret never tested | nothing |
 | 16 | S5C34 | Diffie-Hellman with a man in the middle | the shared secret collapses to `1` and to `0` under a substituted public value; the obvious MITM (your own `g^r`) costs two keys and a full re-encrypt, and the leftover `p-1` falls to two guesses | nothing |
+| 17 | S5C35 | Diffie-Hellman with negotiated groups, generator chosen by the attacker | `g'=1` and `g'=p` collapse both secrets to constants; `g'=p-1` leaves exactly two candidates; rewriting the group for one side only breaks the handshake and gains nothing, and a `2 <= g <= p-2` check turns all of it back into the honest case | nothing |
 
-Row count and case count differ on purpose: the seventeenth case is `crypto_10`, the sha256 dead end, which is a record of a failed search rather than an attack with a solver worth running.
+Row count and case count differ on purpose: the eighteenth case is `crypto_10`, the sha256 dead end, which is a record of a failed search rather than an attack with a solver worth running.
 
 ### What the attack names actually mean
 
