@@ -232,6 +232,50 @@ any such answering machine.
 
 Where you meet it: S3C17, 9 of 9 bytes recovered. The oracle is the answering machine you are allowed to keep asking; the file shows the guess pattern for one block, then the exact result.
 
+Two different paddings wear the same name, so keep them apart. CBC padding is
+part of the message and a reader is meant to notice it is wrong (the oracle
+above). Hash padding is inside the hash function: one `0x80` byte, then zero
+bytes, then the length of the message in bits, so that the total is a whole
+number of 64-byte blocks. Nobody checks hash padding; it is simply there, and in
+S4C28 it ends up sitting in the middle of a forged message.
+
+**Hash / digest**
+A one-way scramble: take any bytes, get a fixed 20 or 32 bytes out, and you
+cannot go back. Run the same bytes twice and you get the same digest; change one
+bit and the digest changes completely. A digest is not encryption and has no
+key by itself.
+
+Where you meet it: S4C28, where the digest of `secret || message` turns out to
+be readable as the hash's own state. Also crypto_10, where the digest of a short
+string is a thing I could not reverse and stopped claiming I could.
+
+**State (of a running hash)**
+The numbers a hash carries from one block to the next. SHA-1 carries five 32-bit
+numbers, 160 bits, and that is why its digest is exactly 20 bytes: the digest is
+the state after the last block. Anything that lets you read the digest and keep
+hashing from it is a length extension.
+
+Where you meet it: S4C28 step 4, `struct.unpack(">5I", tag)`. Same idea as the
+MT19937 state in S3C23, on a much smaller machine.
+
+**MAC (message authentication code)**
+A tag that says "these bytes came from someone holding the key". It is not
+encryption: the message stays readable. Here the tag is a hash with a secret
+stuck on the front, which is the mistake: the tag then leaks the hash's state.
+
+Where you meet it: S4C28, the second half of its title. The fix named in that
+file is HMAC, which hashes the secret on both ends and cannot be extended this way.
+
+**Big-endian / little-endian**
+The order two ends of a multi-byte number sit in. Big-endian puts the biggest
+byte first, so the number 1 as four bytes is `00 00 00 01`. Little-endian puts
+the smallest first, `01 00 00 00`. Nothing is inherently better; a file has to
+tell you which one it means.
+
+Where you meet it: S4C28, `struct.unpack(">5I", tag)`: the `>` means big-endian
+and the `5I` means five 4-byte numbers. Read them the other way round and the
+forged tag is wrong with no error message.
+
 **Caesar cipher**
 Shift every letter by a fixed number of places, wrapping at z. Shift 3 turns
 `a` into `d`. It is broken by trying all 25 shifts, which is why the real

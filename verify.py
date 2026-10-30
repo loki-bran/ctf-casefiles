@@ -236,6 +236,21 @@ CASES = [
         [],
     ),
    (
+        "S4C28 SHA-1 length extension",
+        ["solvers/s4c28.py"],
+        [
+            "sha1 matches hashlib:             True",
+            "sha1 matches hashlib (2 blocks):  True",
+            "server accepts the forged tag:    True",
+            "tag with one bit flipped:         False",
+            "wrong secret length (40):         False",
+            "truth check, given the secret:    True",
+        ],
+        {},
+        None,
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -287,6 +302,7 @@ DOCS = {
     "S3C25 MT19937 with the low bit cut": "casefiles/cryptopals_s3c25_mt19937_cut_bit.md",
     "S4C25 CTR edit oracle": "casefiles/cryptopals_s4c25_ctr_edit.md",
     "S4C26 CTR bitflipping": "casefiles/cryptopals_s4c26_ctr_bitflip.md",
+    "S4C28 SHA-1 length extension": "casefiles/cryptopals_s4c28_sha1_length_extension.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
