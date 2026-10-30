@@ -115,6 +115,17 @@ Where you meet it: S3C24 `--show` prints each 30-byte ciphertext as 60 hex chara
 
 Every case file that prints ciphertext prints hex. So every number you read off `--show` is hex and every number a solver compares it to may be decimal: `0x41 == 65`. Convert before you compare, or you will think a matching byte is a mismatch.
 
+**Fixed point**
+A value that comes back unchanged when you apply the thing you are doing. In
+modular arithmetic, `0` is the fixed point of multiplication: `0 * anything mod
+N = 0`. Every constant, every secret, every password vanishes into it. `1` is
+the fixed point of multiplication the other way, and `0` and `N` are the same
+number once you are working mod `N`.
+
+Where you meet it: S5C37, where the server's secret is `(A * v^u)^b mod N` and
+`A = 0` makes it zero for every account at once. The guard `A != 0` misses the
+point because `N` is also zero mod `N`; the test that holds is `A % N != 0`.
+
 **Equation (and rank)**
 A statement that has to be true, with unknowns in it. `x + 3 = 7` pins `x` by
 itself. `x + y = 7` does not, because many pairs fit, and no amount of staring

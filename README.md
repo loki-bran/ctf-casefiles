@@ -21,10 +21,10 @@ git clone https://gitea.com/loki-s3c/ctf-casefiles.git
 cd ctf-casefiles
 pip install pycryptodome
 python3 verify.py
-python3 solvers/s5c36.py
+python3 solvers/s5c37.py
 ```
 
-Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of nineteen.
+Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of twenty.
 
 If line 1 is rejected because `git` is not installed: download the repo as a zip from the same page, unzip it, and start at line 2.
 
@@ -76,7 +76,7 @@ are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day, S5C36 the same evening. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Last correction, 2026-10-30 (S5C36): counted from a run, not from memory: nineteen cases, 19 passed 0 failed; in a venv with no pycryptodome, 11 passed 8 skipped exit 0. Correction before it, same day (S5C35): eighteen cases, 18 passed 0 failed; no-pycryptodome venv 10 passed 8 skipped exit 0. Correction before it, same day: seventeen cases, 17 passed 0 failed; no-pycryptodome venv 9 passed 8 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
+Last correction, 2026-10-30 (S5C37): counted from a run, not from memory: twenty cases, 20 passed 0 failed; in a venv with no pycryptodome, 12 passed 8 skipped exit 0. Correction before it, same day (S5C36): nineteen cases, 19 passed 0 failed; no-pycryptodome venv 11 passed 8 skipped exit 0. Correction before it, same day (S5C35): eighteen cases, 18 passed 0 failed; no-pycryptodome venv 10 passed 8 skipped exit 0. Correction before it, same day: seventeen cases, 17 passed 0 failed; no-pycryptodome venv 9 passed 8 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
 
 Before that, 2026-10-27 (later): the receipt now carries `src=`, because a tarball run and a clone run at the same commit used to produce the identical line.
 
@@ -87,7 +87,7 @@ Before that, 2026-10-26: a reader ran the tarball on a machine that has never se
 ## Check it instead of reading it
 
 ```
-pip install pycryptodome     # eight of the nineteen need it; S1C6, S3C21, S3C22, S3C23, S3C24, S3C25, S4C28, S5C34, S5C35, S5C36 and the hash room are stdlib only
+pip install pycryptodome     # eight of the twenty need it; S1C6, S3C21, S3C22, S3C23, S3C24, S3C25, S4C28, S5C34, S5C35, S5C36, S5C37 and the hash room are stdlib only
 python3 verify.py
 ```
 
@@ -95,7 +95,7 @@ That runs every solver from the repo root and compares its output to the result 
 
 - **PASS**: the published line appeared.
 - **FAIL**: the solver ran and the line did not appear, an input file is missing, or the case file no longer publishes the line this file checks. All three are the case file being wrong; none of them is you.
-- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 11 passed, 8 skipped, 19 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
+- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 12 passed, 8 skipped, 20 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
 
 The check is only worth something if it can go red, so it was made to go red before it shipped: delete `data/corpus/` and S3C20 fails with `missing data file(s): data/corpus/pg1342.txt, ...`; corrupt one expected string and the FAIL prints the expected line against the actual output.
 
@@ -163,7 +163,9 @@ The Cryptopals breaks are ordered by prerequisite, not by challenge number. Each
 | 17 | S5C35 | Diffie-Hellman with negotiated groups, generator chosen by the attacker | `g'=1` and `g'=p` collapse both secrets to constants; `g'=p-1` leaves exactly two candidates; rewriting the group for one side only breaks the handshake and gains nothing, and a `2 <= g <= p-2` check turns all of it back into the honest case | nothing |
 | 18 | S5C36 | Secure Remote Password (SRP-6a), and a server that forgets one check | honest handshake agrees, one wrong letter kills it, the password is in neither the wire nor the server file, guesses cost one handshake each, and a stolen verifier falls to a dictionary; then `A = 0` gets in with no password until the `A mod N != 0` guard is restored | nothing |
 
-Row count and case count differ on purpose: the nineteenth case is `crypto_10`, the sha256 dead end, which is a record of a failed search rather than an attack with a solver worth running.
+| 19 | S5C37 | SRP with a zero key, from the client's side | `A = 0` makes the server's secret zero for every account at once, so `K = H(0)` is the same 32 bytes for two different passwords and one forged proof opens both; the guard written as `A == 0` stops the demo and admits `A = N`, and `A % N != 0` stops both | nothing |
+
+Row count and case count differ on purpose: the twentieth case is `crypto_10`, the sha256 dead end, which is a record of a failed search rather than an attack with a solver worth running.
 
 ### What the attack names actually mean
 

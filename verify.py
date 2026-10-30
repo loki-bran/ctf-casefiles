@@ -334,6 +334,28 @@ CASES = [
         [],
     ),
    (
+        "S5C37 SRP zero key",
+        ["solvers/s5c37.py"],
+        [
+            "setup    : the two verifiers are different: True",
+            "honest   : eve@example.test   -> accepted",
+            "honest   : admin@example.test -> accepted",
+            "attack   : eve@example.test   A = 0 -> server S = 0, attacker S = 0, same: True",
+            "attack   : eve@example.test   no password, no verifier -> accepted",
+            "attack   : admin@example.test A = 0 -> server S = 0, attacker S = 0, same: True",
+            "attack   : admin@example.test no password, no verifier -> accepted",
+            "attack   : K is H(0) and identical on both accounts: True  K = 5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+            "attack   : what he gets: a session. password recovered: False",
+            "wrong mv : A = 0  -> rejected: A == 0",
+            "wrong mv : A = N  -> accepted (guard was A == 0, not A % N)",
+            "fix      : with that guard, A = N  -> rejected: A mod N == 0",
+            "10 passed, 0 failed",
+        ],
+        {},
+        None,
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -390,6 +412,7 @@ DOCS = {
     "S5C34 DH man in the middle": "casefiles/cryptopals_s5c34_dh_mitm.md",
     "S5C35 DH parameter injection": "casefiles/cryptopals_s5c35_dh_bad_g.md",
     "S5C36 SRP-6a": "casefiles/cryptopals_s5c36_srp.md",
+    "S5C37 SRP zero key": "casefiles/cryptopals_s5c37_srp_zero_key.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
