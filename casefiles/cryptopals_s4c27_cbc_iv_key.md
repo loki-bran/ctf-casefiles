@@ -35,6 +35,10 @@ last block comes back unscrambled, and XORing it against the first block
 cancels the secret twice out of two places and leaves it once. That is the whole
 attack. Nothing is guessed.
 
+`D(C1)` below means one thing: push that 16-byte block back through AES with
+the key, ignoring the masks entirely. AES undone is not the message; it is one
+block of scrambled bytes that CBC then masks.
+
 ```
 server keeps        K            one 16-byte secret, used as key AND as IV
 
