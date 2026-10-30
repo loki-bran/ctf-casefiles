@@ -314,6 +314,26 @@ CASES = [
         [],
     ),
    (
+        "S5C36 SRP-6a",
+        ["solvers/s5c36.py"],
+        [
+            "setup    : password stored on the server: False",
+            "honest   : client K == server K: True",
+            "honest   : server says: accepted",
+            "wrong pw : server says: rejected: proof mismatch",
+            "wire     : 4 values, 537 bytes; password appears in it: False",
+            "wire att.: offline test from A, B, s alone: no comparison exists (the check needs a)",
+            "wire att.: posing as a client instead, 7 guesses take 7 handshakes, accepted on attempt #7",
+            "verifier : stolen s and v, 7 candidates -> hit on guess #7 ('correct horse battery staple')",
+            "wrong mv : guard off -> accepted",
+            "wrong mv : guard on  -> rejected: A mod N == 0",
+            "9 passed, 0 failed",
+        ],
+        {},
+        None,
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -369,6 +389,7 @@ DOCS = {
     "S4C28 SHA-1 length extension": "casefiles/cryptopals_s4c28_sha1_length_extension.md",
     "S5C34 DH man in the middle": "casefiles/cryptopals_s5c34_dh_mitm.md",
     "S5C35 DH parameter injection": "casefiles/cryptopals_s5c35_dh_bad_g.md",
+    "S5C36 SRP-6a": "casefiles/cryptopals_s5c36_srp.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

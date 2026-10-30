@@ -361,6 +361,45 @@ avoid it by making the *result* come from a set small enough to guess, which is
 the point: the attack does not get cleverer, it moves the problem somewhere
 dumb.
 
+**Salt**
+A random number, stored next to an account and sent to the client in the clear,
+that gets mixed into the password before hashing. Its job is not secrecy, it is
+*uniqueness*: without a salt, one precomputed dictionary cracks every account
+with the same password at once. With one, each account needs its own run. A salt
+is not a secret; it is a different question for every row. A **verifier** is
+what a server stores instead of a password under SRP: `v = g^H(salt | H(user |
+password)) mod N`. It is a number the server can use to check a login, and it is
+not reversible into the password, but a stolen verifier file is still a
+dictionary target offline, one guess per record.
+
+Where you meet it: S5C36. Step 4 prints the salt in the wire transcript on
+purpose, and the stolen-verifier line in step 6 is the honest limit of the
+protocol.
+
+**Session key**
+The shared secret two parties compute at the end of a handshake, then use as the
+key for the rest of the conversation. Both sides must land on exactly the same
+bytes or the conversation is dead. It is per-session: a new handshake produces a
+new key, which is why stealing one session does not unlock the next. Under SRP
+the key is `K = H(S)`, a hash of the shared value, and the client proves it holds
+`K` by sending a **proof** (called `M1` in the solver) made out of `K` plus the
+handshake values.
+
+Where you meet it: S5C36. Step 2 is the honest case, where both keys match byte
+for byte; step 3 is the password one letter off, where they do not.
+
+**SRP (Secure Remote Password)**
+A password login where the password never goes over the wire and the server
+never stores it. The server keeps `(salt, verifier)`; the login is a
+Diffie-Hellman-style dance in which both sides end up holding the same session
+key only if the password the client typed produced the same verifier. A wrong
+password fails the handshake instead of failing a string comparison. It is one
+of the few protocols in these case files that is *used* in real products rather
+than only studied.
+
+Where you meet it: S5C36, all of it. The break in that file is not SRP itself; it
+is a server that forgets to refuse `A = 0`, which is the implementation half.
+
 **Take the challenge at its word:** if a case file says "this is proof" and the
 thing it points at merely matches, the file is wrong. Matching is a clue. Proof
 is a prediction you can check on data you were not given. That distinction is
