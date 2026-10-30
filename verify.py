@@ -411,6 +411,24 @@ CASES = [
         None,
         [],
     ),
+    (
+        "S6C41 RSA recover oracle",
+        ["solvers/s6c41.py"],
+        [
+            "  ok   an honest signature is not the message: False",
+            "  ok   integer 65537th root of c recovers the message: False",
+            "  ok   the 'signature' equals the plaintext integer: True",
+            "  ok   byte-exact plaintext: True",
+            "  sha256     10e496721b9117ca",
+            "  ok   toy: signing the message itself does not return it: False",
+            "  ok   e = 3: the same one call recovers the message: True",
+            "  ok   strict signer refuses the ciphertext: True",
+            "26 passed, 0 failed",
+        ],
+        {},
+        None,
+        [],
+    ),
    (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
@@ -472,6 +490,7 @@ DOCS = {
     "S5C38 SRP offline dictionary": "casefiles/cryptopals_s5c38_srp_offline_dict.md",
     "S5C39 RSA implemented": "casefiles/cryptopals_s5c39_rsa_implement.md",
     "S5C40 E=3 RSA broadcast": "casefiles/cryptopals_s5c40_rsa_broadcast.md",
+    "S6C41 RSA recover oracle": "casefiles/cryptopals_s6c41_rsa_recover_oracle.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

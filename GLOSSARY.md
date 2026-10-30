@@ -505,6 +505,30 @@ drifts. Integer Newton plus a correction loop gets it exact.
 Where you meet it: S5C40, step 5 (`icbrt`), and step 3, where the root of one
 ciphertext is not exact and that failure is the finding.
 
+**Oracle**
+A helper you are allowed to ask questions that you could not answer yourself.
+It has the key or the permission; you have the mouth. The name matters because
+the interesting question is never "is this oracle safe" in the abstract, it is
+"what exact input will it touch, and what does it give back". An oracle that
+answers a narrower question than you want is not a weaker version of the same
+thing, it is a different thing. A padding oracle leaks one bit about a
+decryption. A signing oracle that will apply the private key to any integer
+leaks the plaintext outright.
+
+Where you meet it: S6C41 step 4 (the signing oracle) and step 7 (a
+shape-checked oracle refusing the same input), and S3C17 for the slower one.
+
+**Signature (RSA)**
+The same arithmetic as encryption with the halves swapped. Signing is
+`sigm = m^d mod n`; verifying is `sigm^e mod n == m`. Nothing in the maths
+makes signing and decrypting different operations, which is exactly why an
+oracle that signs will also decrypt. What makes a signature *mean* something is
+the structure around it: a hash of the message inside a block shape the server
+built itself, so the input was never a bare number the caller chose.
+
+Where you meet it: S6C41 steps 4 and 7. A signature is not the message; in
+step 4 the returned value is, because the input was a ciphertext.
+
 **Take the challenge at its word:** if a case file says "this is proof" and the
 thing it points at merely matches, the file is wrong. Matching is a clue. Proof
 is a prediction you can check on data you were not given. That distinction is
