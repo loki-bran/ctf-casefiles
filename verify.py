@@ -223,6 +223,19 @@ CASES = [
         [],
     ),
    (
+        "S4C26 CTR bitflipping",
+        ["solvers/s4c26.py"],
+        [
+            "contains target:  True",
+            "control noise:   True",
+            "control damage:  False",
+            "quote strips ';' and '=':  True",
+        ],
+        {},
+        "Crypto",
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -273,6 +286,7 @@ DOCS = {
     "S3C24 MT19937 stream cipher": "casefiles/cryptopals_s3c24_mt19937_stream.md",
     "S3C25 MT19937 with the low bit cut": "casefiles/cryptopals_s3c25_mt19937_cut_bit.md",
     "S4C25 CTR edit oracle": "casefiles/cryptopals_s4c25_ctr_edit.md",
+    "S4C26 CTR bitflipping": "casefiles/cryptopals_s4c26_ctr_bitflip.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
