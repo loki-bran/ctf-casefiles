@@ -123,12 +123,16 @@ def main():
     bad = bytearray(forged_tag)
     bad[0] ^= 0x01
     print("tag with one bit flipped:        ", srv.verify(forged, bytes(bad)))
-    # Control 2: a length guess that crosses a block boundary (40 instead of 16).
-    # Guesses inside the same 64-byte block still pass, and that is not a bug:
-    # the glue is zero bytes, so such a guess only changes how many zeros the
-    # message contains. A guess that moves the boundary must fail.
-    wrong_suffix, wrong_len_tag = extend(tag, len(msg), extra, 40)
-    print("wrong secret length (40):        ", srv.verify(msg + wrong_suffix, wrong_len_tag))
+    # Control 2: guess the secret length wrong, several ways, including guesses
+    # that stay inside the same 64-byte block. They all fail, because the byte
+    # length is burned into the padding itself: a wrong guess produces a padding
+    # block that differs from the one SHA-1 would have written, so the state we
+    # continue from is not the state the server starts from.
+    print("wrong secret length, several guesses:")
+    for L in (12, 14, 16, 18, 40):
+        sf, ft = extend(tag, len(msg), extra, L)
+        print("  secret_len=%2d: glue %2d bytes -> accepted %s"
+              % (L, len(sf) - len(extra), srv.verify(msg + sf, ft)))
     # Control 3: the honest server tag for the forged message, if we had the key.
     print("truth check, given the secret:   ", srv.mac(forged) == forged_tag)
 
