@@ -76,7 +76,7 @@ are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day, S5C36 the same evening. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Last correction, 2026-10-30 (S5C38): counted from a run, not from memory: twenty-one cases, 21 passed 0 failed; in a venv with no pycryptodome, 12 passed 8 skipped exit 0. Correction before it, same day (S5C37): twenty cases, 20 passed 0 failed; no-pycryptodome venv 12 passed 8 skipped exit 0. Correction before it, same day (S5C36): nineteen cases, 19 passed 0 failed; no-pycryptodome venv 11 passed 8 skipped exit 0. Correction before it, same day (S5C35): eighteen cases, 18 passed 0 failed; no-pycryptodome venv 10 passed 8 skipped exit 0. Correction before it, same day: seventeen cases, 17 passed 0 failed; no-pycryptodome venv 9 passed 8 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
+Last correction, 2026-10-30 (S5C38): counted from a run, not from memory: twenty-one cases, 21 passed 0 failed; in a venv with no pycryptodome, 13 passed 8 skipped exit 0. Correction before it, same day (S5C37): twenty cases, 20 passed 0 failed; no-pycryptodome venv 12 passed 8 skipped exit 0. Correction before it, same day (S5C36): nineteen cases, 19 passed 0 failed; no-pycryptodome venv 11 passed 8 skipped exit 0. Correction before it, same day (S5C35): eighteen cases, 18 passed 0 failed; no-pycryptodome venv 10 passed 8 skipped exit 0. Correction before it, same day: seventeen cases, 17 passed 0 failed; no-pycryptodome venv 9 passed 8 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
 
 Before that, 2026-10-27 (later): the receipt now carries `src=`, because a tarball run and a clone run at the same commit used to produce the identical line.
 
@@ -95,7 +95,7 @@ That runs every solver from the repo root and compares its output to the result 
 
 - **PASS**: the published line appeared.
 - **FAIL**: the solver ran and the line did not appear, an input file is missing, or the case file no longer publishes the line this file checks. All three are the case file being wrong; none of them is you.
-- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 12 passed, 8 skipped, 21 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
+- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 13 passed, 8 skipped, 21 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
 
 The check is only worth something if it can go red, so it was made to go red before it shipped: delete `data/corpus/` and S3C20 fails with `missing data file(s): data/corpus/pg1342.txt, ...`; corrupt one expected string and the FAIL prints the expected line against the actual output.
 
