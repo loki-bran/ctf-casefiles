@@ -24,7 +24,7 @@ python3 verify.py
 python3 solvers/s5c37.py
 ```
 
-Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of twenty-two.
+Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of twenty-four.
 
 If line 1 is rejected because `git` is not installed: download the repo as a zip from the same page, unzip it, and start at line 2.
 
@@ -76,7 +76,7 @@ are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day, S5C36 the same evening. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Last correction, 2026-10-30 (S5C40): counted from a run, not from memory: twenty-three cases, 23 passed 0 failed; in a venv with no pycryptodome, 15 passed 8 skipped exit 0. Before it, same day (S5C39): twenty-two cases, 22 passed 0 failed; in a venv with no pycryptodome, 14 passed 8 skipped exit 0. Correction before it, same day (S5C38): twenty-one cases, 21 passed 0 failed; no-pycryptodome venv 13 passed 8 skipped exit 0. Correction before it, same day (S5C37): twenty cases, 20 passed 0 failed; no-pycryptodome venv 12 passed 8 skipped exit 0. Correction before it, same day (S5C36): nineteen cases, 19 passed 0 failed; no-pycryptodome venv 11 passed 8 skipped exit 0. Correction before it, same day (S5C35): eighteen cases, 18 passed 0 failed; no-pycryptodome venv 10 passed 8 skipped exit 0. Correction before it, same day: seventeen cases, 17 passed 0 failed; no-pycryptodome venv 9 passed 8 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
+Last correction, 2026-10-31 (S6C41): counted from a run, not from memory: twenty-four cases, 24 passed 0 failed; in a venv with no pycryptodome, 16 passed 8 skipped exit 0. Before it, 2026-10-30 (S5C40): counted from a run, not from memory: twenty-three cases, 23 passed 0 failed; in a venv with no pycryptodome, 15 passed 8 skipped exit 0. Before it, same day (S5C39): twenty-two cases, 22 passed 0 failed; in a venv with no pycryptodome, 14 passed 8 skipped exit 0. Correction before it, same day (S5C38): twenty-one cases, 21 passed 0 failed; no-pycryptodome venv 13 passed 8 skipped exit 0. Correction before it, same day (S5C37): twenty cases, 20 passed 0 failed; no-pycryptodome venv 12 passed 8 skipped exit 0. Correction before it, same day (S5C36): nineteen cases, 19 passed 0 failed; no-pycryptodome venv 11 passed 8 skipped exit 0. Correction before it, same day (S5C35): eighteen cases, 18 passed 0 failed; no-pycryptodome venv 10 passed 8 skipped exit 0. Correction before it, same day: seventeen cases, 17 passed 0 failed; no-pycryptodome venv 9 passed 8 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
 
 Before that, 2026-10-27 (later): the receipt now carries `src=`, because a tarball run and a clone run at the same commit used to produce the identical line.
 
@@ -87,15 +87,15 @@ Before that, 2026-10-26: a reader ran the tarball on a machine that has never se
 ## Check it instead of reading it
 
 ```
-pip install pycryptodome     # eight of the twenty-three need it; S1C6, S3C21, S3C22, S3C23, S3C24, S3C25, S4C28, S5C34, S5C35, S5C36, S5C37, S5C38, S5C39, S5C40 and the hash room are stdlib only
+pip install pycryptodome     # eight of the twenty-four need it; S1C6, S3C21, S3C22, S3C23, S3C24, S3C25, S4C28, S5C34, S5C35, S5C36, S5C37, S5C38, S5C39, S5C40, S6C41 and the hash room are stdlib only
 python3 verify.py
 ```
 
-That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Twenty-three cases, about 60 seconds, most of it S3C20's model and S3C24's 65,536-seed walk. Read the three labels differently:
+That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Twenty-four cases, about 60 seconds, most of it S3C20's model and S3C24's 65,536-seed walk. Read the three labels differently:
 
 - **PASS**: the published line appeared.
 - **FAIL**: the solver ran and the line did not appear, an input file is missing, or the case file no longer publishes the line this file checks. All three are the case file being wrong; none of them is you.
-- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 15 passed, 8 skipped, 23 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
+- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 16 passed, 8 skipped, 24 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
 
 The check is only worth something if it can go red, so it was made to go red before it shipped: delete `data/corpus/` and S3C20 fails with `missing data file(s): data/corpus/pg1342.txt, ...`; corrupt one expected string and the FAIL prints the expected line against the actual output.
 
@@ -168,6 +168,7 @@ The Cryptopals breaks are ordered by prerequisite, not by challenge number. Each
 | 20 | S5C38 | SRP with `B = g^b` instead of `k*v + g^b`, offline dictionary attack | one client login against a fake server hands over a single HMAC and the password falls out in one offline pass of 12 guesses; the recovered word rebuilds the real `v`; the same dictionary with the word removed hits nothing; `u = 0` buys a login and names no password; the same loop against SRP-6a hits nothing | nothing |
 | 21 | S5C39 | RSA, built from scratch, then the malleability it ships with | 1024-bit `n` from pinned primes (and the pins are re-derived from their seed on every run, so they are checkable and not chosen); textbook RSA round-trips; multiplying two ciphertexts multiplies the plaintexts, and two signatures multiplied give a third that verifies on a message nobody signed; PKCS#1 v1.5 makes the same message encrypt differently and rejects five malformed blocks, then blesses a corrupted message without a word | next: Bleichenbacher, the one-bit oracle |
 | 22 | S5C40 | E=3 RSA broadcast: one message, three recipients, three ciphertexts | 122 bytes recovered byte-exact with no private key: three leftovers glued by CRT are `m^3` itself, and its integer cube root is exact; two ciphertexts fail, and PKCS#1 v1.5 padding turns out not to save it at these sizes (`block^3` lands 41 bits under the product) while e = 65537 does | nothing |
+| 23 | S6C41 | RSA signing oracle with no padding, recovering a message from its ciphertext | 88 bytes back byte-exact in one call with no private key: the oracle's `c^d` *is* the plaintext, the previous rung's integer root is the labelled dead end, `e = 65537` works as well as `e = 3`, and the fix is a shape check (a v1.5 block, or a digest struct) rather than refusing to sign | nothing |
 
 
 Row count and case count differ on purpose: the last case is `crypto_10`, the sha256 dead end, which is a record of a failed search rather than an attack with a solver worth running.
