@@ -376,6 +376,23 @@ CASES = [
         None,
         [],
     ),
+    (
+        "S5C39 RSA implemented",
+        ["solvers/s5c39.py"],
+        [
+            "  ok   P is the seed's own output: True",
+            "  ok   200 random round-trips: 200",
+            "  c(123456789) starts 80a567d36fe18e69",
+            "  ok   dec(c1*c2 mod n) == 6, attacker never saw d: 6",
+            "  ok   verify(forged) == 111*222: 24642",
+            "  ok   PS length for a 16-byte message: 109",
+            "  ok   byte flipped in the message silently returns a different message: True",
+            "23 passed, 0 failed",
+        ],
+        {},
+        None,
+        [],
+    ),
    (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
@@ -435,6 +452,7 @@ DOCS = {
     "S5C36 SRP-6a": "casefiles/cryptopals_s5c36_srp.md",
     "S5C37 SRP zero key": "casefiles/cryptopals_s5c37_srp_zero_key.md",
     "S5C38 SRP offline dictionary": "casefiles/cryptopals_s5c38_srp_offline_dict.md",
+    "S5C39 RSA implemented": "casefiles/cryptopals_s5c39_rsa_implement.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

@@ -435,6 +435,43 @@ than only studied.
 Where you meet it: S5C36, all of it. The break in that file is not SRP itself; it
 is a server that forgets to refuse `A = 0`, which is the implementation half.
 
+**Modular inverse**
+`d` is the modular inverse of `e` modulo `m` when `e * d = 1 (mod m)`. It is the
+multiplicative undo button: multiplying by `e` and then by `d` gets you back
+where you started. RSA is built on it. The public half raises the message to
+`e`, the private half raises it to `d`, and `(m^e)^d = m` holds because
+`e*d = 1` in the exponent's own arithmetic. In Python 3.8 and later you get it
+with `pow(e, -1, m)`, which raises an error when no inverse exists, and that
+error is the useful part: it means `e` and `m` share a factor.
+
+Where you meet it: S5C39, step 1. `d` is computed as `pow(65537, -1, lcm(p-1, q-1))`,
+and the solver uses `lcm` rather than `phi` because it gives the smaller correct
+exponent.
+
+**Malleability**
+A cipher is malleable when an attacker can change what the plaintext *means*
+without being able to read it. He never learns the message, never holds the key,
+and still turns one valid message into another valid one. Textbook RSA is the
+clean example: multiplying two ciphertexts multiplies their plaintexts. It is
+the reason "we encrypted it" is not a claim about integrity, and the reason
+padding exists.
+
+Where you meet it: S5C39, step 3, which is the wrong move in that file. Also
+S4C26, where the same idea on a stream cipher lets you flip bytes with a xor.
+
+**Padding (PKCS#1 v1.5)**
+Bytes added in front of a message before the maths runs, so that not every
+number is a legal plaintext. For RSA encryption the block is
+`0x00 0x02 || PS || 0x00 || message`, where `PS` is at least 8 random nonzero
+bytes. Two jobs: it makes the same message encrypt differently each time (which
+kills the multiply attack), and it lets the receiver throw away blocks that are
+not shaped right. It does not authenticate anything. A block whose padding is
+perfectly shaped and whose message bytes are corrupted is accepted, silently.
+
+Where you meet it: S5C39, steps 4 and 5. Step 5 is the half everyone skips: the
+corrupted-message line is accepted on purpose, because that is what the check
+actually does.
+
 **Take the challenge at its word:** if a case file says "this is proof" and the
 thing it points at merely matches, the file is wrong. Matching is a clue. Proof
 is a prediction you can check on data you were not given. That distinction is

@@ -24,7 +24,7 @@ python3 verify.py
 python3 solvers/s5c37.py
 ```
 
-Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of twenty.
+Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of twenty-two.
 
 If line 1 is rejected because `git` is not installed: download the repo as a zip from the same page, unzip it, and start at line 2.
 
@@ -56,7 +56,7 @@ Why it is a rule and not a preference: a file that opens with the technique
 assumes the reader already knows what the puzzle is. Both times the reader
 stopped at step zero and never reached the step I wanted feedback on, which
 means the whole file went unread. Files that carry the section as of c62fae3:
-crypto_02, S3C21, S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C27, S4C28, S5C38. The older files are named here rather
+crypto_02, S3C21, S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C27, S4C28, S5C38, S5C39. The older files are named here rather
 than quietly implied to comply.
 
 ### Then, in plain words
@@ -76,7 +76,7 @@ are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day, S5C36 the same evening. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Last correction, 2026-10-30 (S5C38): counted from a run, not from memory: twenty-one cases, 21 passed 0 failed; in a venv with no pycryptodome, 13 passed 8 skipped exit 0. Correction before it, same day (S5C37): twenty cases, 20 passed 0 failed; no-pycryptodome venv 12 passed 8 skipped exit 0. Correction before it, same day (S5C36): nineteen cases, 19 passed 0 failed; no-pycryptodome venv 11 passed 8 skipped exit 0. Correction before it, same day (S5C35): eighteen cases, 18 passed 0 failed; no-pycryptodome venv 10 passed 8 skipped exit 0. Correction before it, same day: seventeen cases, 17 passed 0 failed; no-pycryptodome venv 9 passed 8 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
+Last correction, 2026-10-30 (S5C39): counted from a run, not from memory: twenty-two cases, 22 passed 0 failed; in a venv with no pycryptodome, 14 passed 8 skipped exit 0. Correction before it, same day (S5C38): twenty-one cases, 21 passed 0 failed; no-pycryptodome venv 13 passed 8 skipped exit 0. Correction before it, same day (S5C37): twenty cases, 20 passed 0 failed; no-pycryptodome venv 12 passed 8 skipped exit 0. Correction before it, same day (S5C36): nineteen cases, 19 passed 0 failed; no-pycryptodome venv 11 passed 8 skipped exit 0. Correction before it, same day (S5C35): eighteen cases, 18 passed 0 failed; no-pycryptodome venv 10 passed 8 skipped exit 0. Correction before it, same day: seventeen cases, 17 passed 0 failed; no-pycryptodome venv 9 passed 8 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
 
 Before that, 2026-10-27 (later): the receipt now carries `src=`, because a tarball run and a clone run at the same commit used to produce the identical line.
 
@@ -87,7 +87,7 @@ Before that, 2026-10-26: a reader ran the tarball on a machine that has never se
 ## Check it instead of reading it
 
 ```
-pip install pycryptodome     # eight of the twenty-one need it; S1C6, S3C21, S3C22, S3C23, S3C24, S3C25, S4C28, S5C34, S5C35, S5C36, S5C37, S5C38 and the hash room are stdlib only
+pip install pycryptodome     # eight of the twenty-two need it; S1C6, S3C21, S3C22, S3C23, S3C24, S3C25, S4C28, S5C34, S5C35, S5C36, S5C37, S5C38, S5C39 and the hash room are stdlib only
 python3 verify.py
 ```
 
@@ -95,7 +95,7 @@ That runs every solver from the repo root and compares its output to the result 
 
 - **PASS**: the published line appeared.
 - **FAIL**: the solver ran and the line did not appear, an input file is missing, or the case file no longer publishes the line this file checks. All three are the case file being wrong; none of them is you.
-- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 13 passed, 8 skipped, 21 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
+- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 14 passed, 8 skipped, 22 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
 
 The check is only worth something if it can go red, so it was made to go red before it shipped: delete `data/corpus/` and S3C20 fails with `missing data file(s): data/corpus/pg1342.txt, ...`; corrupt one expected string and the FAIL prints the expected line against the actual output.
 
@@ -166,6 +166,7 @@ The Cryptopals breaks are ordered by prerequisite, not by challenge number. Each
 | 19 | S5C37 | SRP with a zero key, from the client's side | `A = 0` makes the server's secret zero for every account at once, so `K = H(0)` is the same 32 bytes for two different passwords and one forged proof opens both; the guard written as `A == 0` stops the demo and admits `A = N`, and `A % N != 0` stops both | nothing |
 
 | 20 | S5C38 | SRP with `B = g^b` instead of `k*v + g^b`, offline dictionary attack | one client login against a fake server hands over a single HMAC and the password falls out in one offline pass of 12 guesses; the recovered word rebuilds the real `v`; the same dictionary with the word removed hits nothing; `u = 0` buys a login and names no password; the same loop against SRP-6a hits nothing | nothing |
+| 21 | S5C39 | RSA, built from scratch, then the malleability it ships with | 1024-bit `n` from pinned primes (and the pins are re-derived from their seed on every run, so they are checkable and not chosen); textbook RSA round-trips; multiplying two ciphertexts multiplies the plaintexts, and two signatures multiplied give a third that verifies on a message nobody signed; PKCS#1 v1.5 makes the same message encrypt differently and rejects five malformed blocks, then blesses a corrupted message without a word | next: Bleichenbacher, the one-bit oracle |
 
 Row count and case count differ on purpose: the last case is `crypto_10`, the sha256 dead end, which is a record of a failed search rather than an attack with a solver worth running.
 
