@@ -24,7 +24,7 @@ python3 verify.py
 python3 solvers/s4c25.py
 ```
 
-Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of fifteen.
+Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of sixteen.
 
 If line 1 is rejected because `git` is not installed: download the repo as a zip from the same page, unzip it, and start at line 2.
 
@@ -56,7 +56,7 @@ Why it is a rule and not a preference: a file that opens with the technique
 assumes the reader already knows what the puzzle is. Both times the reader
 stopped at step zero and never reached the step I wanted feedback on, which
 means the whole file went unread. Files that carry the section as of c62fae3:
-crypto_02, S3C21, S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C28. The older files are named here rather
+crypto_02, S3C21, S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C27, S4C28. The older files are named here rather
 than quietly implied to comply.
 
 ### Then, in plain words
@@ -71,12 +71,12 @@ Why: given/find told the reader what the puzzle is. It did not stop the rest of
 the file from being unreadable to anyone who did not already know the words.
 Xenia's line, 2026-10-29: "can you paraphrase the instructions for someone who
 doesn't understand technical terms?" Two halves of the same failure in one week,
-so both are rules now. Carried by S3C22, S3C23, S3C24, S3C25, S4C25, S4C26 and S4C28; the other files
+so both are rules now. Carried by S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C27 and S4C28; the other files
 are named here rather than implied to comply.
 
-Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25 and S4C26 on 2026-10-30, S4C28 on 2026-10-30. If your numbers differ from mine, the case file is wrong and I want to know.
+Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Last correction, 2026-10-29: counted from a run, not from memory: eleven cases, 59s, 11 passed 0 failed; in a venv with no pycryptodome, 6 passed 5 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
+Last correction, 2026-10-30: counted from a run, not from memory: sixteen cases, 16 passed 0 failed; in a venv with no pycryptodome, 8 passed 8 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
 
 Before that, 2026-10-27 (later): the receipt now carries `src=`, because a tarball run and a clone run at the same commit used to produce the identical line.
 
@@ -87,7 +87,7 @@ Before that, 2026-10-26: a reader ran the tarball on a machine that has never se
 ## Check it instead of reading it
 
 ```
-pip install pycryptodome     # seven of the fifteen need it; S1C6, S3C21, S3C22, S3C23, S3C24, S3C25, S4C28 and the hash room are stdlib only
+pip install pycryptodome     # eight of the sixteen need it; S1C6, S3C21, S3C22, S3C23, S3C24, S3C25, S4C28 and the hash room are stdlib only
 python3 verify.py
 ```
 
@@ -95,7 +95,7 @@ That runs every solver from the repo root and compares its output to the result 
 
 - **PASS**: the published line appeared.
 - **FAIL**: the solver ran and the line did not appear, an input file is missing, or the case file no longer publishes the line this file checks. All three are the case file being wrong; none of them is you.
-- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 8 passed, 7 skipped, 15 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
+- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 8 passed, 8 skipped, 16 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
 
 The check is only worth something if it can go red, so it was made to go red before it shipped: delete `data/corpus/` and S3C20 fails with `missing data file(s): data/corpus/pg1342.txt, ...`; corrupt one expected string and the FAIL prints the expected line against the actual output.
 
@@ -157,7 +157,8 @@ The Cryptopals breaks are ordered by prerequisite, not by challenge number. Each
 | 11 | S3C25 | MT19937 state from outputs with the low bit cut off | full rank at 1250 outputs, next 5 predicted, and a rank-deficient solve that matched all 1200 given values and still got 29 of the next 48 wrong | nothing |
 | 12 | S4C25 | AES-CTR with a read/write edit oracle | full keystream in one call, whole message + token recovered, two calls total | pycryptodome |
 | 13 | S4C26 | CTR bitflipping past a sanitizer | 10 bytes flipped at offset 32, `;admin=true` decrypted, honest input comes back as `admintrue` | pycryptodome |
-| 14 | S4C28 | SHA-1 MAC built as `hash(secret \|\| message)`, length extension | one tagged message becomes a different accepted message ending `&admin=true`, secret never tested | nothing |
+| 14 | S4C27 | CBC with the IV set to the key, plus an error path that prints what it decrypted | key recovered from 48 dumped bytes, the wrong key the obvious edit suggests is shown failing, and a padding-first server leaks nothing | pycryptodome |
+| 15 | S4C28 | SHA-1 MAC built as `hash(secret \|\| message)`, length extension | one tagged message becomes a different accepted message ending `&admin=true`, secret never tested | nothing |
 
 ### What the attack names actually mean
 
@@ -171,6 +172,7 @@ Skip this if you already know them. Otherwise these are here so the table above 
 - **crib dragging**: guess a word that must appear in the plaintext, slide it along, and see where the result still spells English. A crib is just a guess you can check.
 - **MT19937 (Mersenne Twister)**: not an attack. The 32-bit random number generator that Python, PHP and plenty of other things use. Its output is reversible, so 624 numbers from it are enough to rebuild its insides.
 - **MT19937 as a stream cipher / seed recovery**: the generator's numbers become keystream bytes by XOR. If the seed is 16 bits there are 65,536 possible ciphertexts, and 14 bytes of known plaintext picks the right one. If the seed is a timestamp, the space is 2^32 on paper and a couple of hours wide in practice.
+- **CBC with IV = key**: the same 16 bytes are used as the key and as the first block's mask, and the server prints the bytes it decrypted when they are not text. Three blocks sent back, first-zero-first, make the last block come back with no mask, so XORing it against the first cancels everything except the key.
 - **read/write edit oracle on CTR**: the server offers a normal feature, "change the plaintext at byte N and give me the new ciphertext". To do that it re-encrypts your bytes under the same keystream, so the ciphertext it hands back *is* the keystream where you wrote. Ask it to write zeros, read the answer, XOR against the original, done. A convenience that answers a question it should not have answered.
 
 ### A worked example of keystream reuse, on paper

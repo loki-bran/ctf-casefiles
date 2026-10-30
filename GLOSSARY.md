@@ -209,12 +209,24 @@ hole. Byte-at-a-time decryption is the attack that uses it.
 
 Where you meet it: S2C12. Step 1 of the attack is noticing identical 16-byte blocks come back identical, which is the leak.
 
+**IV (initialisation vector)**
+The first mask a block cipher in CBC mode uses. Block 1 is XORed with it before
+being encrypted, and every block after that is masked by the ciphertext block in
+front of it. It is meant to be a public, changing value sent alongside the
+ciphertext, never a secret. Setting it to something the attacker can choose, or
+to the key itself, is a bug with a known break.
+
+Where you meet it: S4C27, where the server sets the IV to the key. The first
+block's mask is then the thing you are trying to steal, and the third block of
+the tampered ciphertext comes back with no mask at all because the block in
+front of it is sixteen zero bytes.
+
 **CBC**
 Blocks chained together: each block is xored with the previous ciphertext
 before being encrypted. No repeats for free, and a wrong key breaks everything,
 which is what a padding oracle notices.
 
-Where you meet it: S3C17. Each block is xored with the previous ciphertext, which is why the padding oracle can be asked one byte at a time.
+Where you meet it: S3C17. Each block is xored with the previous ciphertext, which is why the padding oracle can be asked one byte at a time. S4C27 is the same chaining used backwards: block 1 is masked by the IV, and an attacker who controls what sits in front of a block controls its mask.
 
 **CTR / nonce**
 CTR turns a block cipher into a stream cipher by encrypting `nonce + counter`

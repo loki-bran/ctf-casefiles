@@ -236,6 +236,25 @@ CASES = [
         [],
     ),
    (
+        "S4C27 CBC with IV = key",
+        ["solvers/s4c27.py"],
+        [
+            "honest decrypt round-trips",
+            "wrong move, keep block 2",
+            "suggests key 7f19de7eeaeadba5536e811d4a22cc44",
+            "that key re-encrypts the plaintext to the same ciphertext  False",
+            "attack, middle block zeroed",
+            "recovered key 80757f64a9dbf6e58cc51267c5ccd12e",
+            "recovered key == server key",
+            "encrypt a different message",
+            "control, padding checked first",
+            "9 passed, 0 failed",
+        ],
+        {},
+        "Crypto",
+        [],
+    ),
+   (
         "S4C28 SHA-1 length extension",
         ["solvers/s4c28.py"],
         [
@@ -307,6 +326,7 @@ DOCS = {
     "S3C25 MT19937 with the low bit cut": "casefiles/cryptopals_s3c25_mt19937_cut_bit.md",
     "S4C25 CTR edit oracle": "casefiles/cryptopals_s4c25_ctr_edit.md",
     "S4C26 CTR bitflipping": "casefiles/cryptopals_s4c26_ctr_bitflip.md",
+    "S4C27 CBC with IV = key": "casefiles/cryptopals_s4c27_cbc_iv_key.md",
     "S4C28 SHA-1 length extension": "casefiles/cryptopals_s4c28_sha1_length_extension.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
