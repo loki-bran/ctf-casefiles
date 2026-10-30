@@ -4,18 +4,13 @@
 **Solver:** `solvers/s4c25.py`
 **Date:** 2026-10-30
 
-## What you are given, and what you have to find
+## What to do
 
-**Given:** one ciphertext, 72 bytes, and an *oracle*: a function that the server
-is supposed to have, `edit(ciphertext, offset, newtext)`, which lets a caller
-change the plaintext at any offset and returns the resulting ciphertext. You are
-not given the key, the nonce, or the plaintext.
+Recover the plaintext of the ciphertext, without the key, using the server's own
+`edit()` function. Then say exactly how many oracle calls it took, because the
+count is the whole point: two calls, zero guessing.
 
-**Find:** the plaintext, which contains a session token. Then be able to say
-exactly how many oracle calls it took, because the count is the whole point: the
-break should cost two calls and zero guessing.
-
-**A correct answer looks like this:**
+A correct answer looks like this:
 
 1. One call at offset 0 recovers the entire keystream.
 2. XOR the keystream against the ciphertext and you get the plaintext back, no
@@ -24,6 +19,22 @@ break should cost two calls and zero guessing.
 
 Recovering the keystream is the answer. Recovering part of it and pattern-matching
 the rest is a guess with a lucky ending.
+
+## What you have
+
+One line per item, and what each one is for:
+
+- **The ciphertext, 72 bytes**: the thing you have to read. This is all you start
+  with, and you cannot decrypt it directly, because you were not given the key or
+  the nonce.
+- **The oracle**: a function the server exposes, `edit(ciphertext, offset,
+  newtext)`. It changes the plaintext at any offset and hands back the resulting
+  ciphertext. It is the tool you are allowed to call, and the only thing in this
+  problem that will answer a question.
+- **Two calls of that oracle, at most**: that is the budget for the break. If you
+  find yourself collecting many ciphertexts and comparing them, you have gone
+  past the shape of this one.
+- **Not given, on purpose**: the key, the nonce, and the plaintext.
 
 **Words in this file:** ciphertext, plaintext, key, nonce, keystream, XOR, oracle
 and byte are all defined in [../GLOSSARY.md](../GLOSSARY.md), in plain words. If
