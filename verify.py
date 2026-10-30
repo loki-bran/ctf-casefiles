@@ -356,6 +356,27 @@ CASES = [
         [],
     ),
    (
+        "S5C38 SRP offline dictionary",
+        ["solvers/s5c38.py"],
+        [
+            "setup    : server file holds salt and v = 2048 bits  password on disk: False",
+            "honest   : K agrees: True  K = ee453656048eb5c1196530e79fdb0416",
+            "setup    : simplified B = g**b takes no password -> one B for every user: True",
+            "setup    : SRP-6a B = k*v + g**b does depend on it: True",
+            "attack   : client sent A = 2048 bits, then one HMAC 0cb8c95087271519...  (salt was the attacker's)",
+            "crack    : server file at this point: keys = ['salt'] (v gone)",
+            "crack    : hit at index 5  password recovered: sunshine",
+            "crack    : recovered word rebuilds the real v: True",
+            "control  : same 11 guesses without the real word -> hits: 0",
+            "wrong mv : u = 0 -> guesses that match the tag: 12 of 12  (every guess gives the same key, so the tag cannot tell them apart)",
+            "wrong mv : same loop against SRP-6a B = k*v + g**b -> hits: 0",
+            "10 passed, 0 failed",
+        ],
+        {},
+        None,
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -413,6 +434,7 @@ DOCS = {
     "S5C35 DH parameter injection": "casefiles/cryptopals_s5c35_dh_bad_g.md",
     "S5C36 SRP-6a": "casefiles/cryptopals_s5c36_srp.md",
     "S5C37 SRP zero key": "casefiles/cryptopals_s5c37_srp_zero_key.md",
+    "S5C38 SRP offline dictionary": "casefiles/cryptopals_s5c38_srp_offline_dict.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

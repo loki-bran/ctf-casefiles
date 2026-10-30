@@ -399,6 +399,30 @@ handshake values.
 Where you meet it: S5C36. Step 2 is the honest case, where both keys match byte
 for byte; step 3 is the password one letter off, where they do not.
 
+**HMAC / tag** (also: MAC)
+A keyed fingerprint: a hash that takes the secret key as an input, so that
+anyone holding the same key gets the same 32 bytes and anyone without it cannot
+produce them. The output is called a **tag**. `HMAC-SHA256(K, salt)` here means
+"hash the salt under the key `K`". A MAC is weaker than a signature in one way
+that matters: both sides can make one, so it proves *you hold the key*, not who
+you are. A **forgery** is a tag you should not have been able to produce.
+
+Where you meet it: S5C38 steps 4 and 6. The client sends exactly one tag, and
+every guess in the dictionary is tested by rebuilding a candidate key and
+checking whether the tag comes out the same.
+
+**Offline attack** (and: dictionary attack)
+*Online* means each guess costs a conversation with somebody's server: it can be
+counted, slowed down, and locked out. *Offline* means the guessing happens
+against a copy of the data you already hold, with nobody watching, at whatever
+rate your machine runs. A **dictionary attack** is the offline kind done with a
+list of likely passwords: one pass over the list, one test per entry, a hit or a
+miss. The defence is not secrecy, it is cost: a salt makes the list a different
+list per account, and slow hashing makes each entry expensive.
+
+Where you meet it: S5C36 step 7 (one guess per handshake, online, slow) against
+S5C38 step 7 (12 guesses, one captured tag, no server contact, offline).
+
 **SRP (Secure Remote Password)**
 A password login where the password never goes over the wire and the server
 never stores it. The server keeps `(salt, verifier)`; the login is a
