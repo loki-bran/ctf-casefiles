@@ -275,6 +275,24 @@ CASES = [
         [],
     ),
    (
+        "S5C34 DH man in the middle",
+        ["solvers/s5c34.py"],
+        [
+            "honest      : secrets match: True",
+            "passive     : Mallory has A and B, no a, no b; 4 guesses, hits: 0",
+            "own value   : secrets agree: False",
+            "own value   : Mallory computes both sides' secrets: True True -> keys held: 2",
+            "mitm a'=1   : Alice's secret = 1, Bob's secret = 1, agree: True",
+            "mitm a'=1   : Mallory recovers the message exactly: True",
+            "mitm a'=p   : Alice's secret = 0, Bob's secret = 0, agree: True",
+            "relay only  : secrets match: True, Mallory's 2 guesses hit: 0",
+            "mitm a'=p-1 : Bob's secret is 1, Mallory tries both: 1/2 hit",
+        ],
+        {},
+        None,
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -328,6 +346,7 @@ DOCS = {
     "S4C26 CTR bitflipping": "casefiles/cryptopals_s4c26_ctr_bitflip.md",
     "S4C27 CBC with IV = key": "casefiles/cryptopals_s4c27_cbc_iv_key.md",
     "S4C28 SHA-1 length extension": "casefiles/cryptopals_s4c28_sha1_length_extension.md",
+    "S5C34 DH man in the middle": "casefiles/cryptopals_s5c34_dh_mitm.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

@@ -24,7 +24,7 @@ python3 verify.py
 python3 solvers/s4c25.py
 ```
 
-Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of sixteen.
+Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of seventeen.
 
 If line 1 is rejected because `git` is not installed: download the repo as a zip from the same page, unzip it, and start at line 2.
 
@@ -76,7 +76,7 @@ are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Last correction, 2026-10-30: counted from a run, not from memory: sixteen cases, 16 passed 0 failed; in a venv with no pycryptodome, 8 passed 8 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
+Last correction, 2026-10-30: counted from a run, not from memory: seventeen cases, 17 passed 0 failed; in a venv with no pycryptodome, 9 passed 8 skipped exit 0. The correction before this one, on 2026-10-28, was this page saying "seven cases" in three places while `verify.py` ran eight. If you find another stale number here, that is a bug in the same class and I want the line.
 
 Before that, 2026-10-27 (later): the receipt now carries `src=`, because a tarball run and a clone run at the same commit used to produce the identical line.
 
@@ -87,7 +87,7 @@ Before that, 2026-10-26: a reader ran the tarball on a machine that has never se
 ## Check it instead of reading it
 
 ```
-pip install pycryptodome     # eight of the sixteen need it; S1C6, S3C21, S3C22, S3C23, S3C24, S3C25, S4C28 and the hash room are stdlib only
+pip install pycryptodome     # eight of the seventeen need it; S1C6, S3C21, S3C22, S3C23, S3C24, S3C25, S4C28, S5C34 and the hash room are stdlib only
 python3 verify.py
 ```
 
@@ -95,7 +95,7 @@ That runs every solver from the repo root and compares its output to the result 
 
 - **PASS**: the published line appeared.
 - **FAIL**: the solver ran and the line did not appear, an input file is missing, or the case file no longer publishes the line this file checks. All three are the case file being wrong; none of them is you.
-- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 8 passed, 8 skipped, 16 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
+- **SKIP**: a library is absent. That is not a failure. Without pycryptodome you get 9 passed, 8 skipped, 17 cases, exit 0, and that is the correct result, not a hole in the case files (checked in a venv with no pycryptodome, not guessed).
 
 The check is only worth something if it can go red, so it was made to go red before it shipped: delete `data/corpus/` and S3C20 fails with `missing data file(s): data/corpus/pg1342.txt, ...`; corrupt one expected string and the FAIL prints the expected line against the actual output.
 
@@ -159,6 +159,9 @@ The Cryptopals breaks are ordered by prerequisite, not by challenge number. Each
 | 13 | S4C26 | CTR bitflipping past a sanitizer | 10 bytes flipped at offset 32, `;admin=true` decrypted, honest input comes back as `admintrue` | pycryptodome |
 | 14 | S4C27 | CBC with the IV set to the key, plus an error path that prints what it decrypted | key recovered from 48 dumped bytes, the wrong key the obvious edit suggests is shown failing, and a padding-first server leaks nothing | pycryptodome |
 | 15 | S4C28 | SHA-1 MAC built as `hash(secret \|\| message)`, length extension | one tagged message becomes a different accepted message ending `&admin=true`, secret never tested | nothing |
+| 16 | S5C34 | Diffie-Hellman with a man in the middle | the shared secret collapses to `1` and to `0` under a substituted public value; the obvious MITM (your own `g^r`) costs two keys and a full re-encrypt, and the leftover `p-1` falls to two guesses | nothing |
+
+Row count and case count differ on purpose: the seventeenth case is `crypto_10`, the sha256 dead end, which is a record of a failed search rather than an attack with a solver worth running.
 
 ### What the attack names actually mean
 
@@ -173,6 +176,7 @@ Skip this if you already know them. Otherwise these are here so the table above 
 - **MT19937 (Mersenne Twister)**: not an attack. The 32-bit random number generator that Python, PHP and plenty of other things use. Its output is reversible, so 624 numbers from it are enough to rebuild its insides.
 - **MT19937 as a stream cipher / seed recovery**: the generator's numbers become keystream bytes by XOR. If the seed is 16 bits there are 65,536 possible ciphertexts, and 14 bytes of known plaintext picks the right one. If the seed is a timestamp, the space is 2^32 on paper and a couple of hours wide in practice.
 - **CBC with IV = key**: the same 16 bytes are used as the key and as the first block's mask, and the server prints the bytes it decrypted when they are not text. Three blocks sent back, first-zero-first, make the last block come back with no mask, so XORing it against the first cancels everything except the key.
+- **Diffie-Hellman / man in the middle**: two sides each shout a number built from a private exponent and agree on a shared secret without ever sending it. Neither shout is signed, so the listener can be a courier instead of a watcher: hand over `1` and both sides hold `1`; hand over `p` and both sides hold `0`. The attacker never learns a private number because they picked a number whose powers do not spread out.
 - **read/write edit oracle on CTR**: the server offers a normal feature, "change the plaintext at byte N and give me the new ciphertext". To do that it re-encrypts your bytes under the same keystream, so the ciphertext it hands back *is* the keystream where you wrote. Ask it to write zeros, read the answer, XOR against the original, done. A convenience that answers a question it should not have answered.
 
 ### A worked example of keystream reuse, on paper
