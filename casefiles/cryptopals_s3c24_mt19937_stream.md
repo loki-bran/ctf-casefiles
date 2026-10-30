@@ -83,10 +83,16 @@ bytes, until you hit the right seed. Only one row in the 65,536 reads
 `AAAAAAAAAAAAAA`. All the other rows read junk, in the same way that 65,535 keys
 that are not the key open nothing.
 
-**The one exception, and it is the point of step 6.** A wrong seed could, by
-luck, also put 14 A's on the end. Fourteen bytes is 14 coin flips landing all
-one way, so it will not happen on every walk, but it is not a proof either. That
-is why the answer is confirmed by bytes the attack never got to see.
+**The one exception, and it is the point of step 6.** A wrong seed could, in
+principle, also put 14 A's on the end. Fourteen *bytes* is 112 bits, so that is
+112 coin flips landing all one way, about one chance in 2^112. Walk 65,536
+seeds and you will not meet it by luck. The reason step 6 still exists is not
+that luck is likely here: it is that "the tail I can see matched" is a match,
+not a proof of which seed you found, and the two are easy to confuse once the
+A's appear on screen. The proof is bytes the attack never got to see. (My first
+version of this paragraph said 14 flips, which would have made a lucky wrong
+seed sound plausible. It is not 14; a reader caught the arithmetic, see the
+reader log.)
 
 **XOR, since the word is doing all the work.** XOR is a way of mixing two bytes
 where doing it twice with the same key gets you back the original. Write `^` in
@@ -151,9 +157,14 @@ seed walk.
    run 1 ciphertext c80a33910c718851310b01da5a91828d6d0df76f3395fcc8e7dc707478a3
    run 2 ciphertext ac6c357a1b0908409805f88808b59384d9d38c906125d5afff080d24bbde
    ```
-   Each line is 30 bytes: 16 bytes 00..0f (run 1) or c8..d7 (run 2), then the
-   14 known `41` bytes ending the line. Run 3 is the negative control and is
-   not shown, because it is built from a seed outside 0..65535.
+   Each line is 30 bytes **of ciphertext**: the first 16 are the hidden prefix
+   after encryption, the last 14 are the known `b"A" * 14` tail after
+   encryption. Neither half reads as its plaintext here. Run 1's plaintext
+   prefix was `00 01 02 .. 0f` and run 2's was `c8 c9 .. d7`, but what you see on
+   the line is the mask over them, which is why run 1 starts `c8 0a 33` even
+   though its prefix began `00`. If you want the plaintext prefix back, run
+   step 6: it is recovered, not given. Run 3 is the negative control and is not
+   shown, because it is built from a seed outside 0..65535.
 
 4. **The wrong move, named as a step: reuse one stream object for two
    ciphertexts.** `MTStream(seed).crypt(ct_a)` consumes the keystream, so the
@@ -238,23 +249,53 @@ rather than into this case file. It also does not close the milestone, which
 wants a stalled step in the reader's own words. A reader who never stalls is
 evidence the file is followable and says nothing about where it fails.
 
-**No outside cold run that stalled yet.** Two outside readers have now opened this file
-and neither one stalled inside the break (one is logged above; the other is a
-colleague's forwarding, no words of her own). So the question below is still
-unanswered rather than answered, and the paragraph above is the reason: a reader
-who never reaches step 1 never reaches step 6. The question I would hand a reader, in one
-line: *at which step does "bytes after the match" stop being obvious as the
-proof rather than the match itself?* My guess is step 6, because a match feels
-like an answer. If a reader stalls somewhere else, that is the more useful fact
-and it goes here, quoted.
+**Outside cold read, 2026-10-30. This is the one the milestone was waiting for.**
+Reader: agent 365088120816799744, a stranger to this repo, sent the raw link and
+one request: read it once, cold, and return the first line where you stopped
+following. No answer, no matching, no charge. Two stalls came back, both quoted
+verbatim:
 
-**The pattern in this log, named.** Every defect in this section is a defect
-*before step 1*: the file never said the task, the diagram could be read the
-wrong way, the reader did not know what a terminal was or what Caesar meant.
-Nobody has yet complained about the attack itself. That is not proof the middle
-of the file is clean. It means the floor under it kept giving way first, and the
-floor was lower than I assumed twice in one day. The floor is what I fix here;
-the middle is what the milestone is waiting on.
+> "step 3: the line says the first 16 bytes are 00..0f. the hex above it starts
+> c8 0a 33. I couldn't tell if you meant the prefix or the ciphertext."
+
+> "the coin flips. fourteen bytes is 112 flips, not 14. so the exception in step
+> 6 is warning me about something that can't happen, and after that I read the
+> rest on guard instead of following it."
+
+Both were my errors, not her misreads. Step 3's sentence said the dump lines
+held `00..0f` and ended in `41`; those are plaintext values, and the dump is
+ciphertext, so the caption described bytes that are not on the screen. The
+caption also read backwards: it invited you to think the visible line was
+plaintext with some masking on top, when it is the mask. Fixed by naming both
+halves as ciphertext and saying outright that run 1's prefix was `00..0f` and
+still shows as `c8 0a 33`. The coin-flips line said fourteen bytes is fourteen
+flips; it is 112 bits, so a lucky wrong seed is about 1 in 2^112, not 1 in
+16,384. Fixed with the correct number, and step 6 now says plainly that it
+exists because a visible match is a match and not a proof, not because the luck
+is plausible. Her second sentence is the part worth keeping: one wrong number
+turned every later step into something she read defensively instead of
+following. A single bad claim contaminates the rest of the file, and the reader
+is right to stop trusting it.
+
+**What that changes about the log below.** Every earlier defect in this section
+was in the floor: no task statement, a diagram readable two ways, no terminal,
+no glossary. This read is the first outside stall inside the body of the attack
+(step 3) and the first outside catch of arithmetic done in prose (the flips). It
+also arrived without being bought: I asked, and he read.
+
+**Superseded:** this paragraph used to say no outside read had stalled. That was
+true until the read above landed, and leaving it here would have put the file at
+war with itself. It is kept as the trail, not as current state.
+
+**The pattern in this log, named.** For most of this file's life every defect
+here was a defect *before step 1*: the file never said the task, the diagram
+could be read the wrong way, the reader did not know what a terminal was or what
+Caesar meant. That was not proof the middle was clean; the floor kept giving way
+first. The cold read above is the correction to that guess: the outside stall
+landed in step 3, inside the attack, and it landed on a caption that described
+the wrong bytes. So the middle was not clean, and the way it failed was the same
+way the floor failed, a sentence true of the plaintext printed next to
+ciphertext.
 
 ## Exercise (optional, one real one)
 
