@@ -67,8 +67,14 @@ def gen_prime(bits, rng):
             return cand
 
 
+# The key is built from this seed so two runs print the same bytes.
+# Change it, re-run, and the interval counts change with it: the fixed key is
+# chosen, not magic. Seed 20261048 leaves a single interval after the first s.
+SEED = 20261052
+
+
 def gen_key():
-    rng = random.Random(20261052)
+    rng = random.Random(SEED)
     while True:
         p = gen_prime(BITS // 2, rng)
         q = gen_prime(BITS // 2, rng)
@@ -283,8 +289,9 @@ def main():
     check("recovered block is byte-exact", got == block)
     check("recovered integer re-encrypts",
           recovered is not None and pow(recovered, E, n) == ct)
-    # The point of the 768-bit case: step 3 has to survive more than one range.
-    check("step 3 ran over several ranges", st["multi_rounds"] > 0,
+    # The point of the 768-bit case: step 5 has to survive more than one range.
+    # (Step 3 is finding the first s; the several-ranges walk lives in step 5.)
+    check("step 5 ran over several ranges", st["multi_rounds"] > 0,
           f"{st['multi_rounds']} round(s), {st['max_intervals']} at once")
 
     # Control: an oracle that always says yes tells you nothing. It must not

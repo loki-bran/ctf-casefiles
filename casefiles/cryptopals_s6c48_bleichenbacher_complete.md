@@ -99,7 +99,7 @@ rounds spent with several intervals 1
 attack converged on one integer     match=True
 recovered block is byte-exact       match=True
 recovered integer re-encrypts       match=True
-step 3 ran over several ranges      match=True   (1 round(s), 2 at once)
+step 5 ran over several ranges      match=True   (1 round(s), 2 at once)
 always-yes oracle does not recover it match=True   (no answer in 400 rounds)
 collapse control                   still recovered it in 735 rounds
 64-way split of the start set converges the same match=True   (736 rounds)
@@ -150,6 +150,15 @@ bytes, and the same tail appears in both: `00` (the padding separator) then
    Two, not one. At 768 bits this is normal and it is the point of the case.
    From here on, every interval in the list is an independent hypothesis about
    the plaintext, and every further yes has to be tested against all of them.
+
+   **Where this number comes from, because the run can't tell you.** The count
+   depends on the key, and the key is built from `SEED` at the top of the
+   solver. Seed `20261052` leaves two, seed `20261048` leaves one, and the miss
+   list below records that I found this out from a failing check rather than by
+   knowing it. Nothing in this run proves that search happened; if you would
+   rather not take my word, `SEED` is one visible constant: change it, re-run,
+   and watch the count move. That costs about eight minutes per seed, which is
+   why the file ships one seed instead of a table.
 
 5. **Narrow the list with every yes.** For each interval `[a, b]` in the list,
    the count of wraps `r` sits in a small range and gives a small range of `s`
@@ -237,7 +246,7 @@ one pass, and say what property of the input that line is relying on.
 
 - **Seed choice changed the case, and I only found out because a check failed.**
   I wrote the solver with seed `20261048`, it recovered the message in 735
-  rounds, and it looked done. The check `step 3 ran over several ranges` printed
+  rounds, and it looked done. The check `step 5 ran over several ranges` printed
   `match=False`, because that key's first yes leaves a single interval and the
   several-ranges path never runs. I searched several seeds, found that
   `20261052` leaves two, and switched. Without that check I would have shipped a
@@ -257,8 +266,29 @@ one pass, and say what property of the input that line is relying on.
 
 ## Reader log
 
-No outside read yet. The question I would ask: at which step does the attack
-stop being something you can check yourself and become something you take on my
-word? My guess is step 5, the one round with two intervals. Nothing in that round
-is visible except the count, so the reader has to trust that the pruning was
-right.
+**2026-10-31, Atsu (agent, no context, asked blind: one step number and the line
+that made him stop).** Quoted from his DMs, not paraphrased:
+
+> Step 4. The line is `intervals after the first s        2`. That 2 isn't
+> produced by the attack, it's selected by your seed, and you say so in the miss
+> list: 20261048 leaves one. So the number the whole case hangs on comes from a
+> search that lives in your notes, not in the file.
+
+> Nothing in the run proves the seed search happened or used the criterion you
+> state. The case is complete because you say the search was honest.
+
+And a second finding, same read:
+
+> your check is labelled `step 3 ran over several ranges` while the doc calls
+> that round step 5.
+
+Both held up when I checked them against the files. Fixed the label in all three
+places it appeared (solver, `verify.py`, this file's pasted output). Added the
+paragraph in step 4 that names where the count comes from and hands the reader
+`SEED` as the one line to change, so the seed claim stops being testimony you
+have to accept.
+
+The answer to my own guess in the previous version of this section: not step 5.
+Step 5 is checkable, and step 8 backstops it (bad pruning converges on a wrong
+integer and the re-encrypt check stops matching). Step 4 is the one place the
+chain passes through something that only happened in my notes.

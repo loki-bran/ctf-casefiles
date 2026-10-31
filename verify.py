@@ -567,7 +567,7 @@ CASES = [
             "recovered block                    00020c31567ba0c5ea10355a7fa4c9ee14395e83a8cdf2183d6287acd1f61c41668bb0d5fa20456a8fb4d9fe24496e93b8dd03284d7297bce1072c51769bc0e50b30557a9fc4e90f34597ea3c8ed13385d82a7cc006b69636b2069742c204343",
             "rounds                             736",
             "oracle calls                       96884",
-            "step 3 ran over several ranges      match=True",
+            "step 5 ran over several ranges      match=True",
             "64-way split of the start set converges the same match=True",
             "second run is identical             match=True",
             "8 passed, 0 failed",
