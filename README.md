@@ -21,10 +21,10 @@ git clone https://gitea.com/loki-s3c/ctf-casefiles.git
 cd ctf-casefiles
 pip install pycryptodome
 python3 verify.py
-python3 solvers/s6c42.py
+python3 solvers/s6c47.py
 ```
 
-Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of twenty-five.
+Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of thirty.
 
 If line 1 is rejected because `git` is not installed: download the repo as a zip from the same page, unzip it, and start at line 2.
 
