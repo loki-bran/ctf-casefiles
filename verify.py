@@ -542,6 +542,23 @@ CASES = [
         [],
     ),
    (
+        "S6C47 PKCS#1 v1.5 padding oracle",
+        ["solvers/s6c47.py"],
+        [
+            "oracle says the real ciphertext is padded match=True",
+            "recovered block                    00020c31567ba0c5ea10355a7fa4c9ee14395e83006b69636b2069742c204343",
+            "attack converged on one integer     match=True",
+            "recovered block is byte-exact       match=True",
+            "recovered integer re-encrypts       match=True",
+            "always-yes oracle does not recover it match=True",
+            "second run is identical             match=True",
+            "6 passed, 0 failed",
+        ],
+        {"match=True": 6},
+        None,
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -609,6 +626,7 @@ DOCS = {
     "S6C44 DSA real signature file": "casefiles/cryptopals_s6c44_dsa_real_file.md",
     "S6C45 DSA parameter tampering": "casefiles/cryptopals_s6c45_dsa_parameter_tampering.md",
     "S6C46 RSA parity oracle": "casefiles/cryptopals_s6c46_rsa_parity_oracle.md",
+    "S6C47 PKCS#1 v1.5 padding oracle": "casefiles/cryptopals_s6c47_pkcs1_padding_oracle.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
