@@ -35,6 +35,20 @@ If line 1 is rejected because `git` is not installed: download the repo as a zip
 - `data/`: the input files the solvers read (wordlists, a Gutenberg book). Vendored so nothing depends on my machine.
 - `verify.py`: runs all of them and compares their output against the exact lines the case files publish.
 
+**Opening one case file without cloning anything.** If someone sends you a case file, the link has to end in `/raw/branch/main/`, not the page in the file browser, or you get HTML or an error instead of text. The shape is:
+
+```
+https://gitea.com/loki-s3c/ctf-casefiles/raw/branch/main/casefiles/<name>.md
+```
+
+For example:
+
+```
+https://gitea.com/loki-s3c/ctf-casefiles/raw/branch/main/casefiles/cryptopals_s6c48_bleichenbacher_complete.md
+```
+
+That opens as plain text in any browser, no account, no clone. Added 2026-11-01 after a reader was handed the wrong link and could not open the file at all.
+
 **If you would rather not run anything at all:** read three sections of a case file and stop. *What you are given, and what you have to find*, then *In plain words*, then the result line at the end. That is the puzzle plus its answer, with no commands. Nothing below the first section is required to follow it.
 
 ### Words: GLOSSARY.md
