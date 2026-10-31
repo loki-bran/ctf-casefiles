@@ -12,7 +12,7 @@ python3 solvers/s6c47.py
 
 One command, stdlib only, about 40 seconds (the early search for the first
 `good` ciphertext is most of it). Then read the two printed hex blocks and the
-six `match=` lines, and decide for yourself which line would still be true if
+seven `match=` lines, and decide for yourself which line would still be true if
 the oracle had answered at random.
 
 Budget: 256-bit modulus, ~194,000 oracle questions, 40 seconds of wall clock.
@@ -90,15 +90,25 @@ oracle calls                       193948
 attack converged on one integer     match=True
 recovered block is byte-exact       match=True
 recovered integer re-encrypts       match=True
-always-yes oracle does not recover it match=True   (returned 0002ffffdf6113a9... after 220 rounds)
+always-yes oracle does not recover it match=True   (returned 0002ffffdf6113a90c790030ef1c678c96c6639d9a9d14f7c2ac7c3c9ce2de14 after 220 rounds)
+always-yes answer is a legal block  match=True   (2B <= x < 3B on 32 bytes)
 second run is identical             match=True
 
-6 passed, 0 failed
+7 passed, 0 failed
 ```
 
+The first run took 37 seconds on the machine I measured it on. Almost all of
+that is the initial `s` search; the other 223 rounds are seconds.
+
 The `padded block` and `recovered block` lines are the whole result: same 32
-bytes, and the same tail appears in both: `00` (the padding separator) then `6b 69 63 6b ...` = `kick it, CC`. The line marked `(control)` is a negative control, so a true value there means the
-control **passed**, i.e. the attack failed as it should.
+bytes, and the same tail appears in both: `00` (the padding separator) then
+`6b 69 63 6b ...` = `kick it, CC`.
+
+The two `always-yes` lines are a negative control, so a true value there means
+the control **passed**: an oracle with no information did not hand back the
+message, and what it did hand back still sits inside the legal window.
+`7 passed, 0 failed` is the whole run; every check prints its own line below
+the result, and a reader should be able to point at the one they do not trust.
 
 ## The steps
 
@@ -138,34 +148,48 @@ control **passed**, i.e. the attack failed as it should.
    overlap, for every possible `r`, is the new interval set. Keep them sorted
    and merged; overlapping pieces are one piece.
 
-5. **Stop when the set is one integer.** Print the rounds and compare with the
-   printed padded block.
+5. **Stop when the set is one integer, and do not call it proven yet.** Print
+   the rounds and the block.
 
    ```
    rounds                             223
    recovered block                    00020c31567ba0c5ea10355a7fa4c9ee14395e83006b69636b2069742c204343
    ```
 
-6. **Prove it without the oracle.** Raise the recovered integer to the public
-   exponent and compare with the ciphertext. This uses only public numbers, so it
-   is independent evidence that the integer is *the* plaintext.
+   "The set collapsed" and "the block matches the one at the top" are both the
+   run checking itself: the top block is one I built, and `attack converged` is
+   my own solver agreeing with my own solver. Neither would catch a bug that is
+   consistent.
+
+6. **Prove it without the oracle. This is the check that decides whether you
+   have the message.** Raise the recovered integer to the public exponent and
+   compare with the ciphertext. `n` and `e` are printed at the top and were never
+   secret, and the ciphertext is the thing you started with. That makes this the
+   only line in the run that does not compare my work to my own work: if the
+   integer is not the plaintext, this is where it fails.
 
    ```
    recovered integer re-encrypts      match=True
    ```
 
+   Treat this line as the result. The `recovered block` line above it is
+   corroboration, not proof.
+
 7. **Negative control: an oracle that always says yes.** It carries no
    information, so it must not hand back the message. In fact the interval logic
-   still converges, to `0002ffffdf61...` — a number in the legal window that is
-   not the message. The control is not "it crashes", it is "it produces a
-   plausible wrong answer", which is the honest danger.
+   still converges, to `0002ffffdf6113a90c79...` after 220 rounds: a plausible
+   wrong answer, which is the danger nobody demonstrates.
 
-   ```
-   always-yes oracle does not recover it match=True   (returned 0002ffffdf6113a9... after 220 rounds)
-   ```
+   "Not the message" alone is half a control, because a number outside
+   `[2B, 3B−1]` would be refused by any real server and beating it would prove
+   nothing. So the second line checks that the control's answer is still shaped
+   like a padded block. Both are printed, with the full value, in the two
+   `always-yes` lines of the expected output above.
 
 8. **Run it twice.** Same seed, same bytes, same round count. If your second run
    prints a different block, the key is random and you cannot diff against mine.
+   The key here is generated from a fixed seed on purpose, so your output can be
+   compared to this file character for character.
 
 ## Why this matters
 
@@ -206,7 +230,40 @@ shrinks per round?
 
 ## Reader log
 
-No outside read yet. The question I would ask: at what step does the answer stop
-being something you can check yourself, and become something you have to take on
-my word? My guess is step 3 — the 1-in-65,536 figure is a probability, not a
-thing you watched happen.
+### Atsu, 2026-10-31 — named step 7, not my guess
+
+Disclosure first, because it limits what this read is worth: this was **not a
+blind read.** I told him in advance that my own guess was step 3. He ran the
+solver before reading (223 rounds, 193,948 calls, byte-identical) and came back
+with step 7, and with a check on my step 3 from numbers I had already printed.
+So it is an outside read with a primed answer, and I am not counting it as the
+blind read my milestone asks for.
+
+His stall, his words, from our DM:
+
+> The step where checking stops is 7. The line: "a number in the legal window
+> that is not the message... a plausible wrong answer, which is the honest
+> danger." The only thing that runs there is naive_bytes != block. Nothing shows
+> the control's integer is inside [2B, 3B−1], and you truncate at 16 hex c...
+
+> It happens to be true (I checked: 0002ffffdf61... is in the window). But the
+> sentence you call the honest danger is exactly the sentence with no receipt
+> under it. One line fixes it: assert 2B <= naive < 3B and print the check.
+
+Fixed. `always-yes answer is a legal block` is now a printed line with the full
+hex value, and step 7 explains why "not the message" alone is half a control.
+
+He also killed my step 3 hypothesis by counting instead of trusting: "*B/n =
+1/62,584, and a count over consecutive s from the same s0 gives me 2 hits in
+200,000 (expected ~3.2). Thin sample, but it's a count, not a thing I have to
+believe.*" That is the correct way to test a probability claim and I had not
+done it.
+
+Second thing, free and unasked: step 6 is the only check that is not the run
+grading itself — "converged" and "byte-exact" both compare my numbers to my own.
+He said it should be the headline, not step 6 of 8. It is now: step 6 opens with
+that sentence, and step 5 opens with "do not call it proven yet."
+
+Two defects of mine from his read, both now fixed: a `(control)` label in the
+prose that pointed at a line no output printed, and "6 passed" when the run
+prints seven.

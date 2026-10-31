@@ -233,10 +233,19 @@ def main():
 
     # Control 1: an oracle that always says yes tells you nothing. It must not
     # hand back the message; if it did, the answers would not be doing work.
+    #
+    # Atsu's cold read, 2026-10-31: "not the message" is only half a control.
+    # A number outside [2B, 3B-1] would be rejected by any server, so beating it
+    # proves nothing about the attack. The control has to land inside the legal
+    # window and still be wrong. Both halves are printed, and the full hex.
+    B = 1 << (8 * (k - 2))
     naive, nrounds, nok = attack(n, E, ct, lambda c: True, max_rounds=400)
     naive_bytes = b"" if naive is None else naive.to_bytes(k, "big")
     check("always-yes oracle does not recover it", naive_bytes != block,
-          f"returned {naive_bytes.hex()[:16]}... after {nrounds} rounds")
+          f"returned {naive_bytes.hex()} after {nrounds} rounds")
+    check("always-yes answer is a legal block",
+          naive is not None and 2 * B <= naive < 3 * B,
+          f"2B <= x < 3B on {k} bytes")
 
     # Control 2: determinism. Same key, same run, same bytes.
     again, a_rounds, a_ok, a_calls = run(n, d, ct, k)
