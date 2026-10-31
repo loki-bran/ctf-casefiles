@@ -461,6 +461,35 @@ CASES = [
         None,
         [],
     ),
+    (
+        "S6C44 DSA real signature file",
+        ["solvers/s6c44.py"],
+        [
+            "  ok   records loaded: True",
+            "  ok   distinct r values: True",
+            "  ok   r values used more than once: True",
+            "  ok   messages that appear twice: True",
+            "  ok   same-message pair has different r: True",
+            "  ok   the formula returns k = 0, which no honest signer can use: True",
+            "  ok   but that k does not reproduce either r: True",
+            "  ok   and g^x mod p is not the published y: True",
+            "  ok   r=110552092811... recovered k reproduces r: True",
+            "  ok   r=110552092811... and x reproduces the published y: True",
+            "  ok   r=512419620161... recovered k reproduces r: True",
+            "  ok   r=512419620161... and x reproduces the published y: True",
+            "  ok   r=228998983350... recovered k reproduces r: True",
+            "  ok   r=228998983350... and x reproduces the published y: True",
+            "  ok   all colliding pairs give the same x: True",
+            "  ok   every pair verified against y: True",
+            "  ok   sha1 of x as hex matches the challenge page: True",
+            "  ok   my signature verifies under the published y: True",
+            "  ok   second recovery is the same integers: True",
+            "19 passed, 0 failed",
+        ],
+        {},
+        None,
+        ["data/44.txt"],
+    ),
    (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
@@ -492,6 +521,7 @@ DATA_SHA = {
     "data/encoded.txt": "6816a8f0788b3f9edbe353384dddad9c839a1f9159065d3c98545f2993f9495c",
     "data/words10k.txt": "9c965d384526facc59260e94f8ccff1582633fa385004abe1455ed457062acbc",
     "data/words_alpha.txt": "3ed0c94610d8bcf7c11bbb49c56aa49c7234d32b66824df91f554169e572da48",
+    "data/44.txt": "d1ab3c2f18f85c38e7701a3998fe03b6087fe8a2f202ea45aa66f45314e09698",
 }
 
 # Case name -> the case file that publishes its expected line.
@@ -525,6 +555,7 @@ DOCS = {
     "S6C41 RSA recover oracle": "casefiles/cryptopals_s6c41_rsa_recover_oracle.md",
     "S6C42 e=3 signature forgery": "casefiles/cryptopals_s6c42_rsa_e3_forgery.md",
     "S6C43 DSA repeated nonce": "casefiles/cryptopals_s6c43_dsa_repeated_nonce.md",
+    "S6C44 DSA real signature file": "casefiles/cryptopals_s6c44_dsa_real_file.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
