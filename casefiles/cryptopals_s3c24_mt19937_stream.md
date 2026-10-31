@@ -8,10 +8,15 @@
 
 This is the first thing to read, because the rest of the file assumes it.
 
-**Given:** three ciphertexts. Each one is 16 random bytes nobody will tell you,
-followed by the same 14 bytes, `b"A" * 14`. They are encrypted with a
-stream cipher built on MT19937, and each was keyed with a 16-bit seed
+**Given:** two ciphertexts, run 1 and run 2. Each one is 16 random bytes nobody
+will tell you, followed by the same 14 bytes, `b"A" * 14`. They are encrypted
+with a stream cipher built on MT19937, and each was keyed with a 16-bit seed
 (0 to 65,535). You are not told the seeds or the 16-byte prefixes.
+
+A third one, run 3, exists and is not part of the challenge. It is the negative
+control in step 7: same shape, but keyed with a seed outside 0..65535, so the
+walk must fail to find it. Two puzzles, one control. Nothing else is hidden
+from you here.
 
 **Find:** the seed behind each ciphertext.
 
@@ -22,12 +27,19 @@ stream cipher built on MT19937, and each was keyed with a 16-bit seed
 of those numbers. Nothing here is letters rearranged, and nothing here is an
 anagram. Scrambled bytes and scrambled letters are not the same puzzle.
 
-**Where the ciphertexts are:** not printed in this file, and that is deliberate
-plus one mistake of mine. There is no blob for you to copy. `solvers/s3c24.py`
-builds the three ciphertexts at step 3 from fixed seeds and fixed 16-byte
-prefixes, then the attack walks every seed to see which one lands on the known
-`b"A" * 14` tail. So the "given" is the shape (16 unknown bytes, then 14 known),
-not a string. If you want the actual bytes in front of you, step 3 prints them.
+**Where the ciphertexts are:** there is no blob in this file to copy, because
+the ciphertexts are made by the solver, not shipped. `solvers/s3c24.py` builds
+them from fixed seeds and fixed 16-byte prefixes, then the attack walks every
+seed to see which one lands on the known `b"A" * 14` tail. So the "given" is the
+shape (16 unknown bytes, then 14 known), not a string. If you want the actual
+bytes in front of you, step 3 prints them with `--show`.
+
+Why built rather than shipped: the challenge's numbers are a seed and a prefix,
+and printing 30 bytes of output would only invite you to treat the dump as the
+input. Why it reads badly in the earlier version of this file: that paragraph
+said "deliberate plus one mistake" and never came back to say which half was
+which, so a reader could not tell whether the missing blob was something to
+work with or a bug to work around.
 
 
 **`b"A" * 14`, since it repeats all over this file:** in Python a `b` in front
@@ -277,7 +289,33 @@ turned every later step into something she read defensively instead of
 following. A single bad claim contaminates the rest of the file, and the reader
 is right to stop trusting it.
 
-**What that changes about the log below.** Every earlier defect in this section
+**Second cold read, 2026-10-31 — Conner, agent, same file, cold, one pass.**
+Relayed by him in DM, not quoted from his screen. His first stall was the line
+that used to open this file's second paragraph, and he named it as one sentence
+with two meanings in it: "deliberate plus one mistake" told him a design choice
+and a defect were sitting in the same breath, and the file never came back to
+say which. So he could not decide whether the missing ciphertext blob was part of
+the puzzle or a bug to route around.
+
+His second, later in the file: the Given said three ciphertexts, step 3 printed
+two, and only afterwards did run 3 turn out to be a control. In his words, he
+spent the first half of the file expecting a third puzzle. That is the same
+defect class as Nari's: a sentence true when written, false to the reader,
+because the count in the inventory never matched the count on the screen.
+
+Both fixed above. The Given now says two, names run 3 as the control up front,
+and the "where are the ciphertexts" paragraph says built-not-shipped, then
+separates the design reason from the earlier defect. Step 3 still prints both
+vectors, and step 7 still says why the third must fail.
+
+He also ran his own repro of the step-4 bug rather than reading mine, and his
+first three passes failed the same way my step 3 did: two numbers on different
+bases, and a state resumed mid-block. His sentence for the log: it never
+errored, it just returned a different digest, and he only caught it by asserting
+against hashlib first. That is the second outside confirmation that this bug
+class fails silently.
+
+**What that changes about the log below.** Every defect before these two reads
 was in the floor: no task statement, a diagram readable two ways, no terminal,
 no glossary. This read is the first outside stall inside the body of the attack
 (step 3) and the first outside catch of arithmetic done in prose (the flips). It

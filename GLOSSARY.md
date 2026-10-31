@@ -98,6 +98,14 @@ printed in a column of two-character pairs; a bare `65` is decimal.
 
 Where you meet it: S3C24 step 3. The 14 known bytes are `b"A" * 14`, which is byte 65 (decimal) written fourteen times, and `--show` prints the last 14 bytes of each ciphertext line as those same `41`s (hex). The file compares `65`, the decimal, so watch the base change across that step.
 
+**Parity**
+Whether a number is even or odd. That is one bit, and it is all a parity oracle
+gives you: not the number, just its last bit. Small enough to feel useless, which
+is exactly why S6C46 is worth reading.
+
+Where you meet it: S6C46 step 2, where the oracle answers one bit per question
+and 1024 of those bits are the whole plaintext.
+
 **Decimal (base 10)**
 The counting you already do: ten digits, 0 to 9. Unless a file says otherwise,
 every bare number in it is decimal. `65` decimal is `0x41` hex is the character
@@ -528,7 +536,8 @@ decryption. A signing oracle that will apply the private key to any integer
 leaks the plaintext outright.
 
 Where you meet it: S6C41 step 4 (the signing oracle) and step 7 (a
-shape-checked oracle refusing the same input), and S3C17 for the slower one.
+shape-checked oracle refusing the same input), S3C17 for the slower one, and
+S6C46 for the narrowest of the lot: one parity bit per question.
 
 **Signature (RSA)**
 The same arithmetic as encryption with the halves swapped. Signing is

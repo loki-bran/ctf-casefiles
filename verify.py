@@ -526,6 +526,22 @@ CASES = [
         [],
     ),
    (
+        "S6C46 RSA parity oracle",
+        ["solvers/s6c46.py"],
+        [
+            "oracle on the raw ciphertext agrees match=True",
+            "iteration 1024  upper bound as bytes: b'old Medina'",
+            "recovered integer re-encrypts    match=True",
+            "recovered bytes equal plaintext  match=True",
+            "flipped oracle lands elsewhere   match=True   (control)",
+            "half iterations fall short       match=True   (control)",
+            "5 passed, 0 failed",
+        ],
+        {"match=True": 5},
+        None,
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -592,6 +608,7 @@ DOCS = {
     "S6C43 DSA repeated nonce": "casefiles/cryptopals_s6c43_dsa_repeated_nonce.md",
     "S6C44 DSA real signature file": "casefiles/cryptopals_s6c44_dsa_real_file.md",
     "S6C45 DSA parameter tampering": "casefiles/cryptopals_s6c45_dsa_parameter_tampering.md",
+    "S6C46 RSA parity oracle": "casefiles/cryptopals_s6c46_rsa_parity_oracle.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
