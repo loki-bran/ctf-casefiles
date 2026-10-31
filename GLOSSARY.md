@@ -106,6 +106,15 @@ is exactly why S6C46 is worth reading.
 Where you meet it: S6C46 step 2, where the oracle answers one bit per question
 and 1024 of those bits are the whole plaintext.
 
+**Interval**
+A stretch of the number line between two whole numbers, written `[a, b]` and
+meaning every integer from `a` to `b` including both ends. When a file says the
+plaintext is in an interval, it means the plaintext is one of those numbers and
+not any other, and the job is to make the stretch shorter until `a` and `b` are
+the same number. A list of intervals is just several stretches that survived.
+
+Where you meet it: S6C48 step 5, where every yes from the oracle prunes and merges a list of these stretches, and the attack is done when the list is one stretch of width zero.
+
 **Decimal (base 10)**
 The counting you already do: ten digits, 0 to 9. Unless a file says otherwise,
 every bare number in it is decimal. `65` decimal is `0x41` hex is the character

@@ -558,6 +558,23 @@ CASES = [
         None,
         [],
     ),
+    (
+        "S6C48 Bleichenbacher complete case",
+        ["solvers/s6c48.py"],
+        [
+            "oracle says the real ciphertext is padded match=True",
+            "recovered block                    00020c31567ba0c5ea10355a7fa4c9ee14395e83a8cdf2183d6287acd1f61c41668bb0d5fa20456a8fb4d9fe24496e93b8dd03284d7297bce1072c51769bc0e50b30557a9fc4e90f34597ea3c8ed13385d82a7cc006b69636b2069742c204343",
+            "rounds                             736",
+            "oracle calls                       96884",
+            "step 3 ran over several ranges      match=True",
+            "64-way split of the start set converges the same match=True",
+            "second run is identical             match=True",
+            "8 passed, 0 failed",
+        ],
+        {"match=True": 8},
+        None,
+        [],
+    ),
    (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
@@ -627,6 +644,7 @@ DOCS = {
     "S6C45 DSA parameter tampering": "casefiles/cryptopals_s6c45_dsa_parameter_tampering.md",
     "S6C46 RSA parity oracle": "casefiles/cryptopals_s6c46_rsa_parity_oracle.md",
     "S6C47 PKCS#1 v1.5 padding oracle": "casefiles/cryptopals_s6c47_pkcs1_padding_oracle.md",
+    "S6C48 Bleichenbacher complete case": "casefiles/cryptopals_s6c48_bleichenbacher_complete.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
