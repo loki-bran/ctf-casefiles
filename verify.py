@@ -884,7 +884,7 @@ def main():
     picks = [a for a in args if a != "--receipt"]
     build, src = build_id()
     content = content_id()
-    print(f"build: {build} (from {src}) content={content}")
+    print(f"build: {build} (from {src}) content={content}", flush=True)
     cases = [
         c for c in CASES if not picks or any(p.lower() in c[0].lower() for p in picks)
     ]
@@ -895,7 +895,7 @@ def main():
     rows = []
     for case in cases:
         status, msg = run_one(*case)
-        print(f"[{status}] {msg}")
+        print(f"[{status}] {msg}", flush=True)
         results.append(status)
         rows.append((status, case[0]))
     passed = results.count("PASS")

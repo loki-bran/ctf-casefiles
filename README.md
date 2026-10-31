@@ -26,6 +26,8 @@ python3 solvers/s6c48.py
 
 Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of thirty-one.
 
+Line 4 takes about ten minutes here, and it is not stuck. One case (s6c48) asks an oracle 96,884 yes/no questions to recover one message, and it spends most of that time doing exactly that. Lines appear as each case finishes. If you want a fast first look, run `python3 verify.py s6c48` or any name fragment instead.
+
 If line 1 is rejected because `git` is not installed: download the repo as a zip from the same page, unzip it, and start at line 2.
 
 **Where everything lives:**
