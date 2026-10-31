@@ -412,6 +412,22 @@ CASES = [
         [],
     ),
     (
+        "S6C43 DSA repeated nonce",
+        ["solvers/s6c43.py"],
+        [
+            "  ok   the two signatures share r (same nonce): True",
+            "  ok   recovered k equals the signer's nonce: True",
+            "  ok   recovered x equals the private key: True",
+            "  ok   byte-identical to what the real key makes with the same nonce: True",
+            "  ok   with distinct nonces the formula returns the wrong k: False",
+            "  x sha256 aede8862ee3c4796",
+            "19 passed, 0 failed",
+        ],
+        {},
+        None,
+        [],
+    ),
+    (
         "S6C42 e=3 signature forgery",
         ["solvers/s6c42.py"],
         [
@@ -508,6 +524,7 @@ DOCS = {
     "S5C40 E=3 RSA broadcast": "casefiles/cryptopals_s5c40_rsa_broadcast.md",
     "S6C41 RSA recover oracle": "casefiles/cryptopals_s6c41_rsa_recover_oracle.md",
     "S6C42 e=3 signature forgery": "casefiles/cryptopals_s6c42_rsa_e3_forgery.md",
+    "S6C43 DSA repeated nonce": "casefiles/cryptopals_s6c43_dsa_repeated_nonce.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

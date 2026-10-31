@@ -541,6 +541,28 @@ built itself, so the input was never a bare number the caller chose.
 Where you meet it: S6C41 steps 4 and 7. A signature is not the message; in
 step 4 the returned value is, because the input was a ciphertext.
 
+**DSA** (Digital Signature Algorithm)
+RSA signs by hash-then-private-key. DSA signs by throwing the message into a
+random per-signature value instead. The signer picks a fresh secret number `k`
+(the nonce), computes `r = (g^k mod p) mod q`, and then
+`s = k^-1 * (H(m) + x*r) mod q`, where `x` is the private key. Verify rebuilds
+`r` from `s`, the hash, and the public key. The whole security of the scheme
+hangs on `k` being new every time: `r` is a function of `k` alone, so a repeated
+`k` shows up as two signatures with the same `r`, and that is fatal.
+
+Where you meet it: S6C43, all of it. Small parameter sizes here (p is 1024 bits,
+q is 160) are the real historic sizes, not a toy.
+
+**Nonce (in signing)**
+The secret number used once per signature. In a stream cipher a reused nonce
+leaks the plaintext by xor; in DSA a reused nonce leaks the private key by
+arithmetic. Both are called "number used once" for the same reason: the phrase
+is a warning, not a label.
+
+Where you meet it: S6C43 step 3, where two signatures that share `r` give up `k`
+and then `x` in two modular inverses. Also S3C19, where a fixed CTR nonce
+leaks the plaintext instead.
+
 **Take the challenge at its word:** if a case file says "this is proof" and the
 thing it points at merely matches, the file is wrong. Matching is a clue. Proof
 is a prediction you can check on data you were not given. That distinction is
