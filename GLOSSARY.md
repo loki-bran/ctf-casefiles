@@ -262,7 +262,7 @@ for each block. The **nonce** is a "number used once": a value that must never
 repeat under the same key. Repeat it and two different messages get the same
 keystream, and they decrypt each other.
 
-Where you meet it: S3C18 builds it, S3C19 breaks it with a fixed nonce (37 of 40 characters), S3C20 pushes to 5015 of 5089 with a crib and the real support profile written down.
+Where you meet it: S3C18 builds it, S3C19 breaks it with a fixed nonce (37 of 40 characters), S3C20 pushes to 5015 of 5089 with a crib and the real support profile written down, and S7C51 uses a fresh nonce to kill the obvious attack: two ciphertexts of nearly the same request agree on 0 of 109 bytes, so length is the only thing left to read.
 
 **Padding / padding oracle**
 CBC pads the message up to a multiple of 16 bytes. A server that answers

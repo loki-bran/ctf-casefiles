@@ -613,6 +613,23 @@ CASES = [
         [],
     ),
    (
+        "S7C51 compression ratio",
+        ["solvers/s7c51.py"],
+        [
+            "  ok   the secret is 24 bytes: 24",
+            "  ok   two ciphertexts of nearly the same request barely agree: True",
+            "  ok   recovered cookie equals the secret: b'ZG9nZ29lcyB0aGUgd2lzZQ=='",
+            "  ok   every position had exactly one shortest candidate:",
+            "  ok   reversed alphabet recovers the same cookie:",
+            "  ok   the same code recovers a different cookie:",
+            "  cookie sha256 c82e6883508bc653",
+            "12 passed, 0 failed",
+        ],
+        {},
+        "Crypto",
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -684,6 +701,7 @@ DOCS = {
     "S6C48 Bleichenbacher complete case": "casefiles/cryptopals_s6c48_bleichenbacher_complete.md",
     "S7C49 CBC-MAC forgery": "casefiles/cryptopals_s7c49_cbcmac_forgery.md",
     "S7C50 hashing with CBC-MAC": "casefiles/cryptopals_s7c50_cbcmac_hash.md",
+    "S7C51 compression ratio": "casefiles/cryptopals_s7c51_compression_ratio.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
