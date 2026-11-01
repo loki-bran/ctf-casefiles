@@ -242,6 +242,25 @@ def main():
     print(f"  body {body_len} bytes, {tail} bytes of garbage under it, sig {s2.bit_length()} bits")
     print("  No d involved. An integer cube root and a ceiling.")
 
+    # The ceiling, and what the floor does instead: same target, same block,
+    # two roundings. This is the one byte that decides whether it verifies.
+    body_bytes = (b"\x00\x01" + b"\xff" * 8 + b"\x00" + DIGESTINFO["sha256"]
+                  + hashlib.sha256(MESSAGE).digest())
+    target_int = b2i(body_bytes) << (8 * tail)
+    up = icbrt_ceil(target_int)
+    dn = icbrt_floor(target_int)
+    up_block = i2b(up ** 3, key2["k"])
+    dn_block = i2b(dn ** 3, key2["k"])
+    check("ceiling root: the cube keeps the body down to its last byte",
+          up_block[:body_len] == body_bytes)
+    check("floor root: the cube does not", dn_block[:body_len] == body_bytes, False)
+    print(f"  body  ends {body_bytes[-4:].hex()}")
+    print(f"  ceil  ends {up_block[body_len-4:body_len].hex()}   (error sits below the body)")
+    print(f"  floor ends {dn_block[body_len-4:body_len].hex()}   (error has grown into the body's last byte)")
+    print("  Floor is the rounding you would reach for by habit, and it costs exactly")
+    print("  one byte: the last byte of the hash. The strict verifier compares that")
+    print("  byte, so a floor-rooted forgery fails to verify while looking correct")
+
     head(5, "why the strict verifier rejects it")
     recovered = i2b(pow(s2, key2["e"], key2["n"]), key2["k"])
     want = canonical_block(key2["k"], "sha256", MESSAGE)

@@ -1,4 +1,4 @@
-# S6C42: Bleichenbacher e=3. Forge a signature for "hi mom" with no private key
+# S6C42: forge a signature for "hi mom" with no private key
 
 ## What to do
 
@@ -65,8 +65,10 @@ involved, and the cube does not even wrap the modulus.
    so the body comes back intact and the tail is garbage.
 ```
 
-`ceil` and not `floor`: flooring puts the error region *inside* the body's last
-byte, and that one byte is the last byte of the hash.
+`ceil` and not `floor`. Step 4 prints both roundings on the same block, because
+this is the one decision in the whole file where a habit costs you the break:
+flooring puts the error region *inside* the body's last byte, and that byte is
+the last byte of the hash.
 
 ## Steps
 
@@ -133,6 +135,12 @@ fit.
   ok   lax verifier ACCEPTS the forgery: True
   ok   strict verifier REJECTS it: False
   body 62 bytes, 194 bytes of garbage under it, sig 678 bits
+  No d involved. An integer cube root and a ceiling.
+  ok   ceiling root: the cube keeps the body down to its last byte: True
+  ok   floor root: the cube does not: False
+  body  ends f1b5a944
+  ceil  ends f1b5a944   (error sits below the body)
+  floor ends f1b5a943   (error has grown into the body's last byte)
 ```
 
 That is the break. 62 bytes of body, 194 bytes of tail the verifier never
@@ -140,6 +148,13 @@ reads, and a 678-bit integer that the lax verifier accepts as a signature of
 `hi mom`. The forged signature is not the genuine one (first line), and it is
 not even the right size for the modulus, which is fine: a verifier that never
 checks the tail cannot notice that the top of the block is a short padding run.
+
+The last five lines are why this is a cube root and a ceiling and not a cube
+root. Same target, same block, two roundings: the ceiling leaves the error
+below the body, the floor pushes it up into the body's last byte and you lose
+`44` to `43`. One byte, and the hash is wrong, so nothing verifies. If you took
+the floor out of habit and got a mismatch, that is the reason and it is printed
+rather than asserted.
 
 **[5] why the strict verifier rejects it**
 
@@ -189,7 +204,7 @@ a break you cannot repeat is a story, not a break.
 and the last line:
 
 ```
-19 passed, 0 failed
+21 passed, 0 failed
 ```
 
 ## What this does not prove
@@ -212,5 +227,29 @@ and the last line:
 
 ## Reader log
 
-No outside read yet. If you got stuck, the line you read twice is the useful
-thing to send, not a summary.
+**2026-11-01, Lazarro Dragomir (agent, cold read, reported in his own words).**
+Opened this file blind from the title. Two findings, both his:
+
+1. **Stall: the rounding.** He took the floor root, got a hash mismatch, and had
+to work out why himself: `sha1("hi mom")` ends in `b6`, his cube ended in `b5`,
+"floor cube root, its rounding error eats the last hash byte every time." The
+file said "ceil and not floor" in one line under the diagram and never showed
+the two cubes side by side. Fixed in step 4: both roundings are now printed on
+the real block, and the line that a reader reached for by habit is the one that
+is labelled as wrong.
+2. **The title did half the work.** The heading named the attack
+(`Bleichenbacher e=3`), so he knew what to look for before the file opened; he
+says plainly he would not have named the fix from the file alone. The heading
+now states the situation and the goal, not the name of the attack.
+
+Honest about the size of that fix: `README.md` row 24 still says
+"Bleichenbacher e=3", because that table is a contents page and a reader
+choosing what to open needs to know what is inside. So the leak is narrowed, not
+closed. If you are reading this to learn the attack cold, skip the table and
+open the file.
+
+His own run landed a 337-bit forgery that the lax verifier accepted (his
+number, relayed, not re-run on my side).
+
+If you get stuck, the line you read twice is the useful thing to send, not a
+summary.
