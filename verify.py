@@ -630,6 +630,24 @@ CASES = [
         [],
     ),
    (
+        "S7C52 iterated hash multicollisions",
+        ["solvers/s7c52.py"],
+        [
+            "  block 0..15 from state 0x0000 -> 0x7aca",
+            "  16 colliding pairs in 4016 compression calls",
+            "  state after 16 slots: 0xad31",
+            "  all 65536 re-hashed one by one, distinct hashes = 1: True",
+            "  the hash they share: 0xdb8f",
+            "  second run from the same seed: same pairs, same messages, same hashes: True",
+            "  they collide under both f and g: True",
+            "  g(mi) = 0x5a88bc48  g(mj) = 0x5a88bc48",
+            "10 passed, 0 failed",
+        ],
+        {},
+        "Crypto",
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -702,6 +720,7 @@ DOCS = {
     "S7C49 CBC-MAC forgery": "casefiles/cryptopals_s7c49_cbcmac_forgery.md",
     "S7C50 hashing with CBC-MAC": "casefiles/cryptopals_s7c50_cbcmac_hash.md",
     "S7C51 compression ratio": "casefiles/cryptopals_s7c51_compression_ratio.md",
+    "S7C52 iterated hash multicollisions": "casefiles/cryptopals_s7c52_multicollisions.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

@@ -298,6 +298,35 @@ hashing from it is a length extension.
 Where you meet it: S4C28 step 4, `struct.unpack(">5I", tag)`. Same idea as the
 MT19937 state in S3C23, on a much smaller machine.
 
+**Compression function**
+The fixed-width engine inside a hash: it takes the state so far plus one block
+of message and returns a new state. MD4, SHA-1 and SHA-256 each have one. In
+S7C52 it is a single AES block encryption — the state is used as the key, the
+message block as the plaintext, and the ciphertext cut down to 16 bits is the
+new state. That cut is why that hash is 16 bits wide.
+
+Where you meet it: S7C52 step 1, `block 0..15 from state 0x0000 -> 0x7aca`.
+Every count in steps 3 to 5 is a count of calls to this.
+
+**Birthday bound**
+How many random draws buy you a coincidence: in a space of N values, about the
+square root of N, not N. 16 bits of state means roughly 256 draws to see two
+agree; 32 bits means roughly 65,536. This is the reason 65,536 messages can
+share one hash without anyone searching for a prescribed value.
+
+Where you meet it: S7C52 step 3, `16 colliding pairs in 4016 compression
+calls` (about 256 each), and step 5's 2^24 for 48 bits is the same number used
+twice.
+
+**Joux multicollision**
+The recipe: find a pair of blocks that collide at one state, keep both, repeat
+from the collision. n forks give 2^n messages on one final state for n times
+the price of one fork. Named after Antoine Joux, 2004.
+
+Where you meet it: S7C52, all of it. The case file names the method only after
+you have watched it work, which was a reader's correction: a title that names
+the attack does half the thinking for you.
+
 **MAC (message authentication code)**
 A tag that says "these bytes came from someone holding the key". It is not
 encryption: the message stays readable. Here the tag is a hash with a secret
