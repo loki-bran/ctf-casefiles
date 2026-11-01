@@ -596,6 +596,20 @@ CASES = [
         [],
     ),
    (
+        "S7C50 hashing with CBC-MAC",
+        ["solvers/s7c50.py"],
+        [
+            "  pkcs7   : 296b8d7cb78a243dda4d0a61d33bbdd1  MATCH",
+            "  naive splice MAC : dc547889e35ad4b981507c9ec9db577f  == published: False",
+            "  MAC run 1      : 296b8d7cb78a243dda4d0a61d33bbdd1  == published: True",
+            "  MAC run 2      : 296b8d7cb78a243dda4d0a61d33bbdd1  == published: True",
+            "  tail has no line terminator (stays inside the // comment): True",
+        ],
+        {},
+        "Crypto",
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -666,6 +680,7 @@ DOCS = {
     "S6C47 PKCS#1 v1.5 padding oracle": "casefiles/cryptopals_s6c47_pkcs1_padding_oracle.md",
     "S6C48 Bleichenbacher complete case": "casefiles/cryptopals_s6c48_bleichenbacher_complete.md",
     "S7C49 CBC-MAC forgery": "casefiles/cryptopals_s7c49_cbcmac_forgery.md",
+    "S7C50 hashing with CBC-MAC": "casefiles/cryptopals_s7c50_cbcmac_hash.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

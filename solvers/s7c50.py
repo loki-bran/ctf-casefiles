@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Cryptopals Set 7 / Challenge 50 -- hashing with CBC-MAC.
+
+    pip install pycryptodome
+    python3 solvers/s7c50.py
+
+The challenge hands you a snippet of JavaScript and its CBC-MAC under the key
+"YELLOW SUBMARINE" with a zero IV. The task is a second message with the same
+MAC that is still valid JavaScript and alerts something else.
+
+Three things get printed here, in this order:
+  1. which padding rule reproduces the published hash (only PKCS#7 does),
+  2. the naive splice, which fails, because CBC-MAC's state is not something
+     you can cut and paste,
+  3. the forgery, whose MAC equals the published hash on both runs.
+
+The key is public in this challenge, so the forgery decrypts one block. That is
+the point the challenge is making: a MAC is not a hash. Nobody verifies a
+CBC-MAC without the key, and once the key is public the "hash" it produces is
+not a one-way function at all.
+"""
+
+from Crypto.Cipher import AES
+
+KEY = b"YELLOW SUBMARINE"
+PUBLISHED = "296b8d7cb78a243dda4d0a61d33bbdd1"
+VICTIM = b"alert('MZA who was that?');\n"
+ALERT = b"alert('Ayo, the Wu is back!');//"
+
+
+def enc(block):
+    return AES.new(KEY, AES.MODE_ECB).encrypt(block)
+
+
+def dec(block):
+    return AES.new(KEY, AES.MODE_ECB).decrypt(block)
+
+
+def xor(a, b):
+    return bytes(x ^ y for x, y in zip(a, b))
+
+
+def pkcs7(msg):
+    n = 16 - len(msg) % 16
+    return msg + bytes([n]) * n
+
+
+def zeros(msg):
+    return msg + b"\x00" * (-len(msg) % 16)
+
+
+def iso7816(msg):
+    r = -len(msg) % 16
+    if r == 0:
+        r = 16
+    return msg + b"\x80" + b"\x00" * (r - 1)
+
+
+def chain(msg):
+    """CBC chain state after msg. msg must already be a whole number of blocks."""
+    assert len(msg) % 16 == 0, "chain() does not pad; that is the point"
+    state = b"\x00" * 16
+    for i in range(0, len(msg), 16):
+        state = enc(xor(state, msg[i:i + 16]))
+    return state
+
+
+def cbc_mac(msg, pad=pkcs7):
+    return chain(pad(msg))
+
+
+def forge():
+    """Return (forged_bytes, forced_block). Deterministic: same input, same bytes."""
+    padblock = bytes([16]) * 16
+    s = chain(ALERT)
+    x = xor(s, dec(xor(dec(bytes.fromhex(PUBLISHED)), padblock)))
+    return ALERT + x, x
+
+
+def main():
+    print("victim         : %d bytes, PKCS#7 adds %d -> %d bytes"
+          % (len(VICTIM), 16 - len(VICTIM) % 16, len(pkcs7(VICTIM))))
+    print()
+    print("which padding rule reproduces the published hash")
+    for name, fn in (("pkcs7", pkcs7), ("zeros", zeros), ("iso7816", iso7816)):
+        digest = cbc_mac(VICTIM, fn).hex()
+        print("  %-8s: %s  %s" % (name, digest, "MATCH" if digest == PUBLISHED else "no"))
+    print("  published: %s" % PUBLISHED)
+    print()
+
+    # The move that looks right and is not: glue the new snippet onto the padded
+    # victim. The MAC then depends on a chain state you cannot control.
+    naive = pkcs7(VICTIM) + ALERT
+    naive_mac = cbc_mac(naive).hex()
+    print("wrong move: splice the new snippet after the padded victim")
+    print("  naive splice MAC : %s  == published: %s"
+          % (naive_mac, naive_mac == PUBLISHED))
+    print("  the victim's MAC is a state, not a block: appending changes it")
+    print()
+
+    # The forgery. VICTIM and ALERT are both block-aligned prefixes, so after
+    # ALERT we are at a state s we can compute. One block X follows, then the
+    # block PKCS#7 adds because the length is aligned. Solve for X:
+    #   enc( enc( s xor X ) xor 0x10*16 ) = published
+    #   X = s xor dec( dec(published) xor 0x10*16 )
+    forged, x = forge()
+
+    print("the forgery")
+    print("  prefix (%d bytes): %s" % (len(ALERT), ALERT.decode()))
+    print("  forced block (%d bytes): %s" % (len(x), x.hex()))
+    print("  file           : %d bytes, PKCS#7 adds 16 -> %d bytes, %d blocks"
+          % (len(forged), len(pkcs7(forged)), len(pkcs7(forged)) // 16))
+    print("  as bytes       : %r" % forged)
+    for run in (1, 2):
+        digest = cbc_mac(forged).hex()
+        print("  MAC run %d      : %s  == published: %s"
+              % (run, digest, digest == PUBLISHED))
+    tail_clean = not any(b in (0x0A, 0x0D) for b in x)
+    print("  tail has no line terminator (stays inside the // comment): %s"
+          % tail_clean)
+    print()
+    print("Both runs equal the published hash. The file is %d bytes of valid"
+          % len(forged))
+    print("JavaScript: the forged bytes sit inside a // comment that runs to EOF.")
+
+
+if __name__ == "__main__":
+    main()
