@@ -318,6 +318,26 @@ Where you meet it: S7C52 step 3, `16 colliding pairs in 4016 compression
 calls` (about 256 each), and step 5's 2^24 for 48 bits is the same number used
 twice.
 
+**Expandable message**
+A prefix built so that its length can be anything in a range while the internal
+state after it never changes. Each "slot" offers one short branch and one long
+branch that collide on purpose; choosing long or short per slot spells out a
+block count in binary, so k slots give every length from k to k + 2^k - 1. It
+turns length into a dial instead of a search.
+
+Where you meet it: S7C53 step 2 builds one (16 slots, lengths 16 to 65,551
+blocks, 76,021 compression calls) and step 4 hashes both ends whole to show
+they land on the same state.
+
+**Second preimage**
+A *different* message that hashes to the same value as one you were given. It is
+harder to sell than a collision, because the target digest is fixed for you
+rather than chosen by you.
+
+Where you meet it: S7C53 step 7, where the target is a 65,536-block message and
+the forged one is the same length, made of a 58,324-block expandable prefix, one
+bridge block, and the tail of the original.
+
 **Joux multicollision**
 The recipe: find a pair of blocks that collide at one state, keep both, repeat
 from the collision. n forks give 2^n messages on one final state for n times

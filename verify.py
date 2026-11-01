@@ -648,6 +648,29 @@ CASES = [
         [],
     ),
    (
+        "S7C53 expandable messages",
+        ["solvers/s7c53.py"],
+        [
+            "  known input gives the expected 16-bit value: True",
+            "  final state of every route: 56414",
+            "  compression calls for the whole structure: 76021",
+            "  ok   every slot's two branches land on the same state: True",
+            "  shortest: 16 blocks -> 56414",
+            "  longest : 65551 blocks -> 56414",
+            "  distinct route lengths: 65536",
+            "  ok   route lengths are exactly K .. K+2^K-1: True",
+            "  lengths covered: 16 .. 65551 blocks, all landing on 56414",
+            "  M = 65536 blocks, hash 41187",
+            "  intermediate states mapped: 41471 distinct of 65536",
+            "  ok   forged message hashes to M's hash: True",
+            "  ok   the whole-message route costs 32769x more for the same eight guesses: True",
+            "15 passed, 0 failed",
+        ],
+        {},
+        "Crypto",
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -721,6 +744,7 @@ DOCS = {
     "S7C50 hashing with CBC-MAC": "casefiles/cryptopals_s7c50_cbcmac_hash.md",
     "S7C51 compression ratio": "casefiles/cryptopals_s7c51_compression_ratio.md",
     "S7C52 iterated hash multicollisions": "casefiles/cryptopals_s7c52_multicollisions.md",
+    "S7C53 expandable messages": "casefiles/cryptopals_s7c53_expandable_messages.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
