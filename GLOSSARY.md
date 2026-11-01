@@ -306,6 +306,22 @@ stuck on the front, which is the mistake: the tag then leaks the hash's state.
 Where you meet it: S4C28, the second half of its title. The fix named in that
 file is HMAC, which hashes the secret on both ends and cannot be extended this way.
 
+**CBC-MAC**
+A MAC built out of CBC encryption: encrypt the whole message, throw away every
+ciphertext block but the last, and call that last block the tag. Because block n
+is a function of blocks 1..n-1, the tag of a message is also a legal starting
+point (chaining value) for whatever you put after it. That is the whole attack
+surface: whoever chooses what comes next also chooses the chain.
+
+Two things make it worse in practice. An IV chosen by the client and sent along
+with the tag means the attacker controls block 1. And a server that verifies the
+bytes but acts on the parsed fields is trusting two different readings of the
+same message.
+
+Where you meet it: S7C49, both halves. Part 1 moves the tag with an IV xor; part
+2 splices a signed message behind a captured one so the chain lands on the
+attacker's own tag.
+
 **Big-endian / little-endian**
 The order two ends of a multi-byte number sit in. Big-endian puts the biggest
 byte first, so the number 1 as four bytes is `00 00 00 01`. Little-endian puts

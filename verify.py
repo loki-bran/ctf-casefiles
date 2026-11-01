@@ -576,6 +576,25 @@ CASES = [
         None,
         [],
     ),
+    (
+        "S7C49 CBC-MAC forgery",
+        ["solvers/s7c49.py"],
+        [
+            "part 1  names same length (Tom / MMM), messages same length   True",
+            "part 1  forged request, attacker's own MAC     None",
+            "part 1  forged request, same MAC, IV moved     (b'Tom', b'Mallory', 1000000)",
+            "part 1  strict verifier accepts the forgery    False",
+            "part 2  victim request as captured             from=Tom&tx_list=Bob:5",
+            "part 2  forged request before the splice       None",
+            "part 2  forged request, attacker's own MAC     (b'Tom', [(b'Mallory', 1000000)])",
+            "part 2  strict verifier accepts the forgery    False",
+            "second run is identical             match=True",
+            "7 passed, 0 failed",
+        ],
+        {"match=True": 1},
+        "Crypto",
+        [],
+    ),
    (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
@@ -646,6 +665,7 @@ DOCS = {
     "S6C46 RSA parity oracle": "casefiles/cryptopals_s6c46_rsa_parity_oracle.md",
     "S6C47 PKCS#1 v1.5 padding oracle": "casefiles/cryptopals_s6c47_pkcs1_padding_oracle.md",
     "S6C48 Bleichenbacher complete case": "casefiles/cryptopals_s6c48_bleichenbacher_complete.md",
+    "S7C49 CBC-MAC forgery": "casefiles/cryptopals_s7c49_cbcmac_forgery.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
