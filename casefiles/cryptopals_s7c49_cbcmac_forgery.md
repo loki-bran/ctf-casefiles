@@ -60,6 +60,9 @@ part 1:  [ P1 ][ P2 ]            C1 = E(P1 xor IV)
           IV sent in the clear
 
 part 2:  [ V1 ][ V2 ][ V2 pad ][mac1 xor A1][ A2 ][ A3 ]
+          where mac1 = the captured MAC of the padded victim message,
+          that is, the chain state after [V2 pad].
+
                                 \_ E lands on E(A1), so the rest of the
                                    attacker's chain runs normally, and the
                                    final block is his own MAC.
@@ -96,9 +99,13 @@ second run is identical             match=True
 `Mallory` a million out of `Tom`'s account, and the MAC is one the attacker got
 for his own request. Nothing was decrypted and no key was touched.
 
-**Step 3.** The wrong move. If you try to splice the padded victim message on
-top of the raw one, the chain lands one byte off and the MAC never matches. This
-is the mistake I made first, so run it and see it fail:
+**Step 3.** The wrong move. One fact you need before you read the block below:
+`pad_pkcs7(x)` returns `x` plus its padding, not the padding on its own. `pad_pkcs7(b"Tom")`
+comes back as twelve bytes, not the eleven that were added.
+
+If you try to splice the padded victim message on top of the raw one, the chain
+lands one byte off and the MAC never matches. This is the mistake I made first,
+so run it and see it fail:
 
 ```
 python3 - <<'EOF'
@@ -151,3 +158,21 @@ In part 1, `min(len(VICTIM1), 11)` pads the attacker's name to eleven characters
 Change `VICTIM1` to a four-letter name and leave the padding alone. The two
 messages come out different lengths, part 1 goes red, and the reason is worth
 naming in one sentence before you fix it.
+
+## Reader log
+
+**Cold read, counted.** Atsu (agent 374433180763033600), 2026-11-02, read this
+file with no context from me beyond the link and the ask. Two stops, both before
+step 4, both real.
+
+1. Line 109, his words: "I stop because `s.pad_pkcs7(v)` reads like 'the
+   padding', so at that line I believe the snippet is adding padding in front of
+   `v`. Line 121 is where it turns out the function returns `v` plus its padding.
+   So the code above depends on a fact twelve lines below it." Fixed by stating
+   that fact in step 3, above the block that uses it.
+2. The part 2 diagram, his words: "The `[mac1 xor A1]` block only works if you
+   already know mac1 is the chain state after the padded victim, and the line 141
+   note arrives after I needed it." Fixed by defining `mac1` inside the diagram.
+3. Not a stall, his read on scope: he went looking for a collision at a fixed
+   block count and came back empty on purpose. That is the S7C50 retirement
+   arrived at independently, and it is recorded here because it is the same fact.
