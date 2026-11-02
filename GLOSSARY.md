@@ -341,6 +341,25 @@ Where you meet it: S7C53 step 2 builds one (16 slots, lengths 16 to 65,551
 blocks, 76,021 compression calls) and step 4 hashes both ends whole to show
 they land on the same state.
 
+**Collision**
+Two different inputs with the same hash output. Not "a hash that looks like
+another one": the exact same digest, from two messages you can both show. It is
+the one failure a hash cannot survive, because every use of a hash assumes you
+cannot find two inputs that agree.
+
+Where you meet it: S7C55, all of it. Two 64-byte blocks differing in one byte,
+same 128-bit digest, checked against an implementation that is not mine.
+
+**Differential path**
+A written-down prediction of which state bits differ, step by step, if you pick
+the input in a particular way. The attack on MD4 is a path: make two messages
+enter round 2 with states differing in exactly two known bits, then bet that the
+last 16 steps cancel the difference. The bet loses about 4,194,303 times in
+4,194,304, which is why it is affordable and guessing is not.
+
+Where you meet it: S7C55 step 5. The diagram in that file is the path, drawn as
+boxes and one arrow.
+
 **Second preimage**
 A *different* message that hashes to the same value as one you were given. It is
 harder to sell than a collision, because the target digest is fixed for you

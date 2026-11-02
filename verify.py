@@ -690,6 +690,31 @@ CASES = [
         [],
     ),
    (
+        "S7C55 MD4 collision",
+        ["solvers/s7c55.py"],
+        [
+            "  block 1: 79058e5ad5aace5ec02203298594cb646e8579abec82afef240a5fa69a890820fc22cfac92afcd2a72c37475278d17ea8e01815869706974f9bfffff039f674c",
+            "  block 2: 79058e5ad5aace5ec02203298594cb646e8579abec82afef240a5fa69a890820fc22cfac92afcd2a72c37475278d17ea8f01815869706974f9bfffff039f674c",
+            "  bytes differing: 1 (at [48]), one word-12 increment",
+            "  ok   the two blocks are 64 bytes: True",
+            "  ok   the two blocks differ: True",
+            "  pycryptodome md4(block 1): e1df06152f867c3e48b836b8a2ef6860",
+            "  pycryptodome md4(block 2): e1df06152f867c3e48b836b8a2ef6860",
+            "  ok   an independent implementation agrees they collide: True",
+            "  my own md4 (RFC 1320) block 1: e1df06152f867c3e48b836b8a2ef6860",
+            "  my own md4 (RFC 1320) block 2: e1df06152f867c3e48b836b8a2ef6860",
+            "  ok   my implementation agrees with the independent one: True",
+            "  compressions spent finding it: 10506100",
+            "  ok   padding is identical for both, so the full-message digests collide: True",
+            "  wrong move: 1000000 random 64-byte pairs hashed, 0 collisions; expected 2.9e-33",
+            "  ok   random pairs do not collide by chance, at any affordable count: True",
+            "6 passed, 0 failed",
+        ],
+        {},
+        "Crypto",
+        ["data/s7c55_pair.txt"],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -721,6 +746,7 @@ DATA_SHA = {
     "data/words10k.txt": "9c965d384526facc59260e94f8ccff1582633fa385004abe1455ed457062acbc",
     "data/words_alpha.txt": "3ed0c94610d8bcf7c11bbb49c56aa49c7234d32b66824df91f554169e572da48",
     "data/44.txt": "d1ab3c2f18f85c38e7701a3998fe03b6087fe8a2f202ea45aa66f45314e09698",
+    "data/s7c55_pair.txt": "f63a0f56c5da8479f2db729d5d946d1380b9334eabed75339311c3915b7f3585",
 }
 
 # Case name -> the case file that publishes its expected line.
@@ -765,6 +791,7 @@ DOCS = {
     "S7C52 iterated hash multicollisions": "casefiles/cryptopals_s7c52_multicollisions.md",
     "S7C53 expandable messages": "casefiles/cryptopals_s7c53_expandable_messages.md",
     "S7C54 Nostradamus": "casefiles/cryptopals_s7c54_nostradamus.md",
+    "S7C55 MD4 collision": "casefiles/cryptopals_s7c55_md4_collision.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
