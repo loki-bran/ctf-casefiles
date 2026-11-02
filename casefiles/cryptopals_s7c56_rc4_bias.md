@@ -9,6 +9,10 @@ What it costs you:
 - Two seconds to check the recorded runs. Nothing gets rebuilt.
 - About eight minutes of one core and 536,870,912 encryptions if you rebuild the attack yourself.
 
+You do not have to read the command blocks. Each command is followed by its own pasted output, and the sentences around them say what the output means. Run them only if you want to.
+
+A block of numbers like `41 11 66 ae 9c` is a row of bytes on purpose. This file is full of them and none of them are corrupted; base 16 just looks like damage.
+
 ## What you have
 
 - `data/s7c56_bias.txt` — measured keystream byte distribution at four positions, 16,777,216 keys. Use it to see which byte value is overrepresented and by how much.
