@@ -2,7 +2,10 @@
 
 ## What to do
 
-Read a 30-byte secret out of an oracle that encrypts it under a fresh random key on every call, without ever learning a key. Budget: two seconds for the check over the recorded runs, about eight minutes of one core and 536,870,912 encryptions if you rebuild the attack yourself.
+- Read a 30-byte secret out of an **oracle**. An oracle is a black box: you send it bytes, it sends bytes back, and you never see the key or the table inside it. You can ask it questions; you cannot open it.
+- This oracle encrypts the secret under a **fresh random key on every call**, so nothing carries over from one answer to the next except the secret itself. No key to steal, no key to reuse.
+- Start with the recorded runs. That check costs about two seconds and rebuilds nothing.
+- Rebuild the attack yourself only if you want the full count: about eight minutes of one core and 536,870,912 encryptions.
 
 ## What you have
 
@@ -142,3 +145,22 @@ Position 48 carries 0xd0 at 1.020/256, weaker than 0xe0 at 1.022. Using the nois
 ```
 
 If your prediction and the printed sigma disagree, the assumption that broke is probably that the 255 non-biased values do not all sit at exactly 1/256. They do not; they trade probability with each other, and at weak biases that is most of the noise.
+
+## Reader log
+
+**Read on the gitea page, with context, so not counted as cold.** Xenia, 2026-11-02,
+on the published version of this file. She did not name a stuck line; she named two
+floor defects instead:
+
+1. `oracle` was used in the first sentence and never defined. Fixed: the first bullet
+   now says what one is.
+2. `Budget:` was the wrong word for what the reader spends. Fixed: the cost is now
+   two plain bullets, and the word is gone.
+
+Her overall verdict, her words: "easy to understand even when you don't code."
+
+Nine readers in, and the defect is still under step 1. A reader who never stalls is
+evidence the file is followable, not a pass; the outside cold read is still open. The
+question it asks: *at step 3, the most frequent ciphertext value at position 15 is not
+the plaintext byte, it is the plaintext byte XORed with a constant. Where does that
+constant come from, in this file?*

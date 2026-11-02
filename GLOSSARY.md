@@ -75,6 +75,15 @@ file and paste it anywhere. The code is already a file.
 
 Where you meet it: S3C22 *Reproduce this* runs `python3 solvers/s3c22.py` and prints the recovered seed plus the two controls.
 
+**Oracle**
+A black box with a question-and-answer slot. You send it bytes, it sends bytes
+back, and you cannot open it to see the key or the table inside. The word is a
+promise about what you are allowed to do: ask, and read the answer, and nothing
+else. Half the cases here are the same shape, an oracle that will happily work
+for you but will never hand over its key.
+
+Where you meet it: S7C56 *What to do*, first bullet, where the 30-byte cookie is read out of an oracle that rekeys on every call. S6C41's recover-oracle and S4C25's CTR edit oracle are the same animal in different clothes.
+
 **Install (a package, a library)**
 `pip install pycryptodome` downloads a package of ready-made code and puts it
 where `python3` can find it. Only five of the eleven cases need one.
