@@ -705,3 +705,24 @@ Where you meet it: the *Reader log* section of each case file, which names which
 own words next to the fix. Not their opinion of the file, the line.
 
 Where you meet it: S1C6 *Where a cold reader got stuck* is the model. The quoted line is what changed the file, and the change is written next to it. If no one has cold-read a case yet, that case says so instead of implying it was read.
+
+**Keystream**
+A stream cipher does not encrypt a block at a time. It uses the key once to
+shuffle an internal table, then reads bytes out of it to build an endless stream,
+and XORs that stream onto the message one byte at a time. That stream is the
+keystream. The same key gives the same keystream, so the leak is not a flaw in
+the XOR, it is that the stream is not as random as it looks.
+
+Where you meet it: S7C56, where the keystream byte at position 16 is 1.033 times
+more likely to be 0xf0 than any other value, and that single overrepresented
+byte is enough to read a cookie.
+
+**Bias** (and sigma)
+A measured departure from uniform. A uniform byte hits each of 256 values with
+probability 1/256; a biased one hits some values more often. Sigma is the ruler
+it is measured with: the standard deviation of a count if the bytes really were
+uniform, `sqrt(N * (1/256) * (255/256))`. A count that sits 8 sigma above flat is
+not luck, and a margin under 1 sigma is not a result.
+
+Where you meet it: S7C56 step 2 (the spike, 8.43 sigma) and step 4 (the sample
+count that is too small, where the losing byte's margin is 0.55 sigma).

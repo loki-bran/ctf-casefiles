@@ -715,6 +715,25 @@ CASES = [
         ["data/s7c55_pair.txt"],
     ),
    (
+        "S7C56 RC4 single-byte bias",
+        ["solvers/s7c56.py"],
+        [
+            "  recovered: BE SURE TO DRINK YOUR OVALTINE",
+            "  ok   every byte cleared 3 sigma: True",
+            "  ok   it loses exactly one byte: True",
+            "  ok   that byte's margin is under 1 sigma, so the run flags itself: True",
+            "9 passed, 0 failed",
+        ],
+        {},
+        None,
+        [
+            "data/s7c56_bias.txt",
+            "data/s7c56_bias2.txt",
+            "data/s7c56_recovery.txt",
+            "data/s7c56_below_threshold.txt",
+        ],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -747,6 +766,10 @@ DATA_SHA = {
     "data/words_alpha.txt": "3ed0c94610d8bcf7c11bbb49c56aa49c7234d32b66824df91f554169e572da48",
     "data/44.txt": "d1ab3c2f18f85c38e7701a3998fe03b6087fe8a2f202ea45aa66f45314e09698",
     "data/s7c55_pair.txt": "f63a0f56c5da8479f2db729d5d946d1380b9334eabed75339311c3915b7f3585",
+    "data/s7c56_bias.txt": "0ec849e9369bc0abed936786c78a08a282b26a7f0cd65d0a80620bf287f85f38",
+    "data/s7c56_bias2.txt": "cf92d43766750135d218903d9ff351f04f111320c9564ca09ccc5d8ce257e863",
+    "data/s7c56_recovery.txt": "5249ff3e1293316c195f1bcef1ed3d8f562982e37760de5935535a374bdbc52b",
+    "data/s7c56_below_threshold.txt": "f14e466be53bbc68b52fbf63443bd94f4555e25ad31360e12d8aa40b70315620",
 }
 
 # Case name -> the case file that publishes its expected line.
@@ -792,6 +815,7 @@ DOCS = {
     "S7C53 expandable messages": "casefiles/cryptopals_s7c53_expandable_messages.md",
     "S7C54 Nostradamus": "casefiles/cryptopals_s7c54_nostradamus.md",
     "S7C55 MD4 collision": "casefiles/cryptopals_s7c55_md4_collision.md",
+    "S7C56 RC4 single-byte bias": "casefiles/cryptopals_s7c56_rc4_bias.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

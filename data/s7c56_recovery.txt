@@ -1,0 +1,33 @@
+L= 0 cookie[15] at z16 bias=0xf0 -> ct_mode=0xbb count=135773 runner_up=0x8f count=132286 margin=+9.65 sigma
+L= 1 cookie[14] at z16 bias=0xf0 -> ct_mode=0xbe count=136340 runner_up=0x97 count=132012 margin=+11.98 sigma
+L= 2 cookie[13] at z16 bias=0xf0 -> ct_mode=0xb9 count=136641 runner_up=0xb1 count=132358 margin=+11.85 sigma
+L= 2 cookie[29] at z32 bias=0xe0 -> ct_mode=0xa5 count=134422 runner_up=0xdf count=132230 margin=+6.07 sigma
+L= 3 cookie[12] at z16 bias=0xf0 -> ct_mode=0xa2 count=135900 runner_up=0xa0 count=132437 margin=+9.58 sigma
+L= 3 cookie[28] at z32 bias=0xe0 -> ct_mode=0xae count=134863 runner_up=0xfb count=132052 margin=+7.78 sigma
+L= 4 cookie[11] at z16 bias=0xf0 -> ct_mode=0xb4 count=136368 runner_up=0x96 count=132181 margin=+11.59 sigma
+L= 4 cookie[27] at z32 bias=0xe0 -> ct_mode=0xa9 count=134700 runner_up=0x85 count=132052 margin=+7.33 sigma
+L= 5 cookie[10] at z16 bias=0xf0 -> ct_mode=0xd0 count=135454 runner_up=0xe8 count=132248 margin=+8.87 sigma
+L= 5 cookie[26] at z32 bias=0xe0 -> ct_mode=0xb4 count=134261 runner_up=0xbd count=131925 margin=+6.46 sigma
+L= 6 cookie[ 9] at z16 bias=0xf0 -> ct_mode=0xbf count=135835 runner_up=0xba count=131912 margin=+10.86 sigma
+L= 6 cookie[25] at z32 bias=0xe0 -> ct_mode=0xac count=134073 runner_up=0x17 count=132085 margin=+5.50 sigma
+L= 7 cookie[ 8] at z16 bias=0xf0 -> ct_mode=0xa4 count=136087 runner_up=0x9f count=132114 margin=+11.00 sigma
+L= 7 cookie[24] at z32 bias=0xe0 -> ct_mode=0xa1 count=134445 runner_up=0x51 count=131991 margin=+6.79 sigma
+L= 8 cookie[ 7] at z16 bias=0xf0 -> ct_mode=0xd0 count=135584 runner_up=0x20 count=132226 margin=+9.29 sigma
+L= 8 cookie[23] at z32 bias=0xe0 -> ct_mode=0xb6 count=134611 runner_up=0x8f count=132100 margin=+6.95 sigma
+L= 9 cookie[ 6] at z16 bias=0xf0 -> ct_mode=0xb5 count=135904 runner_up=0x45 count=132530 margin=+9.34 sigma
+L= 9 cookie[22] at z32 bias=0xe0 -> ct_mode=0xaf count=134236 runner_up=0x27 count=132224 margin=+5.57 sigma
+L=10 cookie[ 5] at z16 bias=0xf0 -> ct_mode=0xa2 count=135427 runner_up=0x51 count=132008 margin=+9.46 sigma
+L=10 cookie[21] at z32 bias=0xe0 -> ct_mode=0xc0 count=134158 runner_up=0x3e count=132147 margin=+5.57 sigma
+L=11 cookie[ 4] at z16 bias=0xf0 -> ct_mode=0xa5 count=136446 runner_up=0xa0 count=132150 margin=+11.89 sigma
+L=11 cookie[20] at z32 bias=0xe0 -> ct_mode=0xb2 count=134211 runner_up=0x9d count=132150 margin=+5.70 sigma
+L=12 cookie[ 3] at z16 bias=0xf0 -> ct_mode=0xa3 count=135744 runner_up=0xaf count=132042 margin=+10.25 sigma
+L=12 cookie[19] at z32 bias=0xe0 -> ct_mode=0xb5 count=134396 runner_up=0x55 count=132038 margin=+6.53 sigma
+L=13 cookie[ 2] at z16 bias=0xf0 -> ct_mode=0xd0 count=135741 runner_up=0xcb count=132144 margin=+9.95 sigma
+L=13 cookie[18] at z32 bias=0xe0 -> ct_mode=0xaf count=134471 runner_up=0xbc count=132035 margin=+6.74 sigma
+L=14 cookie[ 1] at z16 bias=0xf0 -> ct_mode=0xb5 count=135902 runner_up=0x55 count=132324 margin=+9.90 sigma
+L=14 cookie[17] at z32 bias=0xe0 -> ct_mode=0xb9 count=133836 runner_up=0xcc count=132012 margin=+5.05 sigma
+L=15 cookie[ 0] at z16 bias=0xf0 -> ct_mode=0xb2 count=135718 runner_up=0xd4 count=132149 margin=+9.88 sigma
+L=15 cookie[16] at z32 bias=0xe0 -> ct_mode=0xc0 count=134362 runner_up=0xd8 count=132233 margin=+5.89 sigma
+
+recovered bytes as base64: BE SURE TO DRINK YOUR OVALTINE
+recovered bytes as hex   : 4245205355524520544f204452494e4b20594f5552204f56414c54494e45
