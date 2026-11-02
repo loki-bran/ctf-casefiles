@@ -2,10 +2,12 @@
 
 ## What to do
 
-- Read a 30-byte secret out of an **oracle**. An oracle is a black box: you send it bytes, it sends bytes back, and you never see the key or the table inside it. You can ask it questions; you cannot open it.
-- This oracle encrypts the secret under a **fresh random key on every call**, so nothing carries over from one answer to the next except the secret itself. No key to steal, no key to reuse.
-- Start with the recorded runs. That check costs about two seconds and rebuilds nothing.
-- Rebuild the attack yourself only if you want the full count: about eight minutes of one core and 536,870,912 encryptions.
+Read a 30-byte secret out of an **oracle**. An oracle is a black box: you send it bytes, it sends bytes back, and you never see the key or the table inside it. You can ask it questions; you cannot open it. This one encrypts the secret under a fresh random key on every call, so nothing carries over from one answer to the next except the secret itself. No key to steal, no key to reuse.
+
+What it costs you:
+
+- Two seconds to check the recorded runs. Nothing gets rebuilt.
+- About eight minutes of one core and 536,870,912 encryptions if you rebuild the attack yourself.
 
 ## What you have
 
@@ -152,10 +154,14 @@ If your prediction and the printed sigma disagree, the assumption that broke is 
 on the published version of this file. She did not name a stuck line; she named two
 floor defects instead:
 
-1. `oracle` was used in the first sentence and never defined. Fixed: the first bullet
-   now says what one is.
-2. `Budget:` was the wrong word for what the reader spends. Fixed: the cost is now
-   two plain bullets, and the word is gone.
+1. `oracle` was used in the first sentence and never defined. Fixed: it is defined
+   in the sentence that uses it.
+2. `Budget:` was the wrong word for what the reader spends. Fixed: the cost is two
+   plain bullets, and the word is gone.
+3. Her correction on the fix itself, same day: only the cost needed to be bullets. I
+   had cut the whole opening into a list and she said the rest read fine as prose. It
+   is prose again. A reader's report is a report, not a licence to rewrite what she
+   did not flag.
 
 Her overall verdict, her words: "easy to understand even when you don't code."
 
