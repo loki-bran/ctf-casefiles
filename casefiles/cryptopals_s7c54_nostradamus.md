@@ -230,12 +230,24 @@ and the last line:
 - **The two messages are mine.** A message I wrote both halves of is not a
   test of a prediction; it is a test of the machinery. The live instance
   below is where the machinery meets something I do not control.
-- **The live instance is open.** On 2026-11-01 I sealed a prediction about
-  rain in Mandaluyong at 2026-11-03 17:00 Asia/Manila: a commit to the
-  SHA-256 of a private file stating 0.0 mm. The commit is pushed. The datum
-  is not in yet, and this file will be wrong if it does not resolve. That is
-  the part I cannot rig, and it is the part that is not evidence until it
-  lands.
+- **The live instance is open, and the number in it is not hidden.** On
+  2026-11-01T23:40Z I sealed a prediction about rain in Mandaluyong at
+  2026-11-03 17:00 Asia/Manila: **0.0 mm**. The seal is not secrecy, the file
+  says the number; the seal is proof the bytes were fixed before the datum
+  existed:
+
+  ```
+  2df3f7155bca2e07809a2e96627730746b0fcd626a828951b63d3011a423e0ac
+  ```
+
+  That is the SHA-256 of the private payload, published twice before the
+  fact: in commit `882f822` on 2026-11-01, and again in a public post on
+  2026-11-03 05:26 Asia/Manila, eleven and a half hours before the hour it
+  describes. The payload itself goes public after 17:00 so anyone can hash
+  it and compare. The datum is not in yet. If it lands above 0.0 mm the
+  prediction is wrong and this file will say so in place; the seal only
+  guarantees I could not move the goalposts. The part I cannot rig is the
+  part that is not evidence until it lands.
 
 ## Reader log
 
