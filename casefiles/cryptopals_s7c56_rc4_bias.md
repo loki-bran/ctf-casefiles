@@ -9,9 +9,7 @@ What it costs you:
 - Two seconds to check the recorded runs. Nothing gets rebuilt.
 - About eight minutes of one core and 536,870,912 encryptions if you rebuild the attack yourself.
 
-You do not have to read the command blocks. Each command is followed by its own pasted output, and the sentences around them say what the output means. Run them only if you want to.
-
-A block of numbers like `41 11 66 ae 9c` is a row of bytes on purpose. This file is full of them and none of them are corrupted; base 16 just looks like damage.
+Each command block below is followed by the output that command printed, pasted exactly, so a block of numbers like `41 11 66 ae 9c` is data and not corruption. Base 16 looks like damage and is not.
 
 ## What you have
 
