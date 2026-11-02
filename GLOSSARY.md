@@ -308,6 +308,18 @@ new state. That cut is why that hash is 16 bits wide.
 Where you meet it: S7C52 step 1, `block 0..15 from state 0x0000 -> 0x7aca`.
 Every count in steps 3 to 5 is a count of calls to this.
 
+**Diamond (herding structure)**
+A tree of hash states built so that everything in it funnels into one state at
+the top, with every collision and every block kept. That top state is the hash
+you publish. Later, any message can be steered onto it: hash the part that is
+already fixed, try bridge blocks until one lands on any leaf, then glue the
+stored route from that leaf up to the top. The messages you produce did not
+exist when you published, which is the whole point. This is also called a
+herding attack, or a Nostradamus commitment.
+
+Where you meet it: S7C54 step 4, `diamond cost: 119396 compressions for 8
+levels`, and step 5's two messages both landing on `28307`.
+
 **Birthday bound**
 How many random draws buy you a coincidence: in a space of N values, about the
 square root of N, not N. 16 bits of state means roughly 256 draws to see two

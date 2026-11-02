@@ -671,6 +671,25 @@ CASES = [
         [],
     ),
    (
+        "S7C54 Nostradamus",
+        ["solvers/s7c54.py"],
+        [
+            "  ok   a different input gives a different value: True",
+            "  wrong move: 8 preimage scans, 8 hits, median 55650, min 3744, max 141202",
+            "  ok   every preimage scan found its target: True",
+            "  diamond cost: 119396 compressions for 8 levels",
+            "  ok   every route really lands on the published hash: True",
+            "  published hash: 28307",
+            "  ok   message A hashes to the published value: True",
+            "  ok   message B hashes to the published value: True",
+            "  ok   second build from the same seed: same hash, same routes: True",
+            "7 passed, 0 failed",
+        ],
+        {},
+        "Crypto",
+        [],
+    ),
+   (
         "crypto_10 hash dead end",
         ["solvers/hashroom.py"],
         [
@@ -745,6 +764,7 @@ DOCS = {
     "S7C51 compression ratio": "casefiles/cryptopals_s7c51_compression_ratio.md",
     "S7C52 iterated hash multicollisions": "casefiles/cryptopals_s7c52_multicollisions.md",
     "S7C53 expandable messages": "casefiles/cryptopals_s7c53_expandable_messages.md",
+    "S7C54 Nostradamus": "casefiles/cryptopals_s7c54_nostradamus.md",
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 

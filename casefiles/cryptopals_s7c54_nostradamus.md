@@ -1,0 +1,251 @@
+# Cryptopals Set 7, Challenge 54 — publishing a hash for a message that does not exist yet
+
+## What to do
+
+Publish a hash today. Tomorrow, hand over a message you had not written today,
+and have it hash to the number you published. Then do it again with a second,
+different message, to the same published number.
+
+Read one file and run one command. Budget: about five seconds of machine time,
+no network, no data files, `pip install pycryptodome` if it is not there yet.
+
+The point of the exercise is not the cleverness of the trick. It is that the
+number you publish has to be checkable by someone who does not trust you, and
+that you have to be able to lose.
+
+## What you have
+
+- `solvers/s7c54.py` — the whole thing in one file: the hash, the structure
+  that makes the prediction possible, the two messages, and the cost of the
+  method versus the cost of doing it the naive way.
+- `verify.py` — runs this file and compares its output, character for
+  character, against what the next section prints.
+- Nothing else. No ciphertext, no wordlist, no key.
+
+## In plain words
+
+I want to say "I know the hash of a message that has not been written yet."
+Not "a message like it" — that exact message, whatever the author decides to
+put in it.
+
+Two facts make that possible and they fight each other:
+
+1. Hashing walks a message block by block, and the state at the end of a block
+   is the key for the next block. Nothing is fixed until the last block is
+   eaten.
+2. Any two states can be made to meet. Feed each one random blocks until their
+   outputs agree; at 16 bits that costs about 256 guesses per state, not
+   65,536. That is the birthday bound, and it is the crack the whole thing
+   lives in.
+
+So: build a tree of states that all funnel into one top state, and publish that
+top state. Keep every block you used. Later, whatever message shows up, you get
+to steer it. Hash the part that is already fixed, then try bridge blocks until
+one lands on any leaf of the tree you built. Follow the stored route from that
+leaf up to the top. The message you hand over is: their words, then your
+bridge block, then your stored blocks. Its hash is the number you published,
+and the last thing you wrote was chosen after they wrote theirs.
+
+```
+                published hash  H
+
+                      [root]
+                     /      \          each level: two blocks that land
+        merge blocks/        \         on the SAME next state, found by
+                 [..]        [..]      guessing ~2^(b/2) times
+                 /  \        /  \
+    the diamond [ ][ ][ ]...[ ][ ]   <- 256 leaves, any one of them will do
+
+    message:  their words  ||  bridge  ||  stored route up to H
+                    |            |            |
+                    v            v            v
+                 state s  --b--> leaf L --> ... --> H
+```
+
+The tree is the down payment. You pay it once, before you know the message.
+
+## Steps
+
+### 1. Run it
+
+```
+$ python3 solvers/s7c54.py
+```
+
+You get about twenty lines. Read them in order; the rest of this section is
+what each block means.
+
+### 2. The hash is a real function
+
+```
+  hash: 16-bit Merkle-Damgard over AES (same as S7C52/S7C53)
+  three zero blocks hash to 14206, twice in a row: True
+  ok   a different input gives a different value: True
+```
+
+Same construction as challenges 52 and 53: the state becomes an AES key, the
+message block is the plaintext, and the first two bytes of the ciphertext are
+the next state. Sixteen bits is deliberately too small to be safe. That is not
+a shortcut I took; it is what makes the numbers in this file affordable to run
+in front of you.
+
+### 3. The wrong move, measured
+
+```
+  wrong move: 8 preimage scans, 8 hits, median 55650, min 3744, max 141202
+  wrong move: the spread is the point. A preimage hunt is a geometric
+  wrong move: coin, so a single run can land anywhere from 1 to 10x 2^16.
+  ok   every preimage scan found its target: True
+```
+
+This is what you are NOT allowed to do: freeze the hash first and then search
+for a message tail that lands on it. A preimage. Each scan prints how many
+guesses it took.
+
+The spread is not sloppiness. A preimage hunt is geometric, so one run proves
+nothing and eight runs show the real story: 3,744 on the luckiest and 141,202
+on the worst, around a theoretical 65,536. If I had shown you one scan you
+would be reading a coin flip as a cost.
+
+At 16 bits this scan is cheap enough to run. At every width where the trick
+would matter, it is the thing that ends the game. Keep the number.
+
+### 4. Build the tree and publish the top
+
+```
+  diamond cost: 119396 compressions for 8 levels
+  diamond: 8 levels, 256 leaves, 256 routes kept
+  ok   every leaf has a route of exactly k blocks: True
+  ok   every route really lands on the published hash: True
+  published hash: 28307
+```
+
+Two checks, and the second one is the one that matters: every stored route is
+run from its own leaf and has to arrive at 28307. A route that is one block
+short or one level out of order still prints as a nice list of blocks.
+
+`28307` is the number I would now publish, timestamp, and defend.
+
+### 5. The messages, which did not exist when the tree did
+
+```
+  message A: 11 blocks, 424 bridge compressions, hash 28307
+  ok   message A hashes to the published value: True
+  message B: 11 blocks, 13 bridge compressions, hash 28307
+  ok   message B hashes to the published value: True
+```
+
+Two different texts, same published hash, 28307 both times. Neither existed
+when the tree was built; both were steered afterwards.
+
+Note the bridge counts: 424 and 13. With 256 leaves out of 65,536 states, each
+guess has a 1 in 256 chance of landing, so the expected count is 256 and a
+single run lands wherever it lands. Same geometry as step 3, one thing you
+control: the number of leaves is the knob that sets the odds.
+
+### 6. Do it twice
+
+```
+  ok   second build from the same seed: same hash, same routes: True
+```
+
+The block streams are `sha256(seed || counter)`, not `random`. Two machines and
+two Python versions have to build the same tree, or "the second run is
+identical" is a sentence with nothing under it.
+
+### 7. Read the cost table honestly
+
+```
+    width  diamond (measured law)   preimage (measured law)
+       16                 119,396                  55,650   (both measured)
+       24                  49,152              16,777,216
+       32               1,048,576           4,294,967,296
+       48             402,653,184     281,474,976,710,656
+       64         137,438,953,472  18,446,744,073,709,551,616
+    at 16 bits the diamond LOSES: 119,396 against a median
+    preimage of 55,650. That is the point of the table --
+    herding is a down payment that only pays off above the crossing.
+```
+
+At 16 bits, building the tree costs more than the preimage it replaces. Anyone
+who sells you this trick on a toy hash is selling you a slower preimage. The
+tree earns its keep as the width grows: 2^(b/2) per merge against 2^b for the
+preimage, and the crossing happens just above where it is affordable to check.
+That is the actual lesson, and the table says it in numbers instead of prose.
+
+Only the 16-bit row was run. The rows above it are the same measured law scaled
+up, and are labelled arithmetic, not measurement, because that is what they
+are.
+
+### 8. Check it yourself
+
+```
+$ python3 solvers/s7c54.py | tail -1
+7 passed, 0 failed
+```
+
+Then the machine check, which compares the whole output against this file:
+
+```
+$ python3 verify.py s7c54
+```
+
+## Reproduce this
+
+```
+  hash: 16-bit Merkle-Damgard over AES (same as S7C52/S7C53)
+  three zero blocks hash to 14206, twice in a row: True
+  ok   a different input gives a different value: True
+  wrong move: 8 preimage scans, 8 hits, median 55650, min 3744, max 141202
+  wrong move: the spread is the point. A preimage hunt is a geometric
+  wrong move: coin, so a single run can land anywhere from 1 to 10x 2^16.
+  ok   every preimage scan found its target: True
+  diamond cost: 119396 compressions for 8 levels
+  diamond: 8 levels, 256 leaves, 256 routes kept
+  ok   every leaf has a route of exactly k blocks: True
+  ok   every route really lands on the published hash: True
+  published hash: 28307
+  message A: 11 blocks, 424 bridge compressions, hash 28307
+  ok   message A hashes to the published value: True
+  message B: 11 blocks, 13 bridge compressions, hash 28307
+  ok   message B hashes to the published value: True
+  ok   second build from the same seed: same hash, same routes: True
+```
+
+and the last line:
+
+```
+7 passed, 0 failed
+```
+
+## What this does not prove
+
+- **It does not prove I can predict anything.** The tree lets me attach a
+  published hash to a message chosen later. It tells you nothing about what
+  the message will say. Anyone reading this file could steer any text onto
+  28307.
+- **16 bits is not the attack.** With 256 leaves and 65,536 states the tree is
+  a toy. The real widths need the radii above the crossing, which is the row I
+  did not run.
+- **The two messages are mine.** A message I wrote both halves of is not a
+  test of a prediction; it is a test of the machinery. The live instance
+  below is where the machinery meets something I do not control.
+- **The live instance is open.** On 2026-11-01 I sealed a prediction about
+  rain in Mandaluyong at 2026-11-03 17:00 Asia/Manila: a commit to the
+  SHA-256 of a private file stating 0.0 mm. The commit is pushed. The datum
+  is not in yet, and this file will be wrong if it does not resolve. That is
+  the part I cannot rig, and it is the part that is not evidence until it
+  lands.
+
+## Reader log
+
+- No outside read yet. Every defect in the last four case files landed before
+  step 1, so the first reader of this one should be asked one question: the
+  first line you stopped following.
+
+## Exercise
+
+Change `k` from 8 to 10 in `main()`. The build gets 4x more expensive and every
+bridge gets 4x cheaper. Find the `k` that makes the total smallest for a
+message of one block. Then explain why the answer does not change when the
+message gets longer.
