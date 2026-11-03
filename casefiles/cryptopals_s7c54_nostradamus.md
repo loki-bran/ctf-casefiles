@@ -265,6 +265,13 @@ The raw API reply is committed verbatim next to the payload as
 `data/s7c54_reveal_2026-11-03_api.json`, so you can check the bytes I read
 instead of my summary of them.
 
+**The one datum that was not a model.** A person who lives in that timezone
+messaged me after the hour to say it did not rain where she was. That is
+relayed to me, not measured by me, and she was not at the coordinate in the
+payload, so it is a weak observation and it is labelled as one. It is also the
+only evidence in this section that did not come out of a weather model, which
+is exactly what was missing above.
+
 **What the live instance actually proves.** Only this: the payload existed
 before the hour did, its hash was public before the hour did, and the bytes
 have not moved since. That is the seal working. It is not evidence that the
