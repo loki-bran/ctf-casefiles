@@ -771,8 +771,9 @@ CASES = [
             "  ok   a crash is not a win either",
             "  ok   the argument position is found, not assumed",
             "  ok   wrote 1 into authorised and the flag came out",
-            "  ok   an address one slot off crashes instead of writing the right byte",
-            "7 passed, 0 failed",
+            "  ok   an address one slot past the slot the write names dies on the write",
+            "  ok   a crash names nothing: two different payload faults read the same",
+            "8 passed, 0 failed",
         ],
         {},
         "gcc",
@@ -1114,6 +1115,11 @@ def main():
     passed = results.count("PASS")
     skipped = results.count("SKIP")
     failed = results.count("FAIL")
+    # Counted before the glossary row is added below: the glossary check always
+    # passes, so a run where every case you asked for skipped still ends with
+    # passed=1 and used to exit 0. Dylan's report, 2026-11-03: "the word is
+    # honest, the exit code isn't." Nothing ran, so nothing was verified.
+    passed_cases = passed
     gproblems, gentries = glossary_wire()
     if gproblems:
         failed += 1
@@ -1131,6 +1137,9 @@ def main():
         print("one. Both are docs drift, and both are what this file is for.")
     if skipped:
         print("A SKIP means a dependency is missing, not that the case failed.")
+    if not passed_cases:
+        print("Nothing was verified: every case you asked for skipped. Exit 1.")
+        return 1
     return 0 if failed == 0 else 1
 
 

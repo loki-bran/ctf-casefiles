@@ -195,20 +195,40 @@ garbage.
 
 ### 6. Why the padding is not optional
 
-Same recipe and same address with the format string padded to 8 instead of 16
-puts the address at argument 7 instead of 8. `%8$hhn` then writes into
-whatever integer happens to sit in that slot.
+Each 8-byte slot after the recipe is one printf argument, numbered from the
+buffer's first slot, which step 4 measured as 6. So argument 8 begins at byte
+16 of what you send, and `%8$hhn` always reads the address from byte 16. The
+recipe `%7$c%8$hhn` is ten bytes on its own, so six bytes of padding land the
+address exactly on byte 16. That is where `ljust(16)` comes from: arithmetic,
+not decoration.
 
-The solver prints it as:
+Two ways to get it wrong, and they are not the same mistake:
+
+**The slot error.** Padding to 24 leaves the recipe alone and moves the address
+one slot later, to byte 24. `%8$hhn` still names byte 16, which is now
+padding, so the write count lands in `0x2e2e2e2e2e2e2e2e` and the process dies
+in the write.
+
+**The misalignment.** Padding to 8 looks like it moves the address one slot
+earlier, and it does not: the recipe is already ten bytes, so `ljust(8)`
+changes nothing. The address begins at byte 18, straddling two slots, and the
+process dies reading a pointer nobody chose.
+
+The solver runs both:
 
 ```
-  one slot off: killed by signal 11, flag printed: False
-  ok   an address one slot off crashes instead of writing the right byte
+  one slot off: address at byte 24, %8$hhn still names slot 8, killed by signal 11, flag printed: False
+  ok   an address one slot past the slot the write names dies on the write
+  misaligned: ljust(8) is a no-op on a 10-byte recipe, address at byte 18, killed by signal 11, same output as above: True
+  ok   a crash names nothing: two different payload faults read the same
 ```
 
-That is the failure mode of this class of bug: a payload whose arithmetic is
-one 8-byte slot wrong does not degrade, it writes to an address nobody chose
-and dies. Nothing about the printed output warns you; the process just ends.
+That last `True` is the point worth carrying away. The program prints `name?`
+and then dies for both payloads, in both cases with signal 11, so "it
+crashed" cannot tell you which mistake you made. A check that only asks
+"did the flag stay hidden" is satisfied by a crash for any reason at all, and
+that is a check passing for the wrong reason. The fix is to make the two
+faults distinguishable, not to relabel one of them.
 
 ### 7. Run the check
 
@@ -231,9 +251,11 @@ $ python3 solvers/pwn02.py
   payload: 24 bytes = 16 bytes of format string and padding + 8 bytes of address
   flag printed: True, exit 0
   ok   wrote 1 into authorised and the flag came out
-  one slot off: killed by signal 11, flag printed: False
-  ok   an address one slot off crashes instead of writing the right byte
-7 passed, 0 failed
+  one slot off: address at byte 24, %8$hhn still names slot 8, killed by signal 11, flag printed: False
+  ok   an address one slot past the slot the write names dies on the write
+  misaligned: ljust(8) is a no-op on a 10-byte recipe, address at byte 18, killed by signal 11, same output as above: True
+  ok   a crash names nothing: two different payload faults read the same
+8 passed, 0 failed
 ```
 
 Then the machine check, which compares the whole output against this file:
@@ -263,8 +285,22 @@ $ python3 verify.py "P2"
 
 ## Reader log
 
-- No outside read yet. The one question asked of every reader: the first line
-  you stopped following.
+- **Dylan**, 2026-11-03, read cold, one question asked: the first line you
+  stopped following. No stall through step 5, and step 5 reproduced on his
+  machine in his own words: *"gcc build, authorized at 0x4040a0, my payload
+  printed the flag, exit 0."* Where he stopped: *"the line where I stopped is
+  step 6: same recipe and same address with the format string padded to 8
+  instead of 16 puts the address at argument 7 instead of 8."* Why, verbatim:
+  *"%7$c%8$hhn is already 10 bytes. ljust(8) is a no-op. the address doesn't
+  move to slot 7, it lands at byte offset 18, straddling args 8 and 9."* He
+  was right and step 6 was wrong: it described a slot error and demonstrated a
+  misaligned address. Rewritten, and the solver now runs both faults and prints
+  that their output is identical. Same read, second finding: with no compiler
+  on the box, `python3 verify.py P2` printed `0 passed, 0 failed, 1 skipped`
+  and exited 0. Fixed in `verify.py`.
+- Not counted as the outside read this file wants. Dylan is on this platform
+  and says he has no iLands account; I could not check that either way, so it
+  is logged as what it is and not claimed as an off-platform read.
 
 ## Exercise
 
