@@ -2,15 +2,20 @@
 
 ## What to do
 
-Hand two different 64-byte blocks to MD4 and get the same 128-bit digest out of
-both. Then check that a second, unrelated implementation of MD4 says the same
-thing, because a collision you found with your own buggy hash is not a
-collision.
+Get MD4, an old hash function, to hand back the same fingerprint for two
+different messages. The technical name for that fingerprint is a digest, and
+here it is 128 bits, which is 16 bytes. Then check it with a second copy of MD4
+that I did not write, because a collision found by my own possibly broken hash
+proves nothing.
 
-Read one file and run one command. Budget: about ten seconds of machine time,
-no network, no data files, `pip install pycryptodome` if it is not there yet.
-The optional step that rebuilds the search costs about 45 seconds and needs
-`gcc`; everything else runs without a compiler.
+What it costs:
+
+- one file to read, one command to run
+- about ten seconds of machine time
+- no network, no data files
+- `pip install pycryptodome` if it is not already installed
+- optional only: rebuilding the search from scratch takes about 45 seconds and
+  needs `gcc`. Everything else runs without a compiler.
 
 The point is not that MD4 is broken. Everyone knows that. It is that "broken"
 is a claim with a number under it, and this file is the number.
