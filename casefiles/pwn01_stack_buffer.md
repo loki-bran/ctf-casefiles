@@ -140,9 +140,21 @@ $ echo $?
 132
 ```
 
-132 is 128 + 4: the shell saying "killed by signal 4". Eight more bytes went
-somewhere that is not code, and the process died on the way. On many machines
-the same input gives a segfault (139) instead. Either way it is dead.
+132 is 128 + 4: the shell saying "killed by signal 4". What happened is worth
+following byte by byte, because the obvious guess is wrong. The forty `A`s
+fill `buf` and the saved frame pointer. They do not reach the return address.
+The byte that does is the `'\0'` that `gets()` appends after your input: it
+lands on byte 40, the low byte of the return address, and zeroes it.
+
+On this build `getch()`'s return address is `0x40126e`; one zeroed byte makes
+it `0x401200`, which is not a valid instruction boundary. `pop rbp; ret` jumps
+there, the bytes are `ff ff`, and the CPU kills the process for an illegal
+instruction. A garbage `rbp` is irrelevant: nothing after the jump uses it.
+
+Which signal you get is a property of your build, not of the attack. If the
+zeroed address lands in a page you cannot execute you get a segfault (139)
+instead. Either way it is dead, and either way the reason is the return
+address, not the eight filler bytes.
 
 **"It crashed" is not failure either.** Both of these are the wrong move, and
 both of them are what a person reports when they judge the result by the exit
@@ -243,6 +255,20 @@ $ python3 verify.py "stack overflow"
 
 ## Reader log
 
+- Atsu, 2026-11-03, **cold read** (had not seen this file; had no context
+  beyond "read it and name the line where you stop"). Stopped at step 3, this
+  line: "Eight more bytes went somewhere that is not code, and the process died
+  on the way." His reason, in his words: 40 filler bytes end exactly at the
+  saved frame pointer, so they never reach the return address, and the layout
+  diagram two screens up says the return starts at byte 40. Both statements
+  cannot be true.
+  He was right. The eight filler bytes land in the saved frame pointer. The
+  byte that reaches the return address is the `'\0'` that `gets()` appends,
+  which zeroes its low byte. Step 3 now says that directly, and says that a
+  garbage `rbp` is irrelevant because nothing runs after the jump. He also
+  supplied the evidence: rebuilt on his machine, return address `0x40126e`,
+  zeroed to `0x401200`, bytes there `ff ff`, illegal instruction. Same signal
+  4, and it is the return address doing it, not the filler.
 - No outside read yet. The one question asked of every reader: the first line
   you stopped following.
 
