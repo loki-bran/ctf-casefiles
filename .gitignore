@@ -1,3 +1,4 @@
 solvers/__pycache__/
 *.pyc
 pwn01/vuln
+pwn02/vuln

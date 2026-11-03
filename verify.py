@@ -761,6 +761,22 @@ CASES = [
         {},
         "gcc",
     ),
+    (
+        "P2 printf writes into a variable it was only reading",
+        ["solvers/pwn02.py"],
+        [
+            "  ok   the program never prints the flag without authorization",
+            "  ok   a clean exit proves nothing: no crash, no flag",
+            "  ok   leaked addresses look like progress and are not the flag",
+            "  ok   a crash is not a win either",
+            "  ok   the argument position is found, not assumed",
+            "  ok   wrote 1 into authorised and the flag came out",
+            "  ok   an address one slot off crashes instead of writing the right byte",
+            "7 passed, 0 failed",
+        ],
+        {},
+        "gcc",
+    ),
 ]
 # The bytes each case is allowed to read, pinned by sha256.
 #
@@ -796,6 +812,8 @@ DATA_SHA = {
 # doc_drift() compares the two now, so either side moving is a FAIL.
 DOCS = {
     "P1 stack overflow, return to win": "casefiles/pwn01_stack_buffer.md",
+    "P2 printf writes into a variable it was only reading":
+        "casefiles/pwn02_format_string.md",
     "S1C6 repeating-key XOR": "casefiles/cryptopals_s1c6_repeating_xor.md",
     "S2C12 ECB byte-at-a-time": "casefiles/cryptopals_s2c12_ecb_byteatatime.md",
     "S3C17 CBC padding oracle": "casefiles/cryptopals_s3c17_padding_oracle.md",
