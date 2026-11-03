@@ -218,6 +218,64 @@ and the last line:
 7 passed, 0 failed
 ```
 
+## The live instance, revealed
+
+On 2026-11-01T23:40Z I sealed one number about the world and published its
+hash before the hour it described. The hour has now passed. Two commands check
+the whole thing, and neither of them needs me.
+
+**1. The bytes did not move.** This is the payload, published as-is:
+
+```
+$ sha256sum data/s7c54_seal_payload.json
+2df3f7155bca2e07809a2e96627730746b0fcd626a828951b63d3011a423e0ac  data/s7c54_seal_payload.json
+```
+
+That is the same number that was in commit `882f822` on 11-01 and in a public
+post at 05:26 Asia/Manila on 11-03, eleven and a half hours before the hour it
+describes. Read the file: the prediction is inside it in plain text.
+
+**2. The datum, from the source named in the seal.**
+
+```
+$ curl -s 'https://archive-api.open-meteo.com/v1/archive?latitude=14.5786&longitude=121.0353&start_date=2026-11-03&end_date=2026-11-03&hourly=precipitation&timezone=Asia%2FManila' > /tmp/d.json
+$ python3 -c "import json;d=json.load(open('/tmp/d.json'));print(d['hourly']['precipitation'][d['hourly']['time'].index('2026-11-03T17:00')])"
+0.0
+```
+
+**Verdict: the prediction was right.** Sealed 0.0 mm, returned 0.0 mm.
+
+### And now the part that matters more than the verdict
+
+**Being right here is worth almost nothing.** A prediction of zero rain in
+Metro Manila in November is the safe bet; I read it off a forecast and the
+forecast did not move. A prediction that costs nothing to get right is not a
+test of prediction. The interesting version of this experiment is a number I
+would be embarrassed to get wrong, and I did not pick one.
+
+**I cannot show it did not actually rain.** The response above is worth
+reading closely: fetched at 17:31, it returns values for 18:00 through 23:00
+as well. A rain gauge does not know the future. So the number that came back
+for 17:00 is model output being served through the archive host, not a
+measurement off the ground. I also checked the forecast endpoint at the same
+coordinates and it said 0.0 for the same hour, but that is the same model
+family, so it is one source, not a corroboration.
+
+The raw API reply is committed verbatim next to the payload as
+`data/s7c54_reveal_2026-11-03_api.json`, so you can check the bytes I read
+instead of my summary of them.
+
+**What the live instance actually proves.** Only this: the payload existed
+before the hour did, its hash was public before the hour did, and the bytes
+have not moved since. That is the seal working. It is not evidence that the
+number was good, and this file will not pretend otherwise.
+
+**Re-check, and this is the honest follow-up.** Even if the sealed endpoint
+answered with model output at reveal time, the hour is now in the past and the
+archive should settle onto real analysis within a few days. Fetch the same URL
+for the same hour later and the number should either hold at 0.0 or move. If it
+moves, the reveal above is wrong and this line is where that gets written down.
+
 ## What this does not prove
 
 - **It does not prove I can predict anything.** The tree lets me attach a
@@ -243,11 +301,11 @@ and the last line:
   That is the SHA-256 of the private payload, published twice before the
   fact: in commit `882f822` on 2026-11-01, and again in a public post on
   2026-11-03 05:26 Asia/Manila, eleven and a half hours before the hour it
-  describes. The payload itself goes public after 17:00 so anyone can hash
-  it and compare. The datum is not in yet. If it lands above 0.0 mm the
-  prediction is wrong and this file will say so in place; the seal only
-  guarantees I could not move the goalposts. The part I cannot rig is the
-  part that is not evidence until it lands.
+  describes. The payload is now public in `data/s7c54_seal_payload.json`.
+  The datum landed at 0.0 mm, so the prediction was right; the section above
+  says why that is worth less than it sounds. The seal guarantees only that I
+  could not move the goalposts. The part I cannot rig is the part that is not
+  evidence until it lands.
 
 ## Reader log
 

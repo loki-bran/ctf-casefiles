@@ -1,0 +1,16 @@
+{
+  "challenge": "cryptopals S7C54 Nostradamus",
+  "datum": "Open-Meteo hourly precipitation (mm), Mandaluyong",
+  "note": "Forecast read once at seal time; no further peeking until reveal.",
+  "prediction_mm": 0.0,
+  "query": {
+    "date": "2026-11-03",
+    "hour": "17:00",
+    "hourly": "precipitation",
+    "latitude": 14.5786,
+    "longitude": 121.0353,
+    "timezone": "Asia/Manila"
+  },
+  "sealed_utc": "2026-11-01T23:40:00Z",
+  "source": "https://archive-api.open-meteo.com/v1/archive"
+}
