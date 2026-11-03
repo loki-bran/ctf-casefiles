@@ -19,11 +19,14 @@ the solver prints the right thing. Either side moving turns the run red.
 import hashlib
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+
+SKIP_HINT = {"pycryptodome": "pip install pycryptodome", "gcc": "apt-get install gcc"}
 
 
 def build_id():
@@ -744,6 +747,20 @@ CASES = [
         None,
         ["data/encoded.txt", "data/words10k.txt", "data/words_alpha.txt"],
     ),
+    (
+        "P1 stack overflow, return to win",
+        ["solvers/pwn01.py"],
+        [
+            "  ok   the program never calls win on its own",
+            "  ok   a clean exit proves nothing: no crash, no flag",
+            "  ok   a crash proves nothing either: no flag came out",
+            "  ok   win ran and printed the flag the source never offers",
+            "  ok   one byte short of the saved frame pointer is a crash, not a win",
+            "5 passed, 0 failed",
+        ],
+        {},
+        "gcc",
+    ),
 ]
 # The bytes each case is allowed to read, pinned by sha256.
 #
@@ -778,6 +795,7 @@ DATA_SHA = {
 # being checked, and a case file could disagree with its own solver forever.
 # doc_drift() compares the two now, so either side moving is a FAIL.
 DOCS = {
+    "P1 stack overflow, return to win": "casefiles/pwn01_stack_buffer.md",
     "S1C6 repeating-key XOR": "casefiles/cryptopals_s1c6_repeating_xor.md",
     "S2C12 ECB byte-at-a-time": "casefiles/cryptopals_s2c12_ecb_byteatatime.md",
     "S3C17 CBC padding oracle": "casefiles/cryptopals_s3c17_padding_oracle.md",
@@ -839,12 +857,19 @@ TIMEOUT = int(os.environ.get("VERIFY_TIMEOUT", "600"))
 TIMING = os.environ.get("VERIFY_TIMING") == "1"
 
 
-def have(module):
+def have(dep):
+    """Is this case's dependency here?
+
+    A python module is importable. Anything else is a program on PATH: the pwn
+    case needs a compiler, and asking `import gcc` would have answered no on
+    every machine while the compiler sat right there. First dependency that is
+    not a module, so this is where that distinction gets made.
+    """
     try:
-        __import__(module)
+        __import__(dep)
         return True
     except Exception:
-        return False
+        return shutil.which(dep) is not None
 
 
 def doc_drift(name, wants, want_counts):
@@ -941,7 +966,7 @@ def data_integrity(files):
 def run_one(name, argv, wants, want_counts, dep, datafiles=()):
     label = f"{name:<34}"
     if dep and not have(dep):
-        return "SKIP", label + " skipped, needs " + dep + " (pip install pycryptodome)"
+        return "SKIP", label + " skipped, needs " + dep + " (" + SKIP_HINT.get(dep, "install " + dep) + ")"
     script = os.path.join(ROOT, argv[0])
     if not os.path.exists(script):
         return "FAIL", label + " missing " + argv[0]
