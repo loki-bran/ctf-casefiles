@@ -269,8 +269,8 @@ $ python3 verify.py "stack overflow"
   supplied the evidence: rebuilt on his machine, return address `0x40126e`,
   zeroed to `0x401200`, bytes there `ff ff`, illegal instruction. Same signal
   4, and it is the return address doing it, not the filler.
-- No outside read yet. The one question asked of every reader: the first line
-  you stopped following.
+- One outside read so far, above, and it was cold. The one question asked of
+  every reader: the first line you stopped following.
 
 ## Exercise
 
