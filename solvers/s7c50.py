@@ -20,6 +20,8 @@ CBC-MAC without the key, and once the key is public the "hash" it produces is
 not a one-way function at all.
 """
 
+import string
+
 from Crypto.Cipher import AES
 
 KEY = b"YELLOW SUBMARINE"
@@ -77,6 +79,48 @@ def forge():
     return ALERT + x, x
 
 
+def exercise():
+    """Why the 0x0a check in step 4 is load-bearing, and why flipping it alone
+    changes nothing.
+
+    The forced block is a function of the prefix, so the shipped forgery has
+    exactly one tail and it contains no 0x0a. Allowing 0x0a in the check
+    therefore cannot change the file: there is nothing for the check to reject.
+    To see a tail that breaks the script you have to move the prefix. This
+    search is deterministic (base-52 counter over a fixed alphabet), so the
+    second block below is the same bytes on any machine.
+    """
+    padblock = bytes([16]) * 16
+    target = xor(dec(bytes.fromhex(PUBLISHED)), padblock)
+    fixed = dec(target)
+    alphabet = string.ascii_letters + " "
+
+    def body(n):
+        out = []
+        for _ in range(20):
+            out.append(alphabet[n % len(alphabet)])
+            n //= len(alphabet)
+        return "".join(out)
+
+    for n in range(20000):
+        prefix = ("alert('%s');//" % body(n)).encode()
+        x = xor(chain(prefix), fixed)
+        i = x.find(b"\x0a")
+        if i >= 0 and all(32 <= b < 127 for b in x[i + 1:]) and x[i + 1:]:
+            digest = cbc_mac(prefix + x).hex()
+            tail = xor(chain(ALERT), fixed)
+            print("exercise: the 0x0a check is load-bearing")
+            print("  shipped tail          : no 0x0a, so allowing 0x0a changes nothing"
+                  if not any(b in (0x0A, 0x0D) for b in tail) else
+                  "  shipped tail          : contains a line terminator")
+            print("  searched prefix       : %s" % prefix.decode())
+            print("  forced block          : %s  contains 0x0a: True" % x.hex())
+            print("  MAC                   : %s  == published: %s"
+                  % (digest, digest == PUBLISHED))
+            return
+    print("exercise: no prefix found in the search bound")
+
+
 def main():
     print("victim         : %d bytes, PKCS#7 adds %d -> %d bytes"
           % (len(VICTIM), 16 - len(VICTIM) % 16, len(pkcs7(VICTIM))))
@@ -122,6 +166,8 @@ def main():
     print("Both runs equal the published hash. The file is %d bytes of valid"
           % len(forged))
     print("JavaScript: the forged bytes sit inside a // comment that runs to EOF.")
+    print()
+    exercise()
 
 
 if __name__ == "__main__":
