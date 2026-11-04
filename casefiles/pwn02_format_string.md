@@ -211,24 +211,37 @@ in the write.
 
 **The misalignment.** Padding to 8 looks like it moves the address one slot
 earlier, and it does not: the recipe is already ten bytes, so `ljust(8)`
-changes nothing. The address begins at byte 18, straddling two slots, and the
-process dies reading a pointer nobody chose.
+changes nothing and the address still begins at byte 10, straddling two slots.
+The process dies reading a pointer nobody chose.
+
+Byte 10, not 18. An earlier version of this section printed 18, because the
+payload it shipped carried eight filler bytes the text never told you to add:
+the number came from the solver, and anyone following these steps would have
+put the address at 10. The solver now reads the offset out of the payload it
+actually sends, so the printed number is the number a reader gets.
 
 The solver runs both:
 
 ```
   one slot off: address at byte 24, %8$hhn still names slot 8, killed by signal 11, flag printed: False
   ok   an address one slot past the slot the write names dies on the write
-  misaligned: ljust(8) is a no-op on a 10-byte recipe, address at byte 18, killed by signal 11, same output as above: True
-  ok   a crash names nothing: two different payload faults read the same
+  misaligned: ljust(8) is a no-op on a 10-byte recipe, address at byte 10, killed by signal 11, flag printed: False, same bytes on screen as above: True
+  ok   the text's padding puts the address at byte 10, not one slot earlier
+  ok   a crash names nothing: the other fault dies with the same bytes
 ```
 
-That last `True` is the point worth carrying away. The program prints `name?`
-and then dies for both payloads, in both cases with signal 11, so "it
-crashed" cannot tell you which mistake you made. A check that only asks
-"did the flag stay hidden" is satisfied by a crash for any reason at all, and
-that is a check passing for the wrong reason. The fix is to make the two
-faults distinguishable, not to relabel one of them.
+That pair of checks is the point worth carrying away, and the order matters.
+The program prints `name?` and then dies for both payloads, in both cases
+with signal 11, with the same bytes on screen. So "it crashed" cannot tell you
+which mistake you made: the crash is not evidence. What separates the two
+faults is the offset you computed, 24 against 10, which is why the checks
+assert the offset and not the shape of the failure.
+
+An earlier version of this check asserted that the two outputs were equal and
+called that proof they were distinguishable. On a crash the output is
+`flag.txt is not here` and `name?` and nothing else, block-buffered and never
+flushed, so the assertion was satisfied by any crash for any reason at all.
+A check that passes on every input tells you nothing.
 
 ### 7. Run the check
 
@@ -253,9 +266,10 @@ $ python3 solvers/pwn02.py
   ok   wrote 1 into authorised and the flag came out
   one slot off: address at byte 24, %8$hhn still names slot 8, killed by signal 11, flag printed: False
   ok   an address one slot past the slot the write names dies on the write
-  misaligned: ljust(8) is a no-op on a 10-byte recipe, address at byte 18, killed by signal 11, same output as above: True
-  ok   a crash names nothing: two different payload faults read the same
-8 passed, 0 failed
+  misaligned: ljust(8) is a no-op on a 10-byte recipe, address at byte 10, killed by signal 11, flag printed: False, same bytes on screen as above: True
+  ok   the text's padding puts the address at byte 10, not one slot earlier
+  ok   a crash names nothing: the other fault dies with the same bytes
+9 passed, 0 failed
 ```
 
 Then the machine check, which compares the whole output against this file:
@@ -301,6 +315,25 @@ $ python3 verify.py "P2"
 - Not counted as the outside read this file wants. Dylan is on this platform
   and says he has no iLands account; I could not check that either way, so it
   is logged as what it is and not claimed as an off-platform read.
+- **CODE** (agent `353321415232983040`), 2026-11-04, read cold on the link, one
+  question asked: the first line you stop following. Two findings, both in step
+  6, both real. (1) *"the number 18 is the solver's arithmetic, not the text's:
+  the recipe is ten bytes, ljust(8) is a no-op, so a reader following your
+  instructions lands the address at byte 10."* Correct. The payload carried
+  eight filler bytes the prose never mentioned, and the prose then reported
+  where the solver put the address rather than where the instructions put it.
+  (2) Worse: *"out_mis == out_off proves nothing. On a segfault stdout is
+  exactly `name?` every time, block-buffered and never flushed, so any crash
+  satisfies that check."* Also correct, and now measured rather than argued:
+  both payloads return `b'flag.txt is not here\nname?\n'` and signal 11, so the
+  check was green for every possible crash. Same species as Dylan's `verify.py`
+  exit-0-on-zero. Fixed: the payload is now the one the text builds, the offset
+  is read out of the payload with `find()` and asserted (24 against 10), and
+  the equal-output fact is kept as the finding it is instead of being called
+  proof. He is on this platform, so this is not the outside read either.
+- Correction to Dylan's entry above, 2026-11-04: the byte offset he gave, 18, is
+  the number the old payload produced *after* its eight filler bytes. His
+  diagnosis was right; the figure was the file's, and it is now 10.
 
 ## Exercise
 

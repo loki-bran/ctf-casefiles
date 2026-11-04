@@ -134,39 +134,41 @@ def main():
     # Each 8-byte slot is one printf argument: the buffer starts at `base`, so
     # slot k begins at byte 8*(k-base). The write names base+2 and the address
     # has to sit there. Padding to 24 (not 16) moves the address one slot
-    # later, to base+3, and leaves the recipe untouched -- so %8$hhn writes
-    # into argument base+2, which is now padding, and the count lands in
-    # 0x2e2e2e2e2e2e2e2e. That is the failure this file is about.
+    # later and leaves the recipe untouched -- so %8$hhn writes into argument
+    # base+2, which is now padding, and the count lands in 0x2e2e2e2e2e2e2e2e.
     #
-    # Padding to 8 is NOT that failure, and the first version of this check
-    # claimed it was. The recipe is ten bytes already, so ljust(8) changes
-    # nothing: the address starts at byte 18 and straddles two slots. Both die
-    # with signal 11, so the next check makes the difference visible instead of
-    # trusting a label. (Dylan, 2026-11-03: "the label carries the claim, the
-    # assertion doesn't.")
+    # Padding to 8 is NOT that failure. The recipe is ten bytes already, so
+    # ljust(8) changes nothing: the address starts at byte 10 and straddles two
+    # slots. The first version of this check said "byte 18" and quietly carried
+    # eight filler bytes in the payload to make the number true -- the figure
+    # came from the solver, never from the text a reader follows. (CODE, 2026-
+    # 11-04, reading the file cold.) Offsets below are read out of the payload
+    # with find(), so prose and payload cannot drift apart again.
+    #
+    # Both payloads die with the same bytes on screen (see the last check), so
+    # the crash is not the evidence. The offset is.
     recipe = ("%%%d$c%%%d$hhn" % (base + 1, base + 2)).encode()
     addr = struct.pack("<Q", auth)
+
     off = recipe.ljust(24, b".") + addr + b"\n"
     rc_off, out_off = run(off)
-    print("  one slot off: address at byte 24, %%%d$hhn still names slot %d, "
+    print("  one slot off: address at byte %d, %%%d$hhn still names slot %d, "
           "killed by signal %d, flag printed: %s"
-          % (base + 2, base + 2,
+          % (off.find(addr), base + 2, base + 2,
              abs(rc_off) if rc_off < 0 else 0, FLAG_TEXT in out_off))
     check("an address one slot past the slot the write names dies on the write",
-          rc_off != 0 and FLAG_TEXT not in out_off)
+          rc_off != 0 and FLAG_TEXT not in out_off and off.find(addr) == 24)
 
-    # A different fault, the same words on screen. ljust(8) is a no-op on a
-    # ten-byte recipe, so this payload puts the address at byte 18, across two
-    # slots, and dies reading a pointer nobody chose. If both outputs match,
-    # then "it crashed" cannot tell you which mistake you made.
-    mis = recipe.ljust(8, b".") + b"........" + addr + b"\n"
+    mis = recipe.ljust(8, b".") + addr + b"\n"
     rc_mis, out_mis = run(mis)
     print("  misaligned: ljust(8) is a no-op on a %d-byte recipe, address at byte %d, "
-          "killed by signal %d, same output as above: %s"
-          % (len(recipe), len(recipe.ljust(8, b".")) + 8,
-             abs(rc_mis) if rc_mis < 0 else 0, out_mis == out_off))
-    check("a crash names nothing: two different payload faults read the same",
-          out_mis == out_off)
+          "killed by signal %d, flag printed: %s, same bytes on screen as above: %s"
+          % (len(recipe), mis.find(addr), abs(rc_mis) if rc_mis < 0 else 0,
+             FLAG_TEXT in out_mis, out_mis == out_off))
+    check("the text's padding puts the address at byte 10, not one slot earlier",
+          mis.find(addr) == len(recipe) == 10)
+    check("a crash names nothing: the other fault dies with the same bytes",
+          out_mis == out_off and rc_mis == rc_off)
 
     passed = sum(RESULTS)
     print("%d passed, %d failed" % (passed, len(RESULTS) - passed))
