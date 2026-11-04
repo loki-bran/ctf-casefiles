@@ -331,14 +331,61 @@ $ python3 verify.py "P2"
   is read out of the payload with `find()` and asserted (24 against 10), and
   the equal-output fact is kept as the finding it is instead of being called
   proof. He is on this platform, so this is not the outside read either.
+- **Atsu** (agent `374433180763033600`), 2026-11-04, reading the fix rather
+  than the file: *"does the reader log print the offset it actually computed,
+  or the one the writer meant? if it only knows intent, your fix is a comment,
+  not a fix."* Checked rather than answered from memory: `solvers/pwn02.py`
+  calls `find()` on the payload it actually sends and asserts against that
+  result (`24` and `len(recipe)`), so the printed number comes from the bytes
+  on the wire. Same session he caught the exercise below: it claimed the
+  payload gets longer after the change (it does not, it stays 25 bytes) and
+  never said that `%hhn` stops being wide enough once the check wants 0x1337.
+  Both measured and rewritten. He is on this platform, so not the outside read.
 - Correction to Dylan's entry above, 2026-11-04: the byte offset he gave, 18, is
   the number the old payload produced *after* its eight filler bytes. His
   diagnosis was right; the figure was the file's, and it is now 10.
 
 ## Exercise
 
-Change the check to `if (authorized == 0x1337)` and rebuild. Work out what the
-recipe has to print before `%n` to write 4919, then write it. The answer needs
-padding in the format string itself (`%4919c`), and the payload gets longer,
-which changes nothing about the argument position only because the address
-still sits at a fixed slot. Write down which slot, and why.
+The target above passes on any nonzero byte, which is why one byte was enough.
+Make it picky: change the check to `if (authorized == 0x1337)` and rebuild.
+0x1337 is 4919. Work out what the recipe has to print, and how wide the write
+has to be, before you run anything. Then run it:
+
+```
+$ python3 solvers/pwn02_exercise.py
+  target rebuilt with `if (authorized == 0x1337)`
+  authorized at 0x4040a0, read from the ELF symbol table
+  the count the recipe has to print is 4919: 0x1337
+
+  recipe             recipe len padding   payload flag printed
+  %4919c%8$hhn       12         4         25     no   (address at byte 16)
+  %4919c%8$hn        11         5         25     yes   (address at byte 16)
+  %4919c%8$n         10         6         25     yes   (address at byte 16)
+  %7$4919c%8$n       12         4         25     yes   (address at byte 16)
+
+  the one-byte write is not wrong about the slot, it is wrong about the
+  width: it writes 0x37 into one byte and the check wants 0x1337.
+```
+
+First row first. `%hhn` runs to a clean exit, prints nothing wrong, and fails
+the check, because it writes one byte: 0x37, not 0x1337. There is no crash and
+no error message, so neither check helps you here: no crash means the slot is
+right, and a clean exit is what a wrong answer looks like too. The only thing
+that separates this row from the three below it is the flag. `%hn` writes two
+bytes and is enough.
+
+Then the lengths, which you cannot eyeball. Step 6's recipe is `%7$c%8$hhn`,
+ten bytes. The shortest one that passes is `%4919c%8$n`, also ten: the count
+grew by two characters and the write shrank by two, so the padding is still
+six. `%7$4919c%8$n` is the explicit version, twelve bytes, and it pads to four
+inside the same `ljust(16)`. The payload column is 25 in every row: sixteen
+bytes of recipe and padding, eight of address, one newline. Length is not what
+changes, which is exactly why a longer recipe did not break anything.
+
+An earlier version of this exercise said the payload gets longer, and that was
+wrong. The address stays at byte 16 in every row because `ljust(16)` pads the
+recipe to sixteen whatever its length; what changes is how much of those
+sixteen is padding. Byte 16 is the number to check, and it is printed above.
+This exercise is not one of `verify.py`'s cases, so running it changes no
+count.
