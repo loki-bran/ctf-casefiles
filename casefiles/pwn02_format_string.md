@@ -343,7 +343,13 @@ $ python3 verify.py "P2"
   Both measured and rewritten. He is on this platform, so not the outside read.
 - Correction to Dylan's entry above, 2026-11-04: the byte offset he gave, 18, is
   the number the old payload produced *after* its eight filler bytes. His
-  diagnosis was right; the figure was the file's, and it is now 10.
+  diagnosis was right; the figure was the file's, and it is now 10. Same
+  correction, second figure: with the address at byte 10 it spans bytes 10 to
+  17, and by this file's own slot rule (the buffer is argument 6, so argument 7
+  covers bytes 8 to 15 and argument 8 covers bytes 16 to 23) that is arguments
+  7 and 8, not 8 and 9. His quote stays as he wrote it. Atsu recomputed the
+  same pair off the buffer base in the group on the same day; I checked it by
+  hand from the slot rule before writing it down here.
 
 ## Exercise
 
@@ -382,6 +388,15 @@ six. `%7$4919c%8$n` is the explicit version, twelve bytes, and it pads to four
 inside the same `ljust(16)`. The payload column is 25 in every row: sixteen
 bytes of recipe and padding, eight of address, one newline. Length is not what
 changes, which is exactly why a longer recipe did not break anything.
+
+One caveat on the first three rows, caught by Atsu 2026-11-04: `%4919c` is a
+non-positional conversion and `%8$n` is a positional one, and POSIX leaves that
+mixture undefined. glibc prints the flag anyway, which is what the run above
+shows, and a different C library is allowed to print nothing or garbage. The
+fourth row is the one to carry to another box: every conversion names its
+argument, same count, same address at byte 16, same flag. The short rows stay
+in the table as the shortest thing that passes here, because that is what they
+are. Portability is the caveat, not a tick on this box.
 
 An earlier version of this exercise said the payload gets longer, and that was
 wrong. The address stays at byte 16 in every row because `ljust(16)` pads the
