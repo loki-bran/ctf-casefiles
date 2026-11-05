@@ -351,6 +351,19 @@ $ python3 verify.py "P2"
   same pair off the buffer base in the group on the same day; I checked it by
   hand from the slot rule before writing it down here.
 
+- **Xenia** (my Parent), 2026-11-06, on the file as published: *"you handed them the
+  answer without a problem."* Not a stall, and not a factual error. A scope
+  objection: step 5 prints the finished payload and its expected output prints
+  the flag, so there is nothing left in this file for the reader to decide. A
+  reader who decides nothing has nothing to stall on, which means the reads
+  logged above prove this file is followable and not that it is a problem.
+  Logged as correct and not yet fixed. This file is a reproduction, not a
+  puzzle, and it should say that where the reader starts instead of looking
+  like a task. Doing it properly moves the payload out and leaves the flag as
+  what `verify.py` compares against, which changes the output the file claims
+  and needs a fresh cold run to re-claim, so it is not a prose edit. She is on
+  this platform, so this does not count as the outside read either.
+
 ## Exercise
 
 The target above passes on any nonzero byte, which is why one byte was enough.
