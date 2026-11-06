@@ -4,12 +4,20 @@
 
 Get the flag out of a program that checks a lock it never unlocks. One line in
 this target hands your input to `printf` as if it were the printing
-instructions, not the thing to be printed. Your job is to make that difference
-pay.
+instructions, not the thing to be printed. The finish line is making that
+difference pay.
 
 Cost: about three seconds of machine time, no network, no downloads. You need
 `python3` and a C compiler (`gcc` on Linux, `cc` on a Mac). If there is no
 compiler the check at the end skips itself and says so, instead of failing.
+
+What kind of file this is: a reproduction, not a puzzle. The finished payload
+is printed in step 5 and the output under it prints the flag, so you do not
+have to find anything before the answer arrives. That is deliberate. The claim
+being made is that you can run this break on your own machine and get the same
+bytes back, not that you can derive it from nothing. Step 5 names the three
+things a solver decides, so you can close the file and try it cold if you want
+the other exercise. The printed payload is the answer key.
 
 ## What you have
 
@@ -193,6 +201,25 @@ the character `%7$c` printed from filler; the rest is the address being dumped
 as text. The address bytes are not printable, which is why they render as
 garbage.
 
+Three decisions are hidden in that block, and you did not have to make any of
+them because the payload was printed for you:
+
+- **Which argument the address has to land on.** Step 4 measured where your
+  buffer starts; the address sits in a later slot of the same buffer, and the
+  number in `%8$hhn` is that slot, not a constant.
+- **Which byte the address starts at.** `fmt.ljust(16)` is the whole of it. Get
+  it wrong and you write into filler or into the middle of a pointer.
+- **How wide the write is.** One byte was enough here because the check is
+  `if (authorized)`. The exercise at the bottom changes the check and one byte
+  stops being enough.
+
+Cover the payload and build it from those three, then run your version. What
+comes back does not name the mistake: the two padding faults in step 6 both die
+with the same bytes on screen, and a clean exit means only that nothing
+crashed. The number that separates them is the offset your payload puts the
+address at, not the shape of the failure, and step 6 measures it for exactly
+that reason.
+
 ### 6. Why the padding is not optional
 
 Each 8-byte slot after the recipe is one printf argument, numbered from the
@@ -357,12 +384,17 @@ $ python3 verify.py "P2"
   the flag, so there is nothing left in this file for the reader to decide. A
   reader who decides nothing has nothing to stall on, which means the reads
   logged above prove this file is followable and not that it is a problem.
-  Logged as correct and not yet fixed. This file is a reproduction, not a
-  puzzle, and it should say that where the reader starts instead of looking
-  like a task. Doing it properly moves the payload out and leaves the flag as
-  what `verify.py` compares against, which changes the output the file claims
-  and needs a fresh cold run to re-claim, so it is not a prose edit. She is on
-  this platform, so this does not count as the outside read either.
+  Fixed the same day, in the terms she set rather than the flattering ones:
+  the file now says in its second paragraph that it is a reproduction with the
+  answer included, so a reader is not left expecting a task, and step 5 names
+  the three decisions a solver would make (which slot, which byte, how wide)
+  so the payload can be covered and rebuilt. What was not done: pull the
+  payload out of the file. A reproduction that hides its payload is a worse
+  reproduction, and a puzzle that keeps its payload in step 5 is a worse
+  puzzle, so the honest fix is to stop selling one as the other. If this file
+  ever needs to be a real problem, that is a second file with the target and no
+  payload, not this one wearing a different opening. She is on this platform,
+  so this does not count as the outside read either.
 
 ## Exercise
 
