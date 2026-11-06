@@ -1043,27 +1043,14 @@ def run_one(name, argv, wants, want_counts, dep, datafiles=()):
     return "PASS", label + " ok" + stamp
 
 
-def content_id():
-    """sha256 over the bytes that actually decide the result.
+def _tree_hash(parts):
+    """sha256 over the named files, in the order given, path included.
 
-    Added 2026-10-27 after Enzo cold-ran a clone and still got "build: working
-    tree (from unknown)": BUILD only gets filled by `git archive`, and the git
-    fallback depends on a working git in the directory -- a repo with a
-    different owner, or no git at all, degrades to "unknown". Naming the build
-    is nice; naming the bytes is the thing that cannot fail, because it is
-    computed from the files being run.
-
-    Hashes verify.py, solvers/, casefiles/, data/ in sorted path order. Same
-    bytes on two machines -> same content hash, whatever the channel.
+    Same bytes on two machines -> same hash, whatever the channel. Computed
+    from the files being run, so it cannot depend on git, an archive, or a
+    filled BUILD.
     """
     h = hashlib.sha256()
-    parts = ["verify.py"]
-    for sub in ("solvers", "casefiles", "data"):
-        d = os.path.join(ROOT, sub)
-        if not os.path.isdir(d):
-            continue
-        for name in sorted(os.listdir(d)):
-            parts.append(f"{sub}/{name}")
     for rel in parts:
         path = os.path.join(ROOT, rel)
         if not os.path.isfile(path):
@@ -1076,23 +1063,62 @@ def content_id():
     return h.hexdigest()[:16]
 
 
-def receipt_line(build, src, content, rows):
-    """One line that names the code and the result set, so a pasted result is
-    checkable without the paste. Build is the code; the sha256 is what the run
-    actually printed; the runner is whoever sends it.
+def _dir_files(*subdirs):
+    out = []
+    for sub in subdirs:
+        d = os.path.join(ROOT, sub)
+        if not os.path.isdir(d):
+            continue
+        for name in sorted(os.listdir(d)):
+            out.append(f"{sub}/{name}")
+    return out
 
-    Added 2026-10-27 after Dylan pointed at the other half of the same gap: a
-    result that cannot name its build is half a receipt, and a result that
-    cannot be tied to the run that produced it is the other half. Two clean
-    runs of two different builds used to look identical in a DM.
+
+def code_id():
+    """Hash of the bytes that decide what runs: verify.py, solvers/, data/.
+
+    Split out of the old content_id() on 2026-11-05, because Atsu read the
+    receipt and found what it could not say: content= lumped the code, the
+    case-file prose and the input data into one hash, so a typo in a sentence
+    and a dead solver printed the same receipt. Two different claims, one
+    number. This one moves when the code moves and not before.
+    """
+    return _tree_hash(["verify.py"] + _dir_files("solvers", "data"))
+
+
+def prose_id():
+    """Hash of the text the run checks against: casefiles/.
+
+    Separate from code_id() because it answers a different question. If code=
+    is stable and prose= moved, the run is the same program reading different
+    sentences, which is docs drift. If prose= is stable and code= moved, the
+    program changed under a fixed standard. The receipt is only as useful as
+    its ability to tell those two apart.
+    """
+    return _tree_hash(_dir_files("casefiles"))
+
+
+def receipt_line(build, src, code, prose, rows):
+    """One line that names the code, the prose and the result set.
+
+    Build is the commit or archive tag; src is which channel answered; code and
+    prose are computed from the bytes being run; rows is what the run actually
+    printed, in order. Three hashes, because there are three claims and they
+    move for different reasons.
+
+    History, kept because each half of this line exists because someone caught
+    it missing: name the build (Enzo, 10-27), then name the source channel
+    (Dylan, 10-27), and now split code from prose (Atsu, 11-05, reading the
+    old content= and pointing out that it hashed the files together with the
+    sentences).
     """
     material = "\n".join(f"{status}:{name}" for status, name in rows)
     digest = hashlib.sha256(material.encode()).hexdigest()[:16]
     counts = {k: sum(1 for st, _ in rows if st == k) for k in ("PASS", "FAIL", "SKIP")}
     return (
-        f"receipt: build={build} src={src} content={content} cases={len(rows)} "
+        f"receipt: build={build} src={src} code={code} prose={prose} cases={len(rows)} "
         f"pass={counts['PASS']} fail={counts['FAIL']} skip={counts['SKIP']} "
-        f"cases_sha256={digest}"
+        f"rows={digest}"
     )
 
 
@@ -1101,8 +1127,8 @@ def main():
     want_receipt = "--receipt" in args
     picks = [a for a in args if a != "--receipt"]
     build, src = build_id()
-    content = content_id()
-    print(f"build: {build} (from {src}) content={content}", flush=True)
+    code, prose = code_id(), prose_id()
+    print(f"build: {build} (from {src}) code={code} prose={prose}", flush=True)
     cases = [
         c for c in CASES if not picks or any(p.lower() in c[0].lower() for p in picks)
     ]
@@ -1134,8 +1160,23 @@ def main():
         print(f"[PASS] glossary wiring: {gentries} entries, every one names where you meet it")
     print()
     print(f"{passed} passed, {failed} failed, {skipped} skipped, {len(results)} cases")
+    # Hashed again after the run. Added 2026-11-05 with the split receipt: a
+    # hash taken only at the start describes the tree you meant to run, and a
+    # longer run is exactly when someone edits a file in another window. If the
+    # bytes moved mid-run, the PASS/FAIL rows describe no single tree and no
+    # receipt is printed -- a receipt is a claim about specific bytes.
+    code_after, prose_after = code_id(), prose_id()
+    moved = []
+    if code_after != code:
+        moved.append(f"code {code}->{code_after}")
+    if prose_after != prose:
+        moved.append(f"prose {prose}->{prose_after}")
+    if moved:
+        print(f"DIRTY: the tree changed during the run ({', '.join(moved)}).")
+        print("These rows describe no single tree, so there is no receipt for them. Exit 1.")
+        return 1
     if want_receipt:
-        print(receipt_line(build, src, content, rows))
+        print(receipt_line(build, src, code, prose, rows))
     if failed:
         print("A FAIL means a checked line did not appear, or the case file stopped publishing")
         print("one. Both are docs drift, and both are what this file is for.")
