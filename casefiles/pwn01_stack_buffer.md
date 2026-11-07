@@ -238,7 +238,16 @@ Then the machine check, which compares the whole output against this file:
 
 ```
 $ python3 verify.py "stack overflow"
+[PASS] P1 stack overflow, return to win   ok
+[PASS] glossary wiring: 73 entries, every one names where you meet it
+
+1 passed, 0 failed, 0 skipped, 1 cases
 ```
+
+The real run prints one more line above the two PASS rows: `build: <sha>`,
+which names the commit it read. It is left out here on purpose, because it
+changes with every commit and your clone prints its own. Everything from
+`[PASS]` down is the same on any clone.
 
 ## What this does not prove
 
