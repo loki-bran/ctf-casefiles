@@ -23,9 +23,9 @@ that print the answer; here nothing tells you you are done except the box.
 
 ## In plain words
 
-A normal program is told *print this text*. This one is told *do whatever the
-text says*, and the text is whatever you typed. So your line is not printed
-at you, it is obeyed.
+A normal program prints the text you typed. This one reads the text you typed
+as instructions and does what they say. So your line is not printed at you, it
+is obeyed.
 
 After the printing, the program checks a variable that no line in the program
 ever sets. Two moves: get the printer to treat part of your line as
