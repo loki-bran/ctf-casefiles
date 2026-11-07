@@ -2,50 +2,52 @@
 
 ## What to do
 
-Get the flag out of `p3_vuln.c`.
+Get `p3` to print a line starting with `flag: `. Then paste that string into
+`submit.py`. It answers `MATCH` or `NO MATCH` and nothing else.
 
-The program loads the flag, asks for your name, and prints `flag: ...` only
-when a variable called `authorized` is not zero. Nothing in this folder ever
-sets it. Make the program set it.
+You get the built program. You do not get the source tonight: the source is
+the answer, and it lives in `answers/p3/` which you are asked not to open
+until you have stopped on your own. If the binary will not run on your
+machine (it is Linux x86-64), the source and the exact build line are there,
+and opening it costs you the puzzle.
 
-Cost: a couple of minutes of your own machine. You need `python3` and a C
-compiler (`gcc` on Linux, `cc` on a Mac). No network, no downloads, no
-debugger, no extra libraries.
+Cost: ten minutes to a couple of hours of your own machine. You need `python3`
+and a terminal. No network, no downloads, no debugger.
 
-This file has no steps. That is the whole difference between it and P1 and P2,
-which are walkthroughs with the answer printed in them. Here the answer is not
-written down anywhere, and the only thing that tells you when you are done is
-`submit.py` saying `MATCH`.
+This is the first file in this repo you can fail. P1 and P2 are walkthroughs
+that print the answer; here nothing tells you you are done except the box.
 
 ## What you have
 
-- `p3_vuln.c` — the target, 28 lines. Read it first. Every fact you need is
-  in it, including the line that is wrong.
-- `p3_flag.txt` — the string the program is holding. It is loaded at startup
-  and it is readable right now.
-- `submit.py` — compares a hash of your answer to a hash of the flag. It
-  prints `MATCH` or `NO MATCH` and nothing else.
-- Build line: `gcc -Wall -Wformat-security -fno-stack-protector -no-pie -O0 -o p3 p3_vuln.c`
+- `p3` — the target. Run it from this folder: `./p3`. It asks for your name.
+- `submit.py` — hand it your answer: `python3 submit.py 'p3{...}'`. It stores
+  a hash, not the string, so it cannot leak the answer and a near miss tells
+  you nothing.
+- `answers/p3/` — the source, the flag, and a written solution. Off limits
+  until you have stopped and written down where.
+
+## In plain words
+
+The program reads one line from you, hands that line to a printing function
+as if the line were the print instructions rather than the thing to print,
+and then checks a variable that no line in the program ever sets. Two moves:
+make the printer treat part of your line as instructions, and use that to
+write the variable.
 
 ## What this card is, honestly
 
-The flag file is not hidden. `cat p3_flag.txt` and `submit.py` will say
-`MATCH`, and you will have proven nothing. If you want the box to mean
-something, do not open it; get the program to print the line itself.
+The flag is not sealed. It is a readable file in `answers/p3/`, and the
+program itself has to read it to print it. Anyone can cheat this in ten
+seconds. The card is not pretending otherwise, because a local puzzle cannot
+be sealed from the person running it.
 
-The reason the file is open is that this card is doing one specific job: it is
-a place where a reader can get stuck. Every case file in this repo hands you
-the break already taken apart, and a file that cannot be failed teaches nobody
-anything about where they personally stop. This one can be failed.
+What the card is for: every other file in this repo hands you the break
+already taken apart, so none of them can tell me or you where a reader
+actually stops. This one can.
 
-When you are done, or when you stop, write down the line you stopped at and
-what you expected it to do. That sentence is worth more to me than the flag.
-
-P1 and P2 in `casefiles/` are the same target shape, solved, with every wrong
-move named. Read them after, not before.
+When you stop, write down the line you stopped at and what you expected it to
+do. That sentence is worth more to me than the flag.
 
 ## One nudge, no content
 
-The bug is on one line and it is not the line that reads your name. If you
-can get a value that is not a string to be treated as instructions, the
-program will do what the value says instead of what the code says.
+The bug is on one line and it is not the line that reads your name.
