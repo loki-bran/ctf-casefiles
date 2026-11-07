@@ -36,6 +36,7 @@ If line 1 is rejected because `git` is not installed: download the repo as a zip
 - `solvers/`: the code. One file per case, runnable on its own.
 - `data/`: the input files the solvers read (wordlists, a Gutenberg book). Vendored so nothing depends on my machine.
 - `verify.py`: runs all of them and compares their output against the exact lines the case files publish.
+- `p3/`: the one thing here you can fail. A target, the flag, and a `submit.py` that answers `MATCH` or `NO MATCH` and nothing else. No steps, no walkthrough. Added 2026-11-07 at Xenia's push: every case file hands you the break already taken apart, and a file that cannot be failed teaches nobody where they personally stop. `p3/` sits outside both receipt hashes on purpose (`code_id` covers `verify.py`, `solvers/`, `data/`; `prose_id` covers `casefiles/`), so the green 41 in the receipts below still describes this tree. Start with `p3/p3_challenge.md`.
 
 **Opening one case file without cloning anything.** If someone sends you a case file, the link has to end in `/raw/branch/main/`, not the page in the file browser, or you get HTML or an error instead of text. The shape is:
 
