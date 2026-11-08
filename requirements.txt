@@ -1,0 +1,3 @@
+# The only third-party import anywhere in this suite. Everything else is CPython stdlib.
+# The green runs in the README were produced on CPython 3.11.6 with this version.
+pycryptodome==4.1.0
