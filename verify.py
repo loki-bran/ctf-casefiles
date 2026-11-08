@@ -874,12 +874,17 @@ def reproduce_section(text):
     nxt = text.find("\n## ", at + len(marker))
     return text[at:] if nxt < 0 else text[at:nxt]
 
-# 1800, not 600, since 2026-11-08. S6C48 runs long enough on one core that a
-# reader who never touches this variable gets a FAIL row on a case with nothing
-# wrong with it, and then has to be argued out of believing the file. Lazarro
-# hit the same wall independently (his row 17), so it is not one slow box. A
-# default that kills a correct case is a defect in the default.
-TIMEOUT = int(os.environ.get("VERIFY_TIMEOUT", "1800"))
+# 3600, not 1800, since 2026-11-08. The 1800 stood for about four hours and
+# the very next full run printed S6C48 at 2281.0s. That run carried whatever
+# VERIFY_TIMEOUT my shell had set and I did not write it down, so 2281 is not a
+# measurement of the default, and it was taken while a second run shared the
+# single core. It is still a printed number above 1800 on ordinary hardware,
+# which is enough to say: a default that sits below a wall we have actually
+# printed will hand a correct case a FAIL row. 3600 is a ceiling, not a
+# measurement of how long the case needs. Lazarro hit the same wall
+# independently (his row 17), so it is not one slow box. The case file's own
+# "eight minutes" is still waiting on a clean single-case run.
+TIMEOUT = int(os.environ.get("VERIFY_TIMEOUT", "3600"))
 # Seconds are kept out of the output by default so two runs compare byte for
 # byte. Set VERIFY_TIMING=1 if you want them on every line.
 TIMING = os.environ.get("VERIFY_TIMING") == "1"
