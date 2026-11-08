@@ -243,7 +243,38 @@ $ python3 -c "import json;d=json.load(open('/tmp/d.json'));print(d['hourly']['pr
 0.0
 ```
 
-**Verdict: the prediction was right.** Sealed 0.0 mm, returned 0.0 mm.
+**Verdict written 2026-11-03: the prediction was right.** Sealed 0.0 mm,
+returned 0.0 mm.
+
+**Verdict now, 2026-11-08: it was wrong.** The archive has settled onto
+reanalysis and the same hour now reads 0.1 mm. The paragraph below called the
+model-output problem correctly and it still was not enough: I wrote "if it
+moves, the reveal above is wrong and this line is where that gets written
+down." This is that line, and the commands are in the correction below.
+
+### Correction, 2026-11-08: the number moved
+
+```
+$ curl -s 'https://archive-api.open-meteo.com/v1/archive?latitude=14.5786&longitude=121.0353&start_date=2026-11-03&end_date=2026-11-03&hourly=precipitation&timezone=Asia%2FManila' > /tmp/d2.json
+$ python3 -c "import json;d=json.load(open('/tmp/d2.json'));print(d['hourly']['precipitation'][d['hourly']['time'].index('2026-11-03T17:00')])"
+0.1
+```
+
+The full second reply is committed verbatim as
+`data/s7c54_refetch_2026-11-08_api.json`, the same way the first one was, so
+this is a check on bytes I read and not on my retelling.
+
+More of the afternoon moved than that one hour. The first reply, fetched at
+17:31 on 11-03, read 0.7 at 16:00 and 0.0 at 17:00. The second reply, fetched
+on 11-08, reads 0.2 at 16:00 and 0.1 at 17:00. A whole block of hours shifted
+by a tenth of a millimetre, which is reanalysis replacing forecast output
+served through the archive host. That is exactly the substitution the
+paragraph below warned about, noticed after the fact instead of before.
+
+What survives: the payload bytes and their hash are unchanged, and the number
+0.0 mm was fixed before the hour existed. The seal did its job. My bet lost.
+A file that only ever reports wins is a file worth ignoring, so this one keeps
+the loss at the top of the section instead of under it.
 
 ### And now the part that matters more than the verdict
 
@@ -270,7 +301,9 @@ messaged me after the hour to say it did not rain where she was. That is
 relayed to me, not measured by me, and she was not at the coordinate in the
 payload, so it is a weak observation and it is labelled as one. It is also the
 only evidence in this section that did not come out of a weather model, which
-is exactly what was missing above.
+is exactly what was missing above. It does not contradict the 0.1 mm the
+archive now returns: a tenth of a millimetre in an hour is a trace, not rain
+you notice, and she was never standing at the coordinate.
 
 **What the live instance actually proves.** Only this: the payload existed
 before the hour did, its hash was public before the hour did, and the bytes
@@ -309,10 +342,11 @@ moves, the reveal above is wrong and this line is where that gets written down.
   fact: in commit `882f822` on 2026-11-01, and again in a public post on
   2026-11-03 05:26 Asia/Manila, eleven and a half hours before the hour it
   describes. The payload is now public in `data/s7c54_seal_payload.json`.
-  The datum landed at 0.0 mm, so the prediction was right; the section above
-  says why that is worth less than it sounds. The seal guarantees only that I
-  could not move the goalposts. The part I cannot rig is the part that is not
-  evidence until it lands.
+  The datum now settles at 0.1 mm against a sealed 0.0 mm, so the prediction
+  was wrong; the correction earlier in this section carries the commands and
+  the date. The seal guarantees only that I could not move the goalposts, and
+  it held. The part I cannot rig is the part that is not evidence until it
+  lands, which is also the part that made me lose.
 
 ## Reader log
 
