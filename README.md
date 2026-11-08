@@ -150,6 +150,21 @@ python3 controls/check_expected_output.py
 
 It reads every case file, finds each fenced block whose lines are all commands, and demands one of three things under it: an output block, the output in the same block, or prose within 800 characters that says Expected, prints or output. It runs its own positive control first (a deliberately broken block, which it must flag) so a green from it cannot be vacuous. Measured at this tree on 2026-11-08: **58 case files scanned, 0 command blocks with no expectation**, exit 0. The old count of 16 does not reproduce, and the retraction is here rather than deleted because a number that quietly disappears is worse than a wrong one. `controls/` sits outside both hashes by construction (`_tree_hash` is fed `verify.py`, `solvers/`, `data/`, `casefiles/` only), so adding this file moved neither `code=` nor `prose=`: it is a check on the prose, not part of the thing checked.
 
+**The sentences have their own hash, and it is the one that cannot cover itself.** The receipt line covers `prog=`, `data=`, `prose=` and `rows=`. It does not cover this file. Two stale sentences lived in it for days ("thirty-seven cases" after the suite was forty-one, and a table row still calling a prediction right a day after its case file corrected it) and no hash could see either, because `README.md` is in none of them. So the doc set gets its own value:
+
+```
+python3 controls/claims_hash.py
+```
+```
+claims: docs=8b589a7c561bb019
+covered: README.md, GLOSSARY.md, requirements.txt
+not covered: that the sentences are true. A hash cannot read.
+```
+
+`docs=8b589a7c561bb019` is the value at build `6eea232`, the commit that adds the checker and nothing else, so `git checkout 6eea232` in a clone and run it: that prints this number, and any other number means the sentences moved. It is one commit behind on purpose, because pasting the value here moves it, so the line can only name a build that did not contain it. Same shape as the finding at the bottom of the rerun log, one level up: nothing can include the sentence that reports itself. What it buys is narrow and real, these are the words of that build character for character. What it does not buy is truth. Both stale sentences above were found by grep and by a reader, never by a hash, and no tool in this repo is going to change that.
+
+Made to go red like the others: append one character to this file and the value moves `8b589a7c561bb019` to `5d021a7f9fbeea0e`; delete `requirements.txt` and it exits 1 naming the file instead of quietly hashing the rest of the set.
+
 You do not have to believe a single sentence below this one. Run that, and if it goes green, the numbers in the case files are the numbers the code prints today.
 
 ### If you are sending me your result
