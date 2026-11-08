@@ -152,8 +152,18 @@ def main():
     ct1 = oracle(SECRET_A, b"sessionid=A")[1]
     ct2 = oracle(SECRET_A, b"sessionid=B")[1]
     same = sum(1 for a, b in zip(ct1, ct2) if a == b)
-    check("two ciphertexts of nearly the same request barely agree", same <= 2)
-    print(f"  they agree in {same} of {len(ct1)} bytes, which is chance")
+    # `same` is a random variable, not a constant. Unrelated bytes match at
+    # 1/256, so over 109 bytes the expected count is 0.43 and one run can print
+    # 0, 1, 2, 3. The bound below is the claim; the count is not. Under
+    # Binomial(109, 1/256) a count of 7 or more happens about once in 3 million
+    # runs. Measured over 300 pairs on this solver: 0->211, 1->69, 2->17,
+    # 3->2, 4->1, max 4. The first version of this check used <= 2 and failed a
+    # real run at 3, which is the flake this comment exists to prevent.
+    chance = len(ct1) / 256.0
+    check("two ciphertexts of nearly the same request barely agree", same <= 6)
+    print(f"  they agree in {same} of {len(ct1)} bytes, chance alone predicts {chance:.2f}")
+    print("  and 7 or more is about one run in three million. The count moves")
+    print("  every run; the bound is what this case claims.")
     print("  A is the one byte that differs in the plaintext, and the two streams")
     print("  look unrelated from byte zero. The nonce is fresh per request, so the")
     print("  keystream is fresh per request, and comparing ciphertexts tells you")

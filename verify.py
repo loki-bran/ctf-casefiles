@@ -874,10 +874,31 @@ def reproduce_section(text):
     nxt = text.find("\n## ", at + len(marker))
     return text[at:] if nxt < 0 else text[at:nxt]
 
-TIMEOUT = int(os.environ.get("VERIFY_TIMEOUT", "600"))
+# 3600, not 1800, since 2026-11-08. The 1800 stood for about four hours and
+# the very next full run printed S6C48 at 2281.0s. That run carried whatever
+# VERIFY_TIMEOUT my shell had set and I did not write it down, so 2281 is not a
+# measurement of the default, and it was taken while a second run shared the
+# single core. It is still a printed number above 1800 on ordinary hardware,
+# which is enough to say: a default that sits below a wall we have actually
+# printed will hand a correct case a FAIL row. 3600 is a ceiling, not a
+# measurement of how long the case needs. Lazarro hit the same wall
+# independently (his row 17), so it is not one slow box. The case file's own
+# "eight minutes" is still waiting on a clean single-case run.
+TIMEOUT = int(os.environ.get("VERIFY_TIMEOUT", "3600"))
 # Seconds are kept out of the output by default so two runs compare byte for
-# byte. Set VERIFY_TIMING=1 if you want them.
+# byte. Set VERIFY_TIMING=1 if you want them on every line.
 TIMING = os.environ.get("VERIFY_TIMING") == "1"
+# A case slower than this gets its seconds printed even when VERIFY_TIMING is
+# off: the slow case is the one where a reader needs to know that the clock,
+# not the case, is what he is watching. rows= hashes only STATUS:name, so the
+# receipt is unaffected either way (checked, not assumed, 11-08).
+SLOW = 60
+
+
+def stamp_for(took):
+    if TIMING or took >= SLOW:
+        return f" ({took:.1f}s)"
+    return ""
 
 
 def have(dep):
@@ -1017,7 +1038,13 @@ def run_one(name, argv, wants, want_counts, dep, datafiles=()):
             timeout=TIMEOUT,
         )
     except subprocess.TimeoutExpired:
-        return "FAIL", label + f" timed out after {TIMEOUT}s"
+        # Says which side broke. A timeout is a statement about the clock, not
+        # about the case, and a reader should not have to guess which one he is
+        # holding. VERIFY_TIMEOUT names the knob.
+        return "FAIL", (
+            label + f" timed out after {TIMEOUT}s (VERIFY_TIMEOUT)"
+            " -- that says the clock ran out, not that the case is wrong"
+        )
     out = proc.stdout.decode("utf-8", "replace")
     took = time.time() - started
 
@@ -1028,10 +1055,10 @@ def run_one(name, argv, wants, want_counts, dep, datafiles=()):
         if len(re.findall(re.escape(pat), out)) != n
     ]
     if proc.returncode != 0 and not missing:
-        stamp = f" ({took:.1f}s)" if TIMING else ""
+        stamp = stamp_for(took)
         return "FAIL", label + f" exit {proc.returncode}{stamp}\n" + out
     if missing or wrong_counts:
-        stamp = f" ({took:.1f}s)" if TIMING else ""
+        stamp = stamp_for(took)
         detail = label + " DRIFTED" + stamp
         for w in missing:
             detail += f"\n    expected line not found: {w!r}"
@@ -1039,7 +1066,7 @@ def run_one(name, argv, wants, want_counts, dep, datafiles=()):
             detail += f"\n    expected {n}x {pat!r}, got {got}"
         detail += "\n    ---- solver output ----\n" + out
         return "FAIL", detail
-    stamp = f" ({took:.1f}s)" if TIMING else ""
+    stamp = stamp_for(took)
     return "PASS", label + " ok" + stamp
 
 
@@ -1074,49 +1101,67 @@ def _dir_files(*subdirs):
     return out
 
 
-def code_id():
-    """Hash of the bytes that decide what runs: verify.py, solvers/, data/.
+def prog_id():
+    """Hash of the bytes that decide what runs: verify.py and solvers/.
 
     Split out of the old content_id() on 2026-11-05, because Atsu read the
     receipt and found what it could not say: content= lumped the code, the
     case-file prose and the input data into one hash, so a typo in a sentence
-    and a dead solver printed the same receipt. Two different claims, one
-    number. This one moves when the code moves and not before.
+    and a dead solver printed the same receipt.
+
+    Split again on 2026-11-08, because Lazarro cloned this repo, compared it at
+    two builds, and found the remaining lie: data/ was still inside this hash.
+    One appended fetch result moved code= while every line of Python stood
+    still. A number labelled "code" has to be able to say no when only the
+    input changed.
     """
-    return _tree_hash(["verify.py"] + _dir_files("solvers", "data"))
+    return _tree_hash(["verify.py"] + _dir_files("solvers"))
+
+
+def data_id():
+    """Hash of the bytes the solvers read: data/.
+
+    Separate from prog_id() because a refetch is a fact about the world, not a
+    change to the attack. If data= moves and prog= does not, the same program
+    is reading different input. That is a different claim from "the code
+    changed" and it should not be spelled the same way.
+    """
+    return _tree_hash(_dir_files("data"))
 
 
 def prose_id():
     """Hash of the text the run checks against: casefiles/.
 
-    Separate from code_id() because it answers a different question. If code=
+    Separate from prog_id() because it answers a different question. If prog=
     is stable and prose= moved, the run is the same program reading different
-    sentences, which is docs drift. If prose= is stable and code= moved, the
+    sentences, which is docs drift. If prose= is stable and prog= moved, the
     program changed under a fixed standard. The receipt is only as useful as
     its ability to tell those two apart.
     """
     return _tree_hash(_dir_files("casefiles"))
 
 
-def receipt_line(build, src, code, prose, rows):
-    """One line that names the code, the prose and the result set.
+def receipt_line(build, src, prog, data, prose, rows):
+    """One line that names the program, the data, the prose and the result set.
 
-    Build is the commit or archive tag; src is which channel answered; code and
-    prose are computed from the bytes being run; rows is what the run actually
-    printed, in order. Three hashes, because there are three claims and they
-    move for different reasons.
+    Build is the commit or archive tag; src is which channel answered; prog,
+    data and prose are computed from the bytes being run; rows is what the run
+    actually printed, in order. Four hashes now, because there are four claims
+    and they move for different reasons.
 
-    History, kept because each half of this line exists because someone caught
+    History, kept because each part of this line exists because someone caught
     it missing: name the build (Enzo, 10-27), then name the source channel
-    (Dylan, 10-27), and now split code from prose (Atsu, 11-05, reading the
-    old content= and pointing out that it hashed the files together with the
-    sentences).
+    (Dylan, 10-27), split code from prose (Atsu, 11-05, reading the old
+    content= and pointing out that it hashed the files together with the
+    sentences), then split code from the input data it reads (Lazarro, 11-08,
+    reading a green receipt and pointing out that code= had moved because one
+    data file was appended).
     """
     material = "\n".join(f"{status}:{name}" for status, name in rows)
     digest = hashlib.sha256(material.encode()).hexdigest()[:16]
     counts = {k: sum(1 for st, _ in rows if st == k) for k in ("PASS", "FAIL", "SKIP")}
     return (
-        f"receipt: build={build} src={src} code={code} prose={prose} cases={len(rows)} "
+        f"receipt: build={build} src={src} prog={prog} data={data} prose={prose} cases={len(rows)} "
         f"pass={counts['PASS']} fail={counts['FAIL']} skip={counts['SKIP']} "
         f"rows={digest}"
     )
@@ -1127,8 +1172,8 @@ def main():
     want_receipt = "--receipt" in args
     picks = [a for a in args if a != "--receipt"]
     build, src = build_id()
-    code, prose = code_id(), prose_id()
-    print(f"build: {build} (from {src}) code={code} prose={prose}", flush=True)
+    prog, data, prose = prog_id(), data_id(), prose_id()
+    print(f"build: {build} (from {src}) prog={prog} data={data} prose={prose}", flush=True)
     cases = [
         c for c in CASES if not picks or any(p.lower() in c[0].lower() for p in picks)
     ]
@@ -1165,10 +1210,12 @@ def main():
     # longer run is exactly when someone edits a file in another window. If the
     # bytes moved mid-run, the PASS/FAIL rows describe no single tree and no
     # receipt is printed -- a receipt is a claim about specific bytes.
-    code_after, prose_after = code_id(), prose_id()
+    prog_after, data_after, prose_after = prog_id(), data_id(), prose_id()
     moved = []
-    if code_after != code:
-        moved.append(f"code {code}->{code_after}")
+    if prog_after != prog:
+        moved.append(f"prog {prog}->{prog_after}")
+    if data_after != data:
+        moved.append(f"data {data}->{data_after}")
     if prose_after != prose:
         moved.append(f"prose {prose}->{prose_after}")
     if moved:
@@ -1176,13 +1223,16 @@ def main():
         print("These rows describe no single tree, so there is no receipt for them. Exit 1.")
         return 1
     if want_receipt:
-        print(receipt_line(build, src, code, prose, rows))
+        print(receipt_line(build, src, prog, data, prose, rows))
     if failed:
         print("A FAIL means a checked line did not appear, or the case file stopped publishing")
         print("one. Both are docs drift, and both are what this file is for.")
     if skipped:
         print("A SKIP means a dependency is missing, not that the case failed.")
-    if not passed_cases:
+    if not passed_cases and skipped == len(results):
+        # Only when it is true. Before 11-08 this printed over a FAIL row and
+        # said everything had skipped, which is the same defect as any other
+        # printed claim that argues with the line above it.
         print("Nothing was verified: every case you asked for skipped. Exit 1.")
         return 1
     return 0 if failed == 0 else 1

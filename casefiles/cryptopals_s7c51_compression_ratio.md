@@ -104,17 +104,37 @@ so you can see the size of the lever before you pull it.
 
 ```
   ok   two ciphertexts of nearly the same request barely agree: True
-  they agree in 0 of 109 bytes, which is chance
+  they agree in 0 of 109 bytes, chance alone predicts 0.43
+  and 7 or more is about one run in three million. The count moves
+  every run; the bound is what this case claims.
   A is the one byte that differs in the plaintext, and the two streams
   look unrelated from byte zero. The nonce is fresh per request, so the
   keystream is fresh per request, and comparing ciphertexts tells you
   nothing about the plaintext. Length is not encrypted. That is the hole.
 ```
 
-Two requests that differ by one character, and the outputs agree on nothing. If
-you were planning to diff ciphertexts to find where your guess landed, that is
-this step: it does not work, and the reason is the fresh nonce. `len()` is the
-only thing that survives.
+Two requests that differ by one character, and the outputs agree almost
+nothing. If you were planning to diff ciphertexts to find where your guess
+landed, that is this step: it does not work, and the reason is the fresh nonce.
+`len()` is the only thing that survives.
+
+**Your number will not be 0.** The bytes that happen to match are chance, so
+the count in that line is 0, 1, 2 or 3 depending on the run. Over 300 pairs
+this solver printed 0 two hundred and eleven times, 1 sixty-nine times, 2
+seventeen, 3 twice, 4 once. The check passes on 6 or fewer, which under
+Binomial(109, 1/256) means 7 or more would take about three million runs. Read
+the line as a bound, not as the result this case promises:
+
+```bash
+python3 -c "
+from math import comb
+n, p = 109, 1/256
+print('P(7 or more) =', 1 - sum(comb(n,k)*p**k*(1-p)**(n-k) for k in range(7)))"
+```
+
+```
+P(7 or more) = 2.9190853900740166e-07
+```
 
 **[3] the recovery, one position at a time**
 
