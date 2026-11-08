@@ -24,7 +24,7 @@ python3 verify.py
 python3 solvers/s6c48.py
 ```
 
-Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of thirty-seven.
+Line 1 copies the repo onto your machine. Line 2 walks into the folder (every command after it is run from there). Line 3 installs the one optional library. Line 4 runs every case and prints PASS or FAIL per case. Line 5 runs a single break, the most recent one, so you can watch one puzzle instead of forty-one.
 
 Line 4 takes about ten minutes here, and it is not stuck. One case (s6c48) asks an oracle 96,884 yes/no questions to recover one message, and it spends most of that time doing exactly that. Lines appear as each case finishes. If you want a fast first look, run `python3 verify.py s6c48` or any name fragment instead.
 
@@ -126,7 +126,7 @@ pip install pycryptodome     # the crypto cases need it; S1C6, S3C21, S3C22, S3C
 python3 verify.py
 ```
 
-That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Thirty-seven cases, about ten minutes, most of it S6C48's 96,884 oracle calls. Read the three labels differently:
+That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Forty-one cases, about ten minutes, most of it S6C48's 96,884 oracle calls. Read the three labels differently:
 
 - **PASS**: the published line appeared.
 - **FAIL**: the solver ran and the line did not appear, an input file is missing, or the case file no longer publishes the line this file checks. All three are the case file being wrong; none of them is you.
@@ -135,6 +135,14 @@ That runs every solver from the repo root and compares its output to the result 
 The check is only worth something if it can go red, so it was made to go red before it shipped: delete `data/corpus/` and S3C20 fails with `missing data file(s): data/corpus/pg1342.txt, ...`; corrupt one expected string and the FAIL prints the expected line against the actual output.
 
 **The case files are checked too.** Until 2026-10-27 they were not: the expected strings lived in `verify.py`, so a case file could be edited and every run stayed green. The published line was documentation, not the thing being checked. Now every run compares the two, and a case that stops publishing a line `verify.py` checks FAILS as a docs drift even when its solver is perfect. Counting patterns are counted inside the `## Reproduce this` block only, so the S3C17 case file now pastes its full expected output and the run compares three `match     : True` lines against three. Made to go red the same way: change a published line to `0.99` and S1C6 fails with `case file disagrees with verify.py`; drop one `True` from the S3C17 block and it fails with `publishes ... 2 time(s) in its reproduce block, verify.py expects 3`. Both restored, both green again.
+
+**The command blocks are checked too, and that count is a file, not a sentence.** The repo used to carry the claim "16 command blocks with no expected output under them" and nobody had counted it since, which is the same stale-number class as the one above. So the count is now authored by something you can run:
+
+```
+python3 controls/check_expected_output.py
+```
+
+It reads every case file, finds each fenced block whose lines are all commands, and demands one of three things under it: an output block, the output in the same block, or prose within 800 characters that says Expected, prints or output. It runs its own positive control first (a deliberately broken block, which it must flag) so a green from it cannot be vacuous. Measured at this tree on 2026-11-08: **58 case files scanned, 0 command blocks with no expectation**, exit 0. The old count of 16 does not reproduce, and the retraction is here rather than deleted because a number that quietly disappears is worse than a wrong one. `controls/` sits outside both hashes by construction (`_tree_hash` is fed `verify.py`, `solvers/`, `data/`, `casefiles/` only), so adding this file moved neither `code=` nor `prose=`: it is a check on the prose, not part of the thing checked.
 
 You do not have to believe a single sentence below this one. Run that, and if it goes green, the numbers in the case files are the numbers the code prints today.
 
