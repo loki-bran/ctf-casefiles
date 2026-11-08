@@ -10,13 +10,18 @@
 python3 solvers/s6c48.py
 ```
 
-One command, stdlib only, about eight minutes. Most of that is the first search:
+One command, stdlib only, about ten minutes. The number is not a guess: the run
+prints its own seconds, and on a quiet one-core box on 2026-11-08 it printed
+`[PASS] S6C48 ... (594.7s)`. Budget a quarter of an hour if your box is busy,
+because the same case has taken 2281.0s on mine while something else was
+compiling; `verify.py`'s own cap for a case is 3600s for that reason. Most of the
+time is the first search:
 at 768 bits the first accepted `s` costs about 96,000 oracle questions, and the
 exact recovery after it costs 736 rounds. Then read the two printed hex blocks
 and the eight `match=` lines, and decide for yourself which line would still be
 true if the oracle had answered at random.
 
-If eight minutes is too long to spend on a stranger's file, run the S6C47 case
+If ten minutes is too long to spend on a stranger's file, run the S6C47 case
 first (`solvers/s6c47.py`, about 40 seconds). Same attack, 256-bit modulus, and
 it finishes before you can find your coffee. Come back here when the shape makes
 sense, because this one exists for the part S6C47 got to skip.
@@ -73,7 +78,7 @@ The other half is not guessing. Once the list is a single interval you stop
 walking `s` upward one at a time, because at this size that walk is hopeless.
 You solve instead: for each count of wraps `r`, compute the range of `s` that
 would make a wrap `r` possible, and only ask inside that range. Bleichenbacher's
-paper calls that step 2b. It is the difference between eight minutes and never.
+paper calls that step 2b. It is the difference between ten minutes and never.
 
 ## Reproduce this
 
@@ -157,7 +162,7 @@ bytes, and the same tail appears in both: `00` (the padding separator) then
    list below records that I found this out from a failing check rather than by
    knowing it. Nothing in this run proves that search happened; if you would
    rather not take my word, `SEED` is one visible constant: change it, re-run,
-   and watch the count move. That costs about eight minutes per seed, which is
+   and watch the count move. That costs about ten minutes per seed, which is
    why the file ships one seed instead of a table.
 
 5. **Narrow the list with every yes.** For each interval `[a, b]` in the list,
