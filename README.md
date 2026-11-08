@@ -183,7 +183,7 @@ Every run I can date, newest first. Mine are runs I did; the rows marked *(repor
 Two rules keep this from being a decoration:
 
 - **A row is a run, not a promise.** The count is whatever the table holds. Bumping a number in a sentence is not a rerun, so there is no "Loki reruns = N" line anywhere on this page: a count with no dates under it is a claim, and a table of dated runs is evidence.
-- **Nothing here says the tree is still green.** Read the newest row against `git log -1` on your clone. As of the last edit of this section, `main` is `990a320`, which changes one sentence of S6C48's cost line and nothing else; the green run is at `33edae6`, its parent. So the honest statement is: 41/41 at `33edae6` on 2026-11-08, and `990a320` has not been re-run since that sentence changed. When it is, the row goes on top.
+- **Nothing here says the tree is still green.** Read the newest row against `git log -1` on your clone. The newest row here is `33edae6`; the commits after it changed sentences only, never a solver. So the honest statement is: 41/41 at `33edae6` on 2026-11-08, and the prose commits after it have not been re-run. When one is, its row goes on top. This paragraph deliberately does not name where `main` points now, because a file that names a moving branch is wrong the next time anyone pulls it.
 
 That gap is cheap to check without running all 41 cases, and the check prints its own answer:
 
