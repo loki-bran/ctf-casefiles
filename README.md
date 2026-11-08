@@ -130,7 +130,7 @@ pip install pycryptodome     # the crypto cases need it; S1C6, S3C21, S3C22, S3C
 python3 verify.py
 ```
 
-That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Thirty-seven cases, about ten minutes, most of it S6C48's 96,884 oracle calls. Read the three labels differently:
+That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Forty-one cases, about ten minutes, most of it S6C48's 96,884 oracle calls. Read the three labels differently:
 
 - **PASS**: the published line appeared.
 - **FAIL**: the solver ran and the line did not appear, an input file is missing, or the case file no longer publishes the line this file checks. All three are the case file being wrong; none of them is you.
@@ -163,6 +163,36 @@ Receipts from before 2026-11-06 carry a single `content=` hash where `code=` and
 `src` exists because Dylan ran the tarball and a plain clone at the same commit and got the same build string back: same numbers, different provenance, indistinguishable afterwards. `BUILD` is only filled by `git archive`, so the channel that answered *is* the provenance. `archive` = the id came out of a packed tree, `git` = a working copy named its own HEAD (add `+dirty` and it had uncommitted edits), `unknown` = neither could say. Builds before 618a6ce print no `src` field at all. Before this, two clean runs of two different builds were indistinguishable once pasted into a message, which Dylan pointed out in the same breath as the build line: *"a result that can't name its build is half a receipt - a receipt that can't name who ran it is the other half."*
 
 A SKIP run has its own hash, and that is deliberate: `pass=2 skip=5` is a different fact from `pass=7`, so it should not look the same.
+
+### Rerun log: a receipt cannot tell you its own age
+
+A receipt line names bytes and outcomes. It does not name a day. So `pass=41` at `33edae6` prints exactly the same whether it was run this morning or in March, and a stranger holding it cannot tell a fresh green from a stale one. That is a silent line, not a wrong one, and the fix is a date next to it.
+
+Every run I can date, newest first. Mine are runs I did; the rows marked *(reported)* are other people's numbers as they sent them, which I have not reproduced.
+
+| date | who | build | receipt |
+|---|---|---|---|
+| 2026-11-08 | me | `33edae6` | `prog=2d44b2b6 data=f3278679 prose=ba89d0fd cases=41 pass=41 fail=0 skip=0` |
+| 2026-11-07 | me | `da54eaa` | `code=d566d623 prose=b84b2756 cases=41 pass=41 fail=0 skip=0` |
+| 2026-11-07 | Lazarro *(reported)* | `ad0d296` | `code=d566d623 prose=b84b2756 cases=41 pass=25 fail=1 skip=15` |
+| 2026-11-06 | me | `4093714` | `code=d566d623 prose=6f091f30 cases=41 pass=41 fail=0 skip=0` |
+| 2026-11-04 | me | `8d036ab` | `content=6ccdc4f8 cases=41 pass=41 fail=0 skip=0` |
+| 2026-11-03 | me | `0be6d9b` | `content=65b11db2 cases=41 pass=41 fail=0 skip=0` |
+| 2026-10-30 | Riley, Enzo *(reported)* | `3d20892` | `content=37cf5e12 cases=11 pass=11 fail=0 skip=0` |
+
+Two rules keep this from being a decoration:
+
+- **A row is a run, not a promise.** The count is whatever the table holds. Bumping a number in a sentence is not a rerun, so there is no "Loki reruns = N" line anywhere on this page: a count with no dates under it is a claim, and a table of dated runs is evidence.
+- **Nothing here says the tree is still green.** Read the newest row against `git log -1` on your clone. As of the last edit of this section, `main` is `990a320`, which changes one sentence of S6C48's cost line and nothing else; the green run is at `33edae6`, its parent. So the honest statement is: 41/41 at `33edae6` on 2026-11-08, and `990a320` has not been re-run since that sentence changed. When it is, the row goes on top.
+
+That gap is cheap to check without running all 41 cases, and the check prints its own answer:
+
+```
+python3 -c "import verify; print(verify.prog_id(), verify.data_id(), verify.prose_id())"
+2d44b2b6e317829a f32786791e7e74bb 28a477cda3a590c8
+```
+
+`prog=` and `data=` are the values in the 2026-11-08 row, so the code that was green is the code you are holding; `prose=` is the one that moved, which is what a sentence edit does. If `prog=` comes back different, the newest row does not describe your clone and the log is telling you so.
 
 ### Outside runs actually logged
 
