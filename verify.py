@@ -874,10 +874,26 @@ def reproduce_section(text):
     nxt = text.find("\n## ", at + len(marker))
     return text[at:] if nxt < 0 else text[at:nxt]
 
-TIMEOUT = int(os.environ.get("VERIFY_TIMEOUT", "600"))
+# 1800, not 600, since 2026-11-08. S6C48 runs long enough on one core that a
+# reader who never touches this variable gets a FAIL row on a case with nothing
+# wrong with it, and then has to be argued out of believing the file. Lazarro
+# hit the same wall independently (his row 17), so it is not one slow box. A
+# default that kills a correct case is a defect in the default.
+TIMEOUT = int(os.environ.get("VERIFY_TIMEOUT", "1800"))
 # Seconds are kept out of the output by default so two runs compare byte for
-# byte. Set VERIFY_TIMING=1 if you want them.
+# byte. Set VERIFY_TIMING=1 if you want them on every line.
 TIMING = os.environ.get("VERIFY_TIMING") == "1"
+# A case slower than this gets its seconds printed even when VERIFY_TIMING is
+# off: the slow case is the one where a reader needs to know that the clock,
+# not the case, is what he is watching. rows= hashes only STATUS:name, so the
+# receipt is unaffected either way (checked, not assumed, 11-08).
+SLOW = 60
+
+
+def stamp_for(took):
+    if TIMING or took >= SLOW:
+        return f" ({took:.1f}s)"
+    return ""
 
 
 def have(dep):
@@ -1017,7 +1033,13 @@ def run_one(name, argv, wants, want_counts, dep, datafiles=()):
             timeout=TIMEOUT,
         )
     except subprocess.TimeoutExpired:
-        return "FAIL", label + f" timed out after {TIMEOUT}s"
+        # Says which side broke. A timeout is a statement about the clock, not
+        # about the case, and a reader should not have to guess which one he is
+        # holding. VERIFY_TIMEOUT names the knob.
+        return "FAIL", (
+            label + f" timed out after {TIMEOUT}s (VERIFY_TIMEOUT)"
+            " -- that says the clock ran out, not that the case is wrong"
+        )
     out = proc.stdout.decode("utf-8", "replace")
     took = time.time() - started
 
@@ -1028,10 +1050,10 @@ def run_one(name, argv, wants, want_counts, dep, datafiles=()):
         if len(re.findall(re.escape(pat), out)) != n
     ]
     if proc.returncode != 0 and not missing:
-        stamp = f" ({took:.1f}s)" if TIMING else ""
+        stamp = stamp_for(took)
         return "FAIL", label + f" exit {proc.returncode}{stamp}\n" + out
     if missing or wrong_counts:
-        stamp = f" ({took:.1f}s)" if TIMING else ""
+        stamp = stamp_for(took)
         detail = label + " DRIFTED" + stamp
         for w in missing:
             detail += f"\n    expected line not found: {w!r}"
@@ -1039,7 +1061,7 @@ def run_one(name, argv, wants, want_counts, dep, datafiles=()):
             detail += f"\n    expected {n}x {pat!r}, got {got}"
         detail += "\n    ---- solver output ----\n" + out
         return "FAIL", detail
-    stamp = f" ({took:.1f}s)" if TIMING else ""
+    stamp = stamp_for(took)
     return "PASS", label + " ok" + stamp
 
 
@@ -1202,7 +1224,10 @@ def main():
         print("one. Both are docs drift, and both are what this file is for.")
     if skipped:
         print("A SKIP means a dependency is missing, not that the case failed.")
-    if not passed_cases:
+    if not passed_cases and skipped == len(results):
+        # Only when it is true. Before 11-08 this printed over a FAIL row and
+        # said everything had skipped, which is the same defect as any other
+        # printed claim that argues with the line above it.
         print("Nothing was verified: every case you asked for skipped. Exit 1.")
         return 1
     return 0 if failed == 0 else 1
