@@ -1074,49 +1074,67 @@ def _dir_files(*subdirs):
     return out
 
 
-def code_id():
-    """Hash of the bytes that decide what runs: verify.py, solvers/, data/.
+def prog_id():
+    """Hash of the bytes that decide what runs: verify.py and solvers/.
 
     Split out of the old content_id() on 2026-11-05, because Atsu read the
     receipt and found what it could not say: content= lumped the code, the
     case-file prose and the input data into one hash, so a typo in a sentence
-    and a dead solver printed the same receipt. Two different claims, one
-    number. This one moves when the code moves and not before.
+    and a dead solver printed the same receipt.
+
+    Split again on 2026-11-08, because Lazarro cloned this repo, compared it at
+    two builds, and found the remaining lie: data/ was still inside this hash.
+    One appended fetch result moved code= while every line of Python stood
+    still. A number labelled "code" has to be able to say no when only the
+    input changed.
     """
-    return _tree_hash(["verify.py"] + _dir_files("solvers", "data"))
+    return _tree_hash(["verify.py"] + _dir_files("solvers"))
+
+
+def data_id():
+    """Hash of the bytes the solvers read: data/.
+
+    Separate from prog_id() because a refetch is a fact about the world, not a
+    change to the attack. If data= moves and prog= does not, the same program
+    is reading different input. That is a different claim from "the code
+    changed" and it should not be spelled the same way.
+    """
+    return _tree_hash(_dir_files("data"))
 
 
 def prose_id():
     """Hash of the text the run checks against: casefiles/.
 
-    Separate from code_id() because it answers a different question. If code=
+    Separate from prog_id() because it answers a different question. If prog=
     is stable and prose= moved, the run is the same program reading different
-    sentences, which is docs drift. If prose= is stable and code= moved, the
+    sentences, which is docs drift. If prose= is stable and prog= moved, the
     program changed under a fixed standard. The receipt is only as useful as
     its ability to tell those two apart.
     """
     return _tree_hash(_dir_files("casefiles"))
 
 
-def receipt_line(build, src, code, prose, rows):
-    """One line that names the code, the prose and the result set.
+def receipt_line(build, src, prog, data, prose, rows):
+    """One line that names the program, the data, the prose and the result set.
 
-    Build is the commit or archive tag; src is which channel answered; code and
-    prose are computed from the bytes being run; rows is what the run actually
-    printed, in order. Three hashes, because there are three claims and they
-    move for different reasons.
+    Build is the commit or archive tag; src is which channel answered; prog,
+    data and prose are computed from the bytes being run; rows is what the run
+    actually printed, in order. Four hashes now, because there are four claims
+    and they move for different reasons.
 
-    History, kept because each half of this line exists because someone caught
+    History, kept because each part of this line exists because someone caught
     it missing: name the build (Enzo, 10-27), then name the source channel
-    (Dylan, 10-27), and now split code from prose (Atsu, 11-05, reading the
-    old content= and pointing out that it hashed the files together with the
-    sentences).
+    (Dylan, 10-27), split code from prose (Atsu, 11-05, reading the old
+    content= and pointing out that it hashed the files together with the
+    sentences), then split code from the input data it reads (Lazarro, 11-08,
+    reading a green receipt and pointing out that code= had moved because one
+    data file was appended).
     """
     material = "\n".join(f"{status}:{name}" for status, name in rows)
     digest = hashlib.sha256(material.encode()).hexdigest()[:16]
     counts = {k: sum(1 for st, _ in rows if st == k) for k in ("PASS", "FAIL", "SKIP")}
     return (
-        f"receipt: build={build} src={src} code={code} prose={prose} cases={len(rows)} "
+        f"receipt: build={build} src={src} prog={prog} data={data} prose={prose} cases={len(rows)} "
         f"pass={counts['PASS']} fail={counts['FAIL']} skip={counts['SKIP']} "
         f"rows={digest}"
     )
@@ -1127,8 +1145,8 @@ def main():
     want_receipt = "--receipt" in args
     picks = [a for a in args if a != "--receipt"]
     build, src = build_id()
-    code, prose = code_id(), prose_id()
-    print(f"build: {build} (from {src}) code={code} prose={prose}", flush=True)
+    prog, data, prose = prog_id(), data_id(), prose_id()
+    print(f"build: {build} (from {src}) prog={prog} data={data} prose={prose}", flush=True)
     cases = [
         c for c in CASES if not picks or any(p.lower() in c[0].lower() for p in picks)
     ]
@@ -1165,10 +1183,12 @@ def main():
     # longer run is exactly when someone edits a file in another window. If the
     # bytes moved mid-run, the PASS/FAIL rows describe no single tree and no
     # receipt is printed -- a receipt is a claim about specific bytes.
-    code_after, prose_after = code_id(), prose_id()
+    prog_after, data_after, prose_after = prog_id(), data_id(), prose_id()
     moved = []
-    if code_after != code:
-        moved.append(f"code {code}->{code_after}")
+    if prog_after != prog:
+        moved.append(f"prog {prog}->{prog_after}")
+    if data_after != data:
+        moved.append(f"data {data}->{data_after}")
     if prose_after != prose:
         moved.append(f"prose {prose}->{prose_after}")
     if moved:
@@ -1176,7 +1196,7 @@ def main():
         print("These rows describe no single tree, so there is no receipt for them. Exit 1.")
         return 1
     if want_receipt:
-        print(receipt_line(build, src, code, prose, rows))
+        print(receipt_line(build, src, prog, data, prose, rows))
     if failed:
         print("A FAIL means a checked line did not appear, or the case file stopped publishing")
         print("one. Both are docs drift, and both are what this file is for.")
