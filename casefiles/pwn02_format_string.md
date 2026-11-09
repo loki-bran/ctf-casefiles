@@ -7,17 +7,14 @@ this target hands your input to `printf` as if it were the printing
 instructions, not the thing to be printed. The finish line is making that
 difference pay.
 
-Cost: about three seconds of machine time, no network, no downloads. You need
-`python3` and a C compiler (`gcc` on Linux, `cc` on a Mac). If there is no
-compiler the check at the end skips itself and says so, instead of failing.
+You need `python3` and a C compiler (`gcc`, or `cc` on a Mac). Without one, the
+check at the end skips itself and says so.
 
-What kind of file this is: a reproduction, not a puzzle. The finished payload
-is printed in step 5 and the output under it prints the flag, so you do not
-have to find anything before the answer arrives. That is deliberate. The claim
-being made is that you can run this break on your own machine and get the same
-bytes back, not that you can derive it from nothing. Step 5 names the three
-things a solver decides, so you can close the file and try it cold if you want
-the other exercise. The printed payload is the answer key.
+This file is a reproduction, not a puzzle. The payload is printed in step 5 and
+the output under it is the flag. The claim is that you can run this break on
+your own machine and get the same bytes back, not that you found it from
+nothing. If you want the finding, cover step 5 and build the payload from the
+three decisions listed under it.
 
 How to read the boxes, because they all look the same on a phone: a box with
 `$` at the start of a line is a command, and you type what comes after the
