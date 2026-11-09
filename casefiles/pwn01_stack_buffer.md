@@ -64,6 +64,11 @@ slot.
 
 ## Steps
 
+The boxes all look the same on a phone, so read them this way: a line starting
+`$` is a command you type, the lines under it with no `$` are what the machine
+prints back, a box tagged `c` is the target's source quoted, and the box in
+"In plain words" is a drawing.
+
 ### 1. Build the target
 
 ```

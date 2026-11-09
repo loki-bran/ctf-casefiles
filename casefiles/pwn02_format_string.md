@@ -7,20 +7,14 @@ this target hands your input to `printf` as if it were the printing
 instructions, not the thing to be printed. The finish line is making that
 difference pay.
 
-You need `python3` and a C compiler (`gcc`, or `cc` on a Mac). Without one, the
-check at the end skips itself and says so.
+You need `python3` and a C compiler (`gcc` on Linux, `cc` on a Mac): about three
+seconds of machine time, no network, no downloads. If there is no compiler the
+check at the end skips itself and says so instead of failing.
 
-This file is a reproduction, not a puzzle. The payload is printed in step 5 and
-the output under it is the flag. The claim is that you can run this break on
-your own machine and get the same bytes back, not that you found it from
-nothing. If you want the finding, cover step 5 and build the payload from the
-three decisions listed under it.
-
-How to read the boxes, because they all look the same on a phone: a box with
-`$` at the start of a line is a command, and you type what comes after the
-`$`. The lines under it with no `$` are what the machine prints back. A box
-tagged `c` is the target's source, quoted so you can read it without opening
-the file. The box in "In plain words" is a drawing, not a command.
+The payload is printed in step 5, with the flag under it. This is a
+reproduction, not a puzzle: the claim is that you get the same bytes back on
+your own machine, not that you derive them from nothing. Step 5 names the three
+decisions a solver makes, so close the file there if you want to try it cold.
 
 ## What you have
 
@@ -91,6 +85,11 @@ to land in this build's stack frame, and you will measure it instead of
 trusting this file.
 
 ## Steps
+
+The boxes all look the same on a phone, so read them this way: a line starting
+`$` is a command you type, the lines under it with no `$` are what the machine
+prints back, a box tagged `c` is the target's source quoted, and the box in
+"In plain words" is a drawing.
 
 ### 1. Build the target
 
