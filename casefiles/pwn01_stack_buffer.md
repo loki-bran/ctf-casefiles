@@ -6,10 +6,8 @@ Make a program print a flag that nothing in it is supposed to print. You will
 not write a single instruction: the function that prints the flag is already
 compiled into the file. The job is to send the input that reaches it.
 
-Budget: about three seconds of machine time, no network, no downloads. You
-need `python3` and a C compiler (`gcc` on Linux, `cc` on a Mac; both are
-usually already installed). If there is no compiler, the check at the end
-skips itself instead of failing, and says so.
+You need `python3` and a C compiler (`gcc`, or `cc` on a Mac; both are usually
+already installed). Without one, the check at the end skips itself and says so.
 
 ## What you have
 
