@@ -19,6 +19,12 @@ bytes back, not that you can derive it from nothing. Step 5 names the three
 things a solver decides, so you can close the file and try it cold if you want
 the other exercise. The printed payload is the answer key.
 
+How to read the boxes, because they all look the same on a phone: a box with
+`$` at the start of a line is a command, and you type what comes after the
+`$`. The lines under it with no `$` are what the machine prints back. A box
+tagged `c` is the target's source, quoted so you can read it without opening
+the file. The box in "In plain words" is a drawing, not a command.
+
 ## What you have
 
 - `pwn02/vuln.c` — the whole target, 30 lines. Every fact in this file is
