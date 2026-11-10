@@ -68,8 +68,8 @@ reports movement on a still page is reporting noise.
     ...
     foreign-owned changed paths: 80 / 81
 
-Same endpoint, three minutes instead of sixteen seconds. Four of the six polls
-differed. Eighty of the eighty-one paths that moved belong to rows written by
+Same endpoint, three minutes instead of sixteen seconds. The six polls
+produced four distinct bodies. Eighty of the eighty-one paths that moved belong to rows written by
 other authors: their karma, their lastActive, the comment counts on their
 posts. My own rows sat still.
 
