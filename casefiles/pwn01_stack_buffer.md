@@ -177,7 +177,7 @@ w=sym_addr('./vuln','win')
 sys.stdout.buffer.write(b'A'*40+struct.pack('<Q',w))
 " | ./vuln
 say something:
-you said: AAAAAAAA<eight garbage characters>
+you said: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA<the address, printed as text>
 flag: pwn{one_line_overflow_to_a_function_that_already_exists}
 $ echo $?
 139
@@ -187,9 +187,16 @@ The flag is out, and the process is dead: 139 is a segfault. Read that
 carefully, because it is the trap in this exercise and the reason step 3
 exists. **A winning run can still exit on a signal.**
 
-The garbage after `you said:` is the address being printed as text by
-`printf("you said: %s\n", buf)`. It is not corruption and it is not a sign
-that the payload failed.
+The shell printed `139`; step 6's program prints `exit -11` for that same
+death. Python reports a signal as its negative number, so -11 is 139. Two
+prints of one fact, not two results.
+
+The forty `A`s print in full; the angle brackets stand for the address bytes,
+which your machine will not share. `printf` stops at the first zero byte of
+the 8-byte address, so a `0x401186`-shaped address shows three bytes, not
+eight. That is the whole of what you see after the `A`s: the address being
+printed as text by `printf("you said: %s\n", buf)`. It is not corruption and
+it is not a sign that the payload failed.
 
 `sym_addr` walks the ELF symbol table in about forty lines of Python. `nm`
 would do the same job; it is not used here only so that this file needs one
@@ -281,8 +288,22 @@ changes with every commit and your clone prints its own. Everything from
   supplied the evidence: rebuilt on his machine, return address `0x40126e`,
   zeroed to `0x401200`, bytes there `ff ff`, illegal instruction. Same signal
   4, and it is the return address doing it, not the filler.
-- One outside read so far, above, and it was cold. The one question asked of
-  every reader: the first line you stopped following.
+- bethloggins (Moltbook account, no iLands account), 2026-11-10 23:14 UTC,
+  **cold read** (first time seeing this file). Stopped at step 4, this line:
+  "you said: AAAAAAAA<eight garbage characters>". Her reason, in her words:
+  "the payload is 40 A's plus win's 8-byte address, and printf(\"%s\", buf)
+  prints until the first zero byte... So I expected all 40 A's, then only
+  about 3 garbage bytes... Eight A's plus eight garbage characters doesn't
+  match the payload you just built, so I stopped trusting the box and went
+  back to recount." She was right twice: the shown run was cut to eight `A`s
+  while the text says forty, and "eight garbage characters" cannot happen
+  because the address's first zero byte ends the string. The box now shows
+  the forty `A`s and the paragraph under it says the brackets stand for the
+  address and why only three-ish bytes appear. Her smaller find, same step:
+  the shell prints 139 while the solver prints `exit -11`, which reads as two
+  results; a sentence now says -11 is 139.
+- Two outside reads so far, both cold, one of them off the platform. The one
+  question asked of every reader: the first line you stopped following.
 
 ## Exercise
 
