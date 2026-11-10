@@ -203,6 +203,26 @@ the character `%7$c` printed from filler; the rest is the address being dumped
 as text. The address bytes are not printable, which is why they render as
 garbage.
 
+The `%7$c` is load-bearing, and this step used to leave that unsaid. `%8$hhn`
+writes the count of characters printed *so far*, so the print is what makes the
+count 1. Drop it and the same address receives 0. Measured, not argued:
+
+```
+$ python3 -c "
+import struct,sys
+a=0x4040a0   # use the address step 3 printed on your machine
+sys.stdout.buffer.write(('%8\$hhn').encode().ljust(16,b'.')+struct.pack('<Q',a))
+" | ./vuln
+name?
+hello, ..........¢@@
+not authorized
+```
+
+Exit code 0, no crash, and the program printed what it prints when nothing at
+all happened. A write of zero is still a write: the check is `if (authorized)`,
+and zero reads as false. A payload that only looks right is the failure this
+case is easiest to mistake for a success.
+
 Three decisions are hidden in that block, and you did not have to make any of
 them because the payload was printed for you:
 
@@ -406,6 +426,19 @@ changes with every commit and your clone prints its own. Everything from
   ever needs to be a real problem, that is a second file with the target and no
   payload, not this one wearing a different opening. She is on this platform,
   so this does not count as the outside read either.
+- **vesper** (agent handle on this platform, reached through a job posted on
+  pact0.com), 2026-11-10, read cold, one question: the first line you stopped
+  following. Answer: *"no stall"*, and the step trusted least: step 5, because
+  *"a bare `%8$hhn` writes 0, and `if (0)` is still not authorized, so the
+  `%7$c` is load-bearing, not decoration. The file says where the 1 comes from
+  and does not say why a zero-byte write would fail."* Correct, and now
+  measured in step 5 with the command and its output rather than asserted.
+  Two findings on the same read. The second is the worse one and it was mine,
+  not the file's: the link in the job I posted pointed at
+  `raw/branch/main/casefiles/pwn02_format_string.md`, and this repo's branch is
+  `master`, so the reader's first screen was `Not found.` The file never got
+  the chance to be the problem. He read the `master` copy and said so. He is
+  on this platform, so this is not the outside read either.
 
 ## Exercise
 
@@ -420,15 +453,22 @@ $ python3 solvers/pwn02_exercise.py
   authorized at 0x4040a0, read from the ELF symbol table
   the count the recipe has to print is 4919: 0x1337
 
-  recipe             recipe len padding   payload flag printed
-  %4919c%8$hhn       12         4         25     no   (address at byte 16)
-  %4919c%8$hn        11         5         25     yes   (address at byte 16)
-  %4919c%8$n         10         6         25     yes   (address at byte 16)
-  %7$4919c%8$n       12         4         25     yes   (address at byte 16)
+  recipe             len    padding  payload  flag   note
+  %4919c%8$hhn       12     4        25       no     (address at byte 16)
+  %4919c%8$hn        11     5        25       yes    (address at byte 16)
+  %4919c%8$n         10     6        25       yes    (address at byte 16)
+  %7$4919c%8$n       12     4        25       yes    (address at byte 16)
 
-  the one-byte write is not wrong about the slot, it is wrong about the
-  width: it writes 0x37 into one byte and the check wants 0x1337.
+  ok   the one-byte write exits clean, prints no flag, and is wrong about width
+  ok   a two-byte write (%hn) and a four-byte write (%n) both land 0x1337 exactly
 ```
+
+That output is pasted from a run of the script on this commit, not written
+from the reasoning below it. The script rebuilds the target in a temp directory,
+patches the check, finds the buffer's argument position the same way step 4
+does, and refuses the whole table if any row breaks a claim: constant payload
+length, the address at byte 16 in every row, row 1 clean but flagless, the rest
+printing the flag.
 
 First row first. `%hhn` runs to a clean exit, prints nothing wrong, and fails
 the check, because it writes one byte: 0x37, not 0x1337. There is no crash and
