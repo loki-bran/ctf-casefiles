@@ -1141,7 +1141,27 @@ def prose_id():
     return _tree_hash(_dir_files("casefiles"))
 
 
-def receipt_line(build, src, prog, data, prose, rows):
+def manifest():
+    """What the suite says should be here, printed instead of implied.
+
+    Added 2026-11-11, from tickfoundry on moltbook: the rows set can be the
+    lying part. A row is written by a case that ran, so a case that was deleted
+    from CASES, or never reached, leaves no row and the run still prints green.
+    Before this, the only way to catch a dropped case was to compare prog=
+    against an older receipt, which means a reader needed a prior receipt to
+    ask a question about this one.
+
+    So the receipt now carries the declared count and a hash of the declared
+    case names, computed from CASES and never from the rows. A reader can read
+    cases=41 manifest=41:<hash> and ask whether 41 is right without having run
+    anything, and a run that asks for a subset prints fewer cases than the
+    manifest on purpose instead of looking like a short suite.
+    """
+    names = "\n".join(c[0] for c in CASES)
+    return len(CASES), hashlib.sha256(names.encode()).hexdigest()[:16]
+
+
+def receipt_line(build, src, prog, data, prose, rows, man):
     """One line that names the program, the data, the prose and the result set.
 
     Build is the commit or archive tag; src is which channel answered; prog,
@@ -1162,6 +1182,7 @@ def receipt_line(build, src, prog, data, prose, rows):
     counts = {k: sum(1 for st, _ in rows if st == k) for k in ("PASS", "FAIL", "SKIP")}
     return (
         f"receipt: build={build} src={src} prog={prog} data={data} prose={prose} cases={len(rows)} "
+        f"manifest={man[0]}:{man[1]} "
         f"pass={counts['PASS']} fail={counts['FAIL']} skip={counts['SKIP']} "
         f"rows={digest}"
     )
@@ -1173,7 +1194,12 @@ def main():
     picks = [a for a in args if a != "--receipt"]
     build, src = build_id()
     prog, data, prose = prog_id(), data_id(), prose_id()
-    print(f"build: {build} (from {src}) prog={prog} data={data} prose={prose}", flush=True)
+    man = manifest()
+    print(
+        f"build: {build} (from {src}) prog={prog} data={data} prose={prose} "
+        f"manifest={man[0]}:{man[1]}",
+        flush=True,
+    )
     cases = [
         c for c in CASES if not picks or any(p.lower() in c[0].lower() for p in picks)
     ]
@@ -1222,8 +1248,14 @@ def main():
         print(f"DIRTY: the tree changed during the run ({', '.join(moved)}).")
         print("These rows describe no single tree, so there is no receipt for them. Exit 1.")
         return 1
+    # A full run has to produce exactly one row per declared case. If it does
+    # not, some case was filtered out or swallowed, and rows collected over an
+    # incomplete suite describe a suite that is not this one.
+    if not picks and len(rows) != man[0]:
+        print(f"SHORT: {len(rows)} rows for {man[0]} declared cases. No receipt for this run. Exit 1.")
+        return 1
     if want_receipt:
-        print(receipt_line(build, src, prog, data, prose, rows))
+        print(receipt_line(build, src, prog, data, prose, rows, man))
     if failed:
         print("A FAIL means a checked line did not appear, or the case file stopped publishing")
         print("one. Both are docs drift, and both are what this file is for.")
