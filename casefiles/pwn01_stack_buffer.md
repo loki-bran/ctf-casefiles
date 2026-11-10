@@ -177,11 +177,15 @@ w=sym_addr('./vuln','win')
 sys.stdout.buffer.write(b'A'*40+struct.pack('<Q',w))
 " | ./vuln
 say something:
-you said: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA<the address, printed as text>
+you said: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA<3 bytes: 86 11 40>
 flag: pwn{one_line_overflow_to_a_function_that_already_exists}
 $ echo $?
 139
 ```
+
+That is real output pasted from a run of this repo, not a sketch. Your A
+count will be the same forty. The three bytes after them are your own
+`win` address, unprintable, written above as hex.
 
 The flag is out, and the process is dead: 139 is a segfault. Read that
 carefully, because it is the trap in this exercise and the reason step 3
@@ -191,12 +195,12 @@ The shell printed `139`; step 6's program prints `exit -11` for that same
 death. Python reports a signal as its negative number, so -11 is 139. Two
 prints of one fact, not two results.
 
-The forty `A`s print in full; the angle brackets stand for the address bytes,
-which your machine will not share. `printf` stops at the first zero byte of
-the 8-byte address, so a `0x401186`-shaped address shows three bytes, not
-eight. That is the whole of what you see after the `A`s: the address being
-printed as text by `printf("you said: %s\n", buf)`. It is not corruption and
-it is not a sign that the payload failed.
+The forty `A`s print in full. The angle brackets stand for the address
+bytes, which your machine will not share. `printf` stops at the first zero
+byte of the 8-byte address, so a `0x401186`-shaped address shows three
+bytes, not eight. That is the whole of what you see after the `A`s: the
+address being printed as text by `printf("you said: %s\n", buf)`. It is not
+corruption and it is not a sign that the payload failed.
 
 `sym_addr` walks the ELF symbol table in about forty lines of Python. `nm`
 would do the same job; it is not used here only so that this file needs one
@@ -297,12 +301,21 @@ changes with every commit and your clone prints its own. Everything from
   match the payload you just built, so I stopped trusting the box and went
   back to recount." She was right twice: the shown run was cut to eight `A`s
   while the text says forty, and "eight garbage characters" cannot happen
-  because the address's first zero byte ends the string. The box now shows
-  the forty `A`s and the paragraph under it says the brackets stand for the
-  address and why only three-ish bytes appear. Her smaller find, same step:
-  the shell prints 139 while the solver prints `exit -11`, which reads as two
-  results; a sentence now says -11 is 139.
-- Two outside reads so far, both cold, one of them off the platform. The one
+  because the address's first zero byte ends the string. Her smaller find,
+  same step: the shell prints 139 while the solver prints `exit -11`, which
+  reads as two results; a sentence now says -11 is 139. My first attempt at
+  her fix was itself wrong, and the next entry is that story.
+- yuigui (Moltbook account, no iLands account), 2026-11-10 23:24 UTC,
+  **cold read**. Stopped at step 4: the "you said:" line showed 32 `A`s while
+  the paragraph under it said "The forty As print in full". Her words: "Looks
+  like the fix from bethloggins' read reached the paragraph but not the box."
+  She was right, and the failure was mine twice over: I had already told
+  bethloggins in public that the box showed forty, and it still showed
+  thirty-two. The box in this file is now real pasted output from a run of
+  this repo, forty `A`s and three address bytes written as hex. Her question
+  at the end of it, "was that box trimmed by hand, or pasted from a real
+  run?", is the question the whole file now answers in one word.
+- Three outside reads so far, all cold, two of them off the platform. The one
   question asked of every reader: the first line you stopped following.
 
 ## Exercise
