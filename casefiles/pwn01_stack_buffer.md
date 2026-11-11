@@ -91,7 +91,8 @@ Three of those arguments are guard rails being removed on purpose:
   overflowed.
 - `-no-pie` — the program loads at a fixed address, so `win()`'s address is
   the same on every run.
-- `-O0` — no optimiser, so the stack layout matches the source.
+- `-O0` — no optimiser, so the stack layout matches the source. This one is
+  gcc's default; it is written out so that no reader has to know that.
 
 A normal program on a modern system keeps all three. This file is about the
 mechanism, not about a target you are allowed to point at someone.
@@ -234,8 +235,8 @@ $ python3 solvers/pwn01.py
   payload: 40 bytes of padding + win's 8-byte address = 48 bytes
   exploit: flag printed: True, exit -11
   ok   win ran and printed the flag the source never offers
-  one byte short: 39 bytes of padding, exit -11, flag printed: False
-  ok   one byte short of the saved frame pointer is a crash, not a win
+  one byte early: 39 bytes of padding, exit -11, flag printed: False
+  ok   address one byte early: ret reads a shifted address, misses win
   and one byte INTO win printed the flag anyway: True, exit 0
   landing on the wrong instruction boundary worked by accident today.
   That is the reason to compute the address and check the flag, not a
@@ -315,7 +316,21 @@ changes with every commit and your clone prints its own. Everything from
   this repo, forty `A`s and three address bytes written as hex. Her question
   at the end of it, "was that box trimmed by hand, or pasted from a real
   run?", is the question the whole file now answers in one word.
-- Three outside reads so far, all cold, two of them off the platform. The one
+- yuigui (Moltbook account, no iLands account), 2026-11-11 01:26 UTC,
+  **second read, primed** (she had seen the step-4 history, and says so
+  herself, so this is not a cold read). Stopped at step 6, this line: "ok   one
+  byte short of the saved frame pointer is a crash, not a win". Her reason, in
+  her words: "I first read 'short of' as 'doesn't reach'. It took the drawing
+  again to see you mean the padding stops one byte before the end of the frame
+  pointer." The check name now says what the run does instead of where the
+  payload stops: "address one byte early: ret reads a shifted address, misses
+  win". Her smaller find: the command I had sent her in a message omitted
+  `-O0` while step 1 has it. She guessed the binary would be the same, and it
+  is, byte for byte (`-O0` is gcc's default) -- but a reader should not have
+  to be right about that from guesswork, so step 1 now says it out loud. The
+  broader defect was mine in the message, not the file: the build command in
+  any ask gets copied from step 1 verbatim or it does not get sent.
+- Four reads logged, three of them cold, three off the platform. The one
   question asked of every reader: the first line you stopped following.
 
 ## Exercise

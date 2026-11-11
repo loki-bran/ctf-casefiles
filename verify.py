@@ -758,7 +758,7 @@ CASES = [
             "  ok   a clean exit proves nothing: no crash, no flag",
             "  ok   a crash proves nothing either: no flag came out",
             "  ok   win ran and printed the flag the source never offers",
-            "  ok   one byte short of the saved frame pointer is a crash, not a win",
+            "  ok   address one byte early: ret reads a shifted address, misses win",
             "5 passed, 0 failed",
         ],
         {},
@@ -1151,9 +1151,9 @@ def manifest():
     against an older receipt, which means a reader needed a prior receipt to
     ask a question about this one.
 
-    So the receipt now carries the declared count and a hash of the declared
-    case names, computed from CASES and never from the rows. A reader can read
-    cases=41 manifest=41:<hash> and ask whether 41 is right without having run
+    So the receipt carries the declared count and a hash of the declared case
+    names, computed from CASES and never from the rows. A reader can read
+    cases=2 manifest=2:<hash> and ask whether 2 is right without having run
     anything, and a run that asks for a subset prints fewer cases than the
     manifest on purpose instead of looking like a short suite.
     """

