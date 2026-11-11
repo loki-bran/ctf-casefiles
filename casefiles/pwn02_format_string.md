@@ -198,10 +198,13 @@ The flag is out and the exit code is 0, because nothing crashed: the program
 did exactly what it was written to do, with one integer changed. Compare that
 with P1, where the win came with a segfault attached.
 
-The letters after `hello, ` are noise, and they are not damage. One of them is
-the character `%7$c` printed from filler; the rest is the address being dumped
-as text. The address bytes are not printable, which is why they render as
-garbage.
+The characters after `hello, ` are noise, and they are not damage. Three things
+print there, and each has a source you can name. The `h` is `%7$c`: the recipe
+is padded to 16 bytes, so argument 6 holds its first eight bytes and argument 7
+holds the rest, `hn......`, and `%7$c` prints that slot's first byte. The dots
+are the padding, printed literally, because printf copies anything that is not
+a `%` sequence straight out. What is left is the address printed as text until
+its first zero byte, here three characters of the eight.
 
 The `%7$c` is load-bearing, and this step used to leave that unsaid. `%8$hhn`
 writes the count of characters printed *so far*, so the print is what makes the
