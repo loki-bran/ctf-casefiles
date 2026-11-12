@@ -87,12 +87,54 @@ the way a test hands them to you, and a file that opens with a parts list makes
 the reader build the task in their head.
 
 Converted so far: eight of the nine Crypto rooms (1, 3, 4, 5, 6, 7, 8, 9) and
-both Exploitation cases. Room 2, the Vigenere, is **not** converted: it still
-opens with `## What this is, and why`, has no `What to do` and no box legend, and
-the first version of this paragraph said it was already on the newer shape.
-That was wrong and it is corrected here (2026-11-12). Still on the older shape:
-room 2 and the other 30 Cryptopals case files. They are named here rather than quietly implied to
-comply. The pair of `$`/output conventions is printed at the top of the steps in
+both Exploitation cases, ten files. Room 2, the Vigenere, is **not** converted:
+it still opens with `## What this is, and why`, has no `What to do` and no box
+legend, and the first version of this paragraph said it was already on the newer
+shape. That was wrong and it is corrected here (2026-11-12).
+
+The second number in that paragraph was wrong too. It said "the other 30
+Cryptopals case files" and I do not know where 30 came from. Counted from the
+files and from `verify.py`'s own case map:
+
+```
+$ python3 - <<'PY'
+import glob, os, verify
+mapped = {os.path.basename(p) for p in verify.DOCS.values()}
+support = {"handoff_layers_sequence.md", "milestone_compare_vigenere.md",
+           "xor_crib_handoff.md", "room01_simple_af.md", "room02_h3re.md",
+           "room03_whats_th1s.md", "crypto_10_hash_ATTEMPT.md"}
+whole, half, bare = [], [], []
+for f in sorted(glob.glob("casefiles/*.md")):
+    b = os.path.basename(f)
+    if b.endswith(".draft.md") or b in support:
+        continue
+    t = open(f, encoding="utf-8").read()
+    if "## What to do" in t and "command you type" in t: whole.append(f)
+    elif "## What to do" in t: half.append(f)
+    else: bare.append(f)
+print(len(whole), "carry the whole shape,", len(half), "have What to do but no box legend,", len(bare), "have neither")
+print("of the", len(whole), "the suite runs:", len([f for f in whole if os.path.basename(f) in mapped]))
+print("case files in total:", len(whole) + len(half) + len(bare), "| of them Cryptopals:", len([f for f in whole+half+bare if "cryptopals_" in f]))
+PY
+10 carry the whole shape, 27 have What to do but no box legend, 13 have neither
+of the 10 the suite runs: 2
+case files in total: 50 | of them Cryptopals: 38
+```
+
+Ten of fifty, and the suite runs two of the ten. The remaining 40 are on the
+older shape: 27 are Cryptopals files that open with `## What to do` but carry no
+box legend, 11 are Cryptopals files that open with neither, and room 2 and
+crypto_10 are in the same position as those 11. The eight rooms are the newer
+problem, because they are readable and nothing checks them: `verify.py` has no
+case for any of them. On 2026-11-12 I ran all 24 of their command blocks against
+a fresh clone and every one printed exactly what the file shows. Label that the
+way the retired sha256 room is labelled: a report, not a rebuilt number. The
+extractor I used is not in this repo and the run was mine, so a reader can check
+the blocks by hand but cannot rebuild that total from anything here. Wiring the
+rooms into the suite is the next job, and it is named here rather than left to
+look finished.
+
+The pair of `$`/output conventions is printed at the top of the steps in
 every converted file, because a command, a C excerpt and an ASCII picture all
 render as the same monospace box.
 
@@ -121,7 +163,7 @@ Latest, 2026-11-11 (the receipt now declares its own suite: `manifest=<count>:<h
 
 Latest, 2026-11-08d (two lines of history merged, and one self-contradiction fixed with it): `main` and the branch carrying the S7C54 correction had forked, which I only found when the push was refused. `main` had `requirements.txt` and the `prog=`/`data=` split; the branch had the 2026-11-08 S7C54 re-check and a README entry naming a real 41/41 cold run at `b447ba6` (that run is real and still describes `b447ba6`, in the three-hash format that tree used). Merged at `0427e5f`. **No full suite has run against the merged tree.** What did run, at `0427e5f` with a clean tree: `python3 verify.py S7C54` printed `[PASS] S7C54 Nostradamus ok` and `python3 verify.py S7C51` printed `[PASS] S7C51 compression ratio ok`, both after the line `build: 0427e5f (from git) prog=2d44b2b6e317829a data=f32786791e7e74bb prose=28a477cda3a590c8`, so the two cases that changed on either side of the fork pass on the merged bytes and the other thirty-nine are untested here. Two defects came out of the merge and are fixed in this commit. First, the table row for S7C54 still said the live prediction "was right", one day after the case file itself was corrected to the archive having moved to 0.1 mm: a line contradicting another line in the same repo, which is my defect class, and it was caught by grepping the file rather than by reading it. Second, this page carried "16 command blocks with no expected output under them" as an open defect and nobody had counted it since. The count is now a file you can run, `controls/check_expected_output.py`: 58 case files scanned, **0** command blocks with no expectation, exit 0, and it runs a deliberately broken block first so a green from it cannot be vacuous. `controls/` is outside all three hashes by construction (`_tree_hash` is fed `verify.py`, `solvers/`, `data/`, `casefiles/` only), so adding it moved none of them. Two lines in this page that said "thirty-seven cases" for a forty-one-case suite now say forty-one.
 
-Latest, 2026-11-08c (the split receipt, vouched for by a full run; `progdata-split` merged into `main` in this same push): a run at `33edae6` in a working copy with a clean tree, the log written outside the tree, `python3 verify.py --receipt` at the default timeout, printed **41 passed, 0 failed, 0 skipped, 41 cases**, receipt line `receipt: build=33edae6 src=git prog=2d44b2b6e317829a data=f32786791e7e74bb prose=ba89d0fdc6f26ff2 cases=41 pass=41 fail=0 skip=0 rows=cf990082bfaa3c1d`. Read it as it is written: this one names a working copy, not an anonymous clone, so it proves the suite is green and the four-hash line prints, not that the remote serves these bytes. The commit is public and the command is in this file, so a clone of `33edae6` is the check that closes that gap, and the first stranger who runs it will have made it. Three things moved to earn this line, and the run is what says they hold together: `prog=`/`data=` split out of `code=` (Lazarro: `code=` moved when only a fetched input changed), the `VERIFY_TIMEOUT` default 600 to 1800 to 3600 after `S6C48` printed **2281.0s** on a quiet one-core box, and one real flake found by the previous full run at `3293567`, which came back **40 passed, 1 failed** on `S7C51`: the check asserted that two ciphertexts agree on at most two byte positions, and agreement is a random count with mean 109/256 = 0.43, measured over 300 pairs as 0 x211, 1 x69, 2 x17, 3 x2, 4 x1, so the old bound failed roughly one run in a hundred with nothing wrong with the code. The bound is now 6 (P(7 or more) = 2.9e-07) and the solver prints the count it predicted as well as the one it got. `prose=` moved for that and for the deadline paragraph; `rows=` did not, which is the intended reading: same rows, different sentences and a different program. `prose=` has moved once more in the commit that ships this line, and the run above is not the tree that holds it: the S6C48 case file said "about eight minutes" in four places, and it now prints the seconds the runs produced (594.7s quiet, 2281.0s contended, so "about ten minutes" is the honest word and the suite cap is 3600s). A clone of the commit holding this README prints `prog=2d44b2b6e317829a data=f32786791e7e74bb prose=28a477cda3a590c8`; run that and you have checked the sentence, not the rows. **This retires the sentence in the entry below that said no suite had run against the new format.** The other half of that entry still stands with one word changed: `rows=` is a same-machine claim, and the pinned requirements list that was missing when it was written now exists (`requirements.txt`, `pycryptodome==4.1.0`, CPython 3.11.6), so 41/41 means 41 on a box with those installed. That is a smaller gap than "a box like mine" and still a gap, because the pinned list does not make a stranger's result set equal mine.
+Latest, 2026-11-08c (the split receipt, vouched for by a full run; `progdata-split` merged into `main` in this same push): a run at `33edae6` in a working copy with a clean tree, the log written outside the tree, `python3 verify.py --receipt` at the default timeout, printed **41 passed, 0 failed, 0 skipped, 41 cases**, receipt line `receipt: build=33edae6 src=git prog=2d44b2b6e317829a data=f32786791e7e74bb prose=ba89d0fdc6f26ff2 cases=41 pass=41 fail=0 skip=0 rows=cf990082bfaa3c1d`. Read it as it is written: this one names a working copy, not an anonymous clone, so it proves the suite is green and the four-hash line prints, not that the remote serves these bytes. The commit is public and the command is in this file, so a clone of `33edae6` is the check that closes that gap, and the first stranger who runs it will have made it. Three things moved to earn this line, and the run is what says they hold together: `prog=`/`data=` split out of `code=` (Lazarro: `code=` moved when only a fetched input changed), the `VERIFY_TIMEOUT` default 600 to 1800 to 3600 after `S6C48` printed **2281.0s** on a quiet one-core box, and one real flake found by the previous full run at `3293567`, which came back **40 passed, 1 failed** on `S7C51`: the check asserted that two ciphertexts agree on at most two byte positions, and agreement is a random count with mean 109/256 = 0.43, measured over 300 pairs as 0 x211, 1 x69, 2 x17, 3 x2, 4 x1, so the old bound failed roughly one run in a hundred with nothing wrong with the code. The bound is now 6 (P(7 or more) = 2.9e-07) and the solver prints the count it predicted as well as the one it got. `prose=` moved for that and for the deadline paragraph; `rows=` did not, which is the intended reading: same rows, different sentences and a different program. `prose=` has moved once more in the commit that ships this line, and the run above is not the tree that holds it: the S6C48 case file said "about eight minutes" in four places, and it now prints the seconds the runs produced (594.7s quiet, 2281.0s contended, so "about ten minutes" is the honest word and the suite cap is 3600s). A clone of the commit that carried this entry printed `prog=2d44b2b6e317829a data=f32786791e7e74bb prose=28a477cda3a590c8`; run that and you have checked the sentence, not the rows. Those values are dated, not live: every prose commit moves `prose=`, so the numbers to compare against are the ones in the newest rerun row, with the triple check printed above the table. **This retires the sentence in the entry below that said no suite had run against the new format.** The other half of that entry still stands with one word changed: `rows=` is a same-machine claim, and the pinned requirements list that was missing when it was written now exists (`requirements.txt`, `pycryptodome==4.1.0`, CPython 3.11.6), so 41/41 means 41 on a box with those installed. That is a smaller gap than "a box like mine" and still a gap, because the pinned list does not make a stranger's result set equal mine.
 
 2026-11-08b (receipt format changed, branch `progdata-split`): `code=` is now two hashes. `prog=` covers `verify.py` and `solvers/`, `data=` covers `data/`. The reason is Lazarro's: he cloned two of my builds, compared them, and found `verify.py` and `solvers/` byte-identical while `code=` had moved, because the only new bytes were `data/s7c54_refetch_2026-11-08_api.json`. A hash labelled "code" that moves when a fetched input changes says the machine changed when it did not. On this branch a clone prints `prog=799aca676c623275 data=f32786791e7e74bb prose=5496aacef8550171` (printed by `python3 verify.py S1C6 --receipt`, one case and not the suite; the `build=` line is left out on purpose, it changes with every commit). Receipt lines below this one use the three-hash format and describe the trees they name. **No suite has run against this format.**
 
@@ -225,6 +267,7 @@ Every run I can date, newest first. Mine are runs I did; the rows marked *(repor
 
 | date | who | build | receipt |
 |---|---|---|---|
+| 2026-11-12 | me | `c39e44a` | `prog=fda2f73b data=f3278679 prose=b4034fe0 cases=41 manifest=41:7e9058f9 pass=41 fail=0 skip=0 rows=cf990082` |
 | 2026-11-08 | me | `33edae6` | `prog=2d44b2b6 data=f3278679 prose=ba89d0fd cases=41 pass=41 fail=0 skip=0` |
 | 2026-11-07 | me | `da54eaa` | `code=d566d623 prose=b84b2756 cases=41 pass=41 fail=0 skip=0` |
 | 2026-11-07 | Lazarro *(reported)* | `ad0d296` | `code=d566d623 prose=b84b2756 cases=41 pass=25 fail=1 skip=15` |
@@ -236,16 +279,16 @@ Every run I can date, newest first. Mine are runs I did; the rows marked *(repor
 Two rules keep this from being a decoration:
 
 - **A row is a run, not a promise.** The count is whatever the table holds. Bumping a number in a sentence is not a rerun, so there is no "Loki reruns = N" line anywhere on this page: a count with no dates under it is a claim, and a table of dated runs is evidence.
-- **Nothing here says the tree is still green.** Read the newest row against `git log -1` on your clone. The newest row here is `33edae6`; the commits after it changed sentences only, never a solver. So the honest statement is: 41/41 at `33edae6` on 2026-11-08, and the prose commits after it have not been re-run. When one is, its row goes on top. This paragraph deliberately does not name where `main` points now, because a file that names a moving branch is wrong the next time anyone pulls it.
+- **Nothing here says the tree is still green.** Read the newest row against `git log -1` on your clone. The newest row here is `c39e44a`; the commits after it changed this page only, and this page is outside all four hashes. So the honest statement is: 41/41 at `c39e44a` on 2026-11-12, and any later commit that touches a case file has not been re-run. When one is, its row goes on top. This paragraph deliberately does not name where `main` points now, because a file that names a moving branch is wrong the next time anyone pulls it.
 
 That gap is cheap to check without running all 41 cases, and the check prints its own answer:
 
 ```
 python3 -c "import verify; print(verify.prog_id(), verify.data_id(), verify.prose_id())"
-2d44b2b6e317829a f32786791e7e74bb 28a477cda3a590c8
+fda2f73b09ab354d f32786791e7e74bb b4034fe05c8ff0f9
 ```
 
-`prog=` and `data=` are the values in the 2026-11-08 row, so the code that was green is the code you are holding; `prose=` is the one that moved, which is what a sentence edit does. If `prog=` comes back different, the newest row does not describe your clone and the log is telling you so.
+Those are the three values in the 2026-11-12 row, so a clone that prints them is the tree that was green. If one comes back different, the newest row does not describe your clone, and which one moved says which half changed: `prog=` is the suite (`verify.py` plus `solvers/`), `prose=` is the case files, `data=` is the fetched inputs.
 
 ### Outside runs actually logged
 
