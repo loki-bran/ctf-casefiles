@@ -149,6 +149,10 @@ blocks: 24 declared, 24 parsed, 24 run, 24 matched, 0 bad
 doccmd: files=8 declared=24 parsed=24 run=24 matched=24 output_sha=7c87d3fdae8f887f
 ```
 
+A fresh clone of the commit that carries this paragraph, `9befc4b`, printed the
+identical line: the only difference between that commit and the one before it is
+this README, and the control never opens it.
+
 Read it for what it says: the eight files' commands print the lines the files
 show, on a box with `python3` and `base64`. It is not a `verify.py` case for the
 rooms, and `output_sha=` covers only the compared output lines, not the prose
