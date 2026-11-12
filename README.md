@@ -125,14 +125,36 @@ Ten of fifty, and the suite runs two of the ten. The remaining 40 are on the
 older shape: 27 are Cryptopals files that open with `## What to do` but carry no
 box legend, 11 are Cryptopals files that open with neither, and room 2 and
 crypto_10 are in the same position as those 11. The eight rooms are the newer
-problem, because they are readable and nothing checks them: `verify.py` has no
-case for any of them. On 2026-11-12 I ran all 24 of their command blocks against
-a fresh clone and every one printed exactly what the file shows. Label that the
-way the retired sha256 room is labelled: a report, not a rebuilt number. The
-extractor I used is not in this repo and the run was mine, so a reader can check
-the blocks by hand but cannot rebuild that total from anything here. Wiring the
-rooms into the suite is the next job, and it is named here rather than left to
-look finished.
+problem, because they are readable and `verify.py` does not check their words: a
+solver can pass while the file above it shows output no command produces. So the
+rooms got a control of their own, `controls/run_doc_commands.py`. It reads every
+`$` block in the eight files, runs it in a scratch directory, and compares the
+machine's lines to the file's lines line for line. It carries a declared count
+per file and refuses the receipt line when the number of blocks it parsed
+disagrees with it, so a block dropped from a file makes the run red instead of
+quietly running 23. It carries two self-controls: a block with wrong output must
+go red, and a declared count that disagrees with what it parsed must go red. The
+first run went red on my own wrong declaration for one file (I wrote 3, the file
+has 4), which is the case that check exists to catch. On 2026-11-12 I ran it
+against a block whose expected `44` I had changed to `43`, and it printed `RED`
+with the command named.
+
+A cold anonymous clone of `64424de` (gitea.com/loki-s3c/ctf-casefiles, branch
+main, cloned over https with no credentials, clean tree) printed:
+
+```
+$ python3 controls/run_doc_commands.py
+self-control: a block with wrong output goes red; a block that parses does not
+blocks: 24 declared, 24 parsed, 24 run, 24 matched, 0 bad
+doccmd: files=8 declared=24 parsed=24 run=24 matched=24 output_sha=7c87d3fdae8f887f
+```
+
+Read it for what it says: the eight files' commands print the lines the files
+show, on a box with `python3` and `base64`. It is not a `verify.py` case for the
+rooms, and `output_sha=` covers only the compared output lines, not the prose
+around them. Earlier that day the total was my report because the extractor was
+not in the repo; it is in the repo now, so the total is rebuildable. The next
+batch is one set per milestone, not a formatting sweep over the remaining 40.
 
 The pair of `$`/output conventions is printed at the top of the steps in
 every converted file, because a command, a C excerpt and an ASCII picture all
