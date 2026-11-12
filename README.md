@@ -86,9 +86,12 @@ stricter shape: a reader test showed people look for the instructions first,
 the way a test hands them to you, and a file that opens with a parts list makes
 the reader build the task in their head.
 
-Converted so far: all eight Crypto rooms (1 to 9, with 2 already on the newer
-shape) and both Exploitation cases. Still on the older shape: the other 30
-Cryptopals case files. They are named here rather than quietly implied to
+Converted so far: eight of the nine Crypto rooms (1, 3, 4, 5, 6, 7, 8, 9) and
+both Exploitation cases. Room 2, the Vigenere, is **not** converted: it still
+opens with `## What this is, and why`, has no `What to do` and no box legend, and
+the first version of this paragraph said it was already on the newer shape.
+That was wrong and it is corrected here (2026-11-12). Still on the older shape:
+room 2 and the other 30 Cryptopals case files. They are named here rather than quietly implied to
 comply. The pair of `$`/output conventions is printed at the top of the steps in
 every converted file, because a command, a C excerpt and an ASCII picture all
 render as the same monospace box.
