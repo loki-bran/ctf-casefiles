@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Run the commands a case file prints, and compare what the machine prints back.
+
+    python3 controls/run_doc_commands.py          # from the repo root, exit 0 = pass
+    python3 controls/run_doc_commands.py -v       # one line per block
+
+Scope today: the eight converted Crypto rooms (1, 3, 4, 5, 6, 7, 8, 9). The suite
+in verify.py runs solvers; this runs the case file itself, which is a different
+claim. A file can be green in the suite and still show output no command produces.
+
+How a block is read:
+  * a fence line starting with `$ ` opens a command, the rest of that line is it;
+  * the command continues while a heredoc delimiter has not appeared, or while
+    the double-quote count is odd (a `python3 -c "` that spans lines);
+  * the lines after it until the next `$ ` or the fence end are the expected
+    output, compared line for line after trailing whitespace is stripped.
+
+Declaration before rows: EXPECTED names how many blocks each file must contain.
+A block dropped from a file therefore lowers the parsed count and the run goes
+red, which is the hole a receipt made of result rows alone cannot see.
+"""
+
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+FILES = {
+    "casefiles/crypto_01_base64.md": 4,
+    "casefiles/crypto_03_bacon.md": 3,
+    "casefiles/crypto_04_a1z26.md": 2,
+    "casefiles/crypto_05_caesar.md": 3,
+    "casefiles/crypto_06_ascii.md": 2,
+    "casefiles/crypto_07_decimal.md": 4,
+    "casefiles/crypto_08_binarytext.md": 3,
+    "casefiles/crypto_09_morse.md": 3,
+}
+
+FENCE = re.compile(r"```(\w*)\n(.*?)```", re.S)
+HEREDOC = re.compile(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?")
+TIMEOUT = 120
+
+
+def parse_blocks(text):
+    """Return [(command, [expected lines])] from every fence that contains a `$ ` line."""
+    blocks = []
+    for m in FENCE.finditer(text):
+        lines = m.group(2).splitlines()
+        i = 0
+        while i < len(lines):
+            line = lines[i]
+            if not line.strip().startswith("$ "):
+                i += 1
+                continue
+            cmd = [line.strip()[2:]]
+            heredoc = HEREDOC.search(cmd[0])
+            i += 1
+            while i < len(lines):
+                joined = "\n".join(cmd)
+                if heredoc and not any(l.strip() == heredoc.group(1) for l in cmd[1:]):
+                    cmd.append(lines[i])
+                    i += 1
+                    continue
+                if not heredoc and joined.count('"') % 2 == 1:
+                    cmd.append(lines[i])
+                    i += 1
+                    continue
+                break
+            expected = []
+            while i < len(lines) and not lines[i].strip().startswith("$ "):
+                expected.append(lines[i].rstrip())
+                i += 1
+            while expected and not expected[0]:
+                expected.pop(0)
+            while expected and not expected[-1]:
+                expected.pop()
+            blocks.append(("\n".join(cmd), expected))
+    return blocks
+
+
+def run(command, cwd):
+    p = subprocess.run(["bash", "-c", command], cwd=cwd, capture_output=True,
+                       text=True, timeout=TIMEOUT)
+    got = [l.rstrip() for l in p.stdout.splitlines()]
+    while got and not got[0]:
+        got.pop(0)
+    while got and not got[-1]:
+        got.pop()
+    return p.returncode, got, p.stderr.strip()
+
+
+def matches(expected, got):
+    return expected == got
+
+
+def main() -> int:
+    verbose = "-v" in sys.argv[1:]
+    tmp = tempfile.mkdtemp(prefix="doccmd.")
+
+    # --- self-control: the comparator must be able to say no -----------------
+    probe = parse_blocks("```\n$ echo hi\nhi\n```\n")
+    controls_ok = True
+    if not probe or not matches(probe[0][1], ["hi"]):
+        print("FAIL self-control: cannot parse a block that has output. Not evidence.")
+        controls_ok = False
+    if probe and matches(["hi"], ["ho"]):
+        print("FAIL self-control: comparator calls 'hi' and 'ho' equal. Not evidence.")
+        controls_ok = False
+    if controls_ok:
+        print("self-control: a block with wrong output goes red; a block that parses does not")
+
+    declared = sum(FILES.values())
+    parsed = 0
+    ran = 0
+    bad = 0
+    printed = []
+
+    for path, want in FILES.items():
+        if not os.path.exists(path):
+            print(f"FAIL missing file {path}")
+            return 1
+        text = open(path, errors="replace").read()
+        blocks = parse_blocks(text)
+        parsed += len(blocks)
+        if len(blocks) != want:
+            print(f"FAIL {path}: declared {want} block(s), parsed {len(blocks)}")
+            bad += 1
+        for command, expected in blocks:
+            ran += 1
+            printed.extend(expected)
+            try:
+                rc, got, err = run(command, tmp)
+            except subprocess.TimeoutExpired:
+                print(f"FAIL timeout {path}: {command.splitlines()[0][:80]}")
+                bad += 1
+                continue
+            if rc != 0:
+                print(f"FAIL exit {rc} {path}: {command.splitlines()[0][:80]}")
+                if err:
+                    print("  stderr:", err.splitlines()[0][:120])
+                bad += 1
+                continue
+            if not matches(expected, got):
+                print(f"FAIL output {path}: {command.splitlines()[0][:80]}")
+                for a, b in zip(expected + [""] * len(got), got + [""] * len(expected)):
+                    if a != b:
+                        print(f"  file shows: {a[:100]!r}")
+                        print(f"  machine says: {b[:100]!r}")
+                        break
+                bad += 1
+                continue
+            if verbose:
+                print(f"ok  {path}: {command.splitlines()[0][:70]}")
+
+    digest = hashlib.sha256("\n".join(printed).encode()).hexdigest()[:16]
+    print(f"blocks: {declared} declared, {parsed} parsed, {ran} run, "
+          f"{ran - bad} matched, {bad} bad")
+    if parsed != declared:
+        print(f"RED: parsed {parsed} != declared {declared}. A block is missing or new; "
+              f"a receipt would hide it.")
+        return 1
+    if not controls_ok or bad:
+        print("RED")
+        return 1
+    print(f"doccmd: files={len(FILES)} declared={declared} parsed={parsed} "
+          f"run={ran} matched={ran} output_sha={digest}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
