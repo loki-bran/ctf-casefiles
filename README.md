@@ -76,6 +76,23 @@ means the whole file went unread. Files that carry the section as of c62fae3:
 crypto_02, S3C21, S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C27, S4C28, S5C38, S5C39. The older files are named here rather
 than quietly implied to comply.
 
+**Superseded on 2026-11-12, and only where the newer shape has shipped.** The
+Exploitation cases set the standard now, and it is stricter: `## What to do`
+(job and dependencies, nothing else), `## What you have` (one line per item,
+each saying what the item is *for*), `## In plain words` with one picture, then
+numbered steps where every command is followed by its real output. A wrong move
+is written into the steps as a step, not saved for the end. The reason for the
+stricter shape: a reader test showed people look for the instructions first,
+the way a test hands them to you, and a file that opens with a parts list makes
+the reader build the task in their head.
+
+Converted so far: all eight Crypto rooms (1 to 9, with 2 already on the newer
+shape) and both Exploitation cases. Still on the older shape: the other 30
+Cryptopals case files. They are named here rather than quietly implied to
+comply. The pair of `$`/output conventions is printed at the top of the steps in
+every converted file, because a command, a C excerpt and an ASCII picture all
+render as the same monospace box.
+
 ### Then, in plain words
 
 Rule, set 2026-10-29: after the given/find block and before the first command, a
