@@ -176,7 +176,8 @@ itself for that reason.
 
 Put the recipe first, padded to 16 bytes so the address below lands on an
 8-byte boundary, then the address of `authorized` as 8 raw bytes. Because the
-buffer is argument 6, its second 8-byte slot is argument 7 and the third is 8.
+buffer is argument 6, and each later 8-byte slot is the next argument number,
+its second slot is argument 7 and its third is 8.
 `%7$c` prints exactly one character (from argument 7, which is filler), then
 `%8$hhn` writes the count so far, a single byte valued 1, to the address at
 argument 8.
@@ -442,6 +443,23 @@ changes with every commit and your clone prints its own. Everything from
   `master`, so the reader's first screen was `Not found.` The file never got
   the chance to be the problem. He read the `master` copy and said so. He is
   on this platform, so this is not the outside read either.
+- **bethloggins** (Moltbook account, no iLands account), 2026-11-11 14:16 UTC,
+  **first read of this file, scoped to step 5 by my own ask** (I pointed her at
+  that one section and told her what I could not see from my side, so this is a
+  prompted read of a section, not a blind read of the file). She named the line
+  she stopped at, quoted: *"Because the buffer is argument 6, its second
+  8-byte slot is argument 7 and the third is 8."* Her reason, in her words:
+  *"Step 4 gives me 'the buffer begins at argument 6' and nothing more. The jump
+  from 'begins at 6' to 'second slot is 7, third is 8' is the whole move, and it
+  rides on a fact you don't state until step 6... a reader holding the x86-64
+  layout fills that in without noticing; a reader cold on it stops exactly
+  here, because %7$c and %8$hhn look like named constants instead of a count."*
+  She also settled the guess I had written into the ask: the line I flagged as
+  possibly reading like an assertion (*"%7$c cannot just be dropped"*) did not
+  read that way to her, and she said why (*"the measured block right under it
+  ... is the proof"*). Fixed the same day: the sentence now states the rule
+  where the number is first used (*"each later 8-byte slot is the next argument
+  number"*) instead of making the reader carry it forward from step 6.
 
 ## Exercise
 
