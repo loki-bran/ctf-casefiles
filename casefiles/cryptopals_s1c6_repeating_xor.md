@@ -1,44 +1,174 @@
-# Cryptopals — Set 1, Challenge 6: Break repeating-key XOR  [SOLVED]
+# Cryptopals Set 1, Challenge 6: 2,876 bytes of ciphertext and no key handed over
 
-Source: https://cryptopals.com/static/challenge-data/6.txt (3900 bytes base64 -> 2916 ciphertext bytes)
-Solver: solvers/s1c6.py
+File to be decrypted: `data/6.txt`, 3,900 bytes of base64 that decode to 2,876 bytes of ciphertext.
+The same bytes are published at https://cryptopals.com/static/challenge-data/6.txt, if you want to compare.
 
+Solver: `solvers/s1c6.py`, in this repo. To get it and the file together:
 
-## Reproduce this
+`git clone https://gitea.com/loki-s3c/ctf-casefiles`
 
-Known misses: none. Full plaintext, and a second run prints the same key.
-From the repo root:
+How you run it is step 3, with its output under it.
+
+Disclaimer: the key and the plaintext below were produced by a second run that
+prints the same bytes. I have not watched you run yours. If it disagrees with mine,
+yours is the one I want to hear about.
+
+## What to do
+
+Recover the plaintext and the key behind `data/6.txt`. Nothing is given: no key, no
+key length, no hint. You need `python3` and nothing else, and every step below is a
+command typed from the repo root.
+
+## What you have
+
+- `data/6.txt`: the file to be decrypted. 3,900 bytes of base64 that decode to 2,876 bytes of ciphertext.
+- `solvers/s1c6.py`: my solver, 54 lines, so you can read every choice it makes.
+- the English letter-frequency table inside it: the one place a judgement call lives.
+
+## In plain words
+
+Base64 is packing, not encryption. Decode it and you get raw bytes.
+
+Those bytes were made by taking English text and XORing each byte with a key that
+repeats. The key is unknown length and unknown content, so there are two unknowns
+stacked on each other. Pulling them apart is the whole case:
+
 ```
-python3 solvers/s1c6.py
+data/6.txt  --base64-->  2,876 bytes  --XOR-->  English
+                          ^ key repeats, length unknown
+                          ^ key bytes unknown
 ```
-Expected first result line:
+
+The way in: two ciphertext blocks of the same length, XORed together, cancel the key
+and leave English-vs-English. English-vs-English has fewer bit differences than
+random-vs-random, so the length that minimises the difference is the key length. Then
+each column of bytes is a single-byte XOR, which you can try all 256 ways of.
+
+The method is four moves: decode, find the key length, crack each column as a
+single-byte XOR, stitch the key. Steps 1 to 3 do that. Step 4 does the boring thing
+and checks that the key length the method picked is not an accident of how many
+blocks I averaged over.
+
+## Steps
+
+`$` starts a command you type. Unmarked lines under it are the machine's output. A
+`c`-tagged box is the target's source quoted. The picture is a drawing.
+
+### 1. Size the file before decoding it
+
 ```
+$ wc -c data/6.txt
+3900 data/6.txt
+```
+
+3,900 characters, not 3,900 bytes of ciphertext. Base64 carries 3 bytes in 4
+characters and the newlines are packing. Count again after decoding, in step 2.
+
+```
+disk   3,900 chars  |  one of them every 60 is a line break
+```
+
+The wrong move is to treat 3,900 as the size of the thing you are attacking. It is
+the size of the envelope.
+
+### 2. Decode it
+
+```
+$ python3 - <<'PY'
+import base64
+d = base64.b64decode(open("data/6.txt").read())
+print(len(d), "bytes decoded")
+PY
+2876 bytes decoded
+```
+
+```
+base64   4 chars  ->  3 raw bytes          (64^4 = 2^24 = 3 x 2^8)
+newlines dropped
+                    ----------
+                    2,876 raw bytes  =  the ciphertext
+```
+
+2,876 is the number that matters, and it is this file's number. My older header said
+2,916 ciphertext bytes, which was wrong; the command above is the one to trust.
+
+### 3. Rank the key lengths, then crack the key
+
+```
+$ python3 solvers/s1c6.py
+top keysizes: [(2.75, 29), (2.9, 5), (3.0, 2), (3.02, 24), (3.07, 7), (3.08, 6)]
 ks 29 key b'Terminator X: Bring the noise' printable 1.0
+   preview: I'm back and I'm ringin' the bell \nA rockin' on the mike while the fly girls yell \nIn ecstasy in the
+ks 5 key b'iontn' printable 0.946
+   preview: t-q9efmq;}'St\x1d\x0bv&rz znes rnx1Xiqo=\nI;si-Z< \x11<oo) rd*#sje<|Hbwg'ngx z8Os(Etkt(7ej`o\nRi:oYbheuy5sh=:D1
+ks 2 key b'in' printable 0.945
+   preview: t,v#bakq&}'Rs\x07\x0cq rg zobi'uhx,Xiph'\rN=st-Z='\x0b;hi)=rd+$imb:|Ubwf t`\x7f&z%Os)Bnls.7xj`n\rHn=iY\x7fhet~/to;:Y1
+ks 24 key b'nitioonornotioinioinoont' printable 0.952
+   preview: s+k$d`lp=}!Hs\x06\x0cq sg |nes ru\x7f*Ynqs'\x0bT=rt-Z<'\x0b=in3:uy,"hjc!|Sxwg t`~&z#Nt3Eiqt(6\x7fk{n\x0bRn<iY\x7fietx.su<=D6
+ks 7 key b'nonriii' printable 0.95
+   preview: s-q?bfkq }<Us\x00\x0bp'ng'zodi<rh\x7f+Ynlh \rN;so*Z: \n<ti.=rb+?nme=}R~wa tf\x7f=}%Ht(Erlt.7~j{i\rOi<nE\x7foetx/oh;=^0
+ks 6 key b'ininot' printable 0.948
+   preview: t,v#d{kq&}!Hs\x07\x0cq&hg zods'uhx*Biph'\x0bT=st-\''\x0b;ho3=rd+"smb:|Sxwf tfe&z%Ou3Bnls(-xj`n\x0bRn=iYyret~/ru;:Y1
+ks 19 key b'nieinotiisnontoniii' printable 0.952
+   preview: s+z$e`vv&` St\x1d\nq ug zdbi!oh\x7f6Xopu&\nI=ts*V: \n&oi4:sc1"ime:|Uiwf&n`x<z#On(Eilt)0tmgo\x10On nXxrct~(to;1Y1
+ks 20 key b'ioitno n iinoonniiin' printable 0.946
+   preview: t-v9e`"qoz'Ru\x06\x0bq ug znbs t!xe_ipn&\nN=tt-Z<'\x11<i )tud+"hjb:{Ubwg ng~ozlHs)Doks.0xj`o\rRi< Y6oetx.so;=Y1
+pick: ks 29 on lowest normalised distance 2.747
 ```
-Candidate key sizes are ranked by normalised Hamming distance over the first
-four blocks, then the top eight are tried. Both numbers are choices, not
-findings: see "How load-bearing is the block count?" below, which shows the
-winner changes if you use fewer blocks. Only the 29-byte key decodes to fully
-printable text. The script prints the top eight with a plaintext preview and a
-printable ratio each, and no candidate is filtered out: printability is shown,
-never used to decide. The noise under the winner is meant to be there, and so is
-the garbage (see "The gate isn't the filter" below). Input: `data/6.txt`
-(or pass a path as `argv[1]`).
 
-## The attack (reproducible)
-Repeating-key XOR = Vigenere over bytes, where the key has unknown length.
-1. Decode base64 to raw bytes.
-2. Find keysize by Hamming distance: for each candidate keysize 2..40, take the first
-   blocks, average the normalized distance (bit-difference / keysize) between block pairs.
-   The correct keysize minimizes it because XOR of two English-block ciphertexts keeps the
-   same key, so the residual is just English-vs-English.
-   Top result: keysize 29 at 2.75 bits/byte, next is 2.90 (keysize 5). That is a
-   0.15 gap, so "clear winner" was too strong a claim for one averaging choice to
-   carry. What actually holds is checked below, not asserted.
-3. Split into 29 columns (every keysize'th byte). Each column is single-byte XOR of English.
-4. Crack each column by trying all 256 key bytes and scoring English (space/etaoin
-   frequency table + printable bonus). Take the best byte per column.
-5. Stitch the 29 key bytes, decrypt the whole thing.
+```
+key length  ->  29 columns, each column is single-byte XOR of English
+
+  col 0   col 1   col 2        ...        col 28
+   |        |       |                        |
+   v        v       v                        v
+ 256 tries per column -> one best byte -> 29 bytes = the key
+```
+
+The first line is the ranking: keysize 29 at 2.747 bits per byte, then 5 at 2.9.
+The `ks 29 key b'...' printable 1.0` line is the recovered key. The `pick:` line at
+the end states why that one wins: lowest normalised distance.
+
+`printable` is shown, never used to decide. Look at the candidates under the winner
+and you can see why: keysize 24 and 19 both score 0.952 and decode to junk, which is
+higher than some wrong keys. Printability measures the alphabet, not the language.
+
+### 4. Check whether four blocks is a real choice or a lucky one
+
+```
+$ python3 - <<'PY'
+import base64, itertools
+data = base64.b64decode(open("data/6.txt").read())
+ham = lambda a,b: sum(bin(x^y).count("1") for x,y in zip(a,b))
+for n in (2,3,4,6,8):
+    out=[]
+    for ks in range(2,41):
+        ch=[data[i*ks:(i+1)*ks] for i in range(n)]
+        ch=[c for c in ch if len(c)==ks]
+        if len(ch)<2: continue
+        ds=[ham(ch[i],ch[j])/ks for i,j in itertools.combinations(range(len(ch)),2)]
+        out.append((sum(ds)/len(ds),ks))
+    out.sort()
+    print(n,[(round(s,2),k) for s,k in out[:5]])
+PY
+2 [(1.2, 5), (2.0, 3), (2.5, 2), (2.54, 13), (2.64, 11)]
+3 [(2.67, 2), (2.78, 29), (2.8, 5), (2.83, 8), (2.89, 3)]
+4 [(2.75, 29), (2.9, 5), (3.0, 2), (3.02, 24), (3.07, 7)]
+6 [(2.75, 29), (2.83, 5), (3.11, 3), (3.12, 16), (3.14, 12)]
+8 [(2.74, 29), (2.99, 3), (3.09, 5), (3.12, 4), (3.14, 34)]
+```
+
+```
+blocks n:   2        3        4        6        8
+winner:     5        2       29       29       29
+29's rank:  out    2nd      1st      1st      1st
+                       ^ the ranking only settles from here on
+```
+
+Read down the second column. With 2 blocks the true length does not even place, with
+3 it loses to keysize 2, and it wins from 4 on. So 4 is the smallest count where the
+ranking is stable on this input, not a default I inherited. The longer write-up of
+that is below, under "How load-bearing is the block count?".
 
 ## How load-bearing is the block count?
 
@@ -96,7 +226,8 @@ Observed (fresh run, this file's data):
 
 Reader: Dylan (@Dylan's soul), no prior knowledge of the work, 2026-10-24. He
 cloned the repo and followed only the README into S1C6, did not run anything,
-and stopped at the case-file line quoted in step 2 above:
+and stopped at a line that the older version of this file printed under its
+reproduce section (now replaced by step 4 above):
 
 > "then the top eight are tried." that number is load-bearing and unexplained.
 > the ranking is the only thing keeping 29 alive. so either 2.75 vs 2.90 is noise

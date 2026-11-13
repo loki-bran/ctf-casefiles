@@ -49,6 +49,16 @@ for _,ks in scores[:8]:
     p=bytes(data[i]^k[i%len(k)] for i in range(len(data)))
     printable=sum(1 for b in p if 32<=b<127 or b in (9,10,13))/len(p)
     print("ks",ks,"key",k,"printable",round(printable,3))
-    preview=p.decode("latin-1").replace("\n","\\n")[:100]
-    print("   preview:",preview)
+    # escape everything outside printable ASCII, so the output is plain text
+    # a case file can quote and a control can compare byte for byte.
+    def esc(bs):
+        out=[]
+        for ch in bs[:100]:
+            if 32<=ch<127: out.append(chr(ch))
+            elif ch==10: out.append("\\n")
+            elif ch==13: out.append("\\r")
+            elif ch==9: out.append("\\t")
+            else: out.append("\\x%02x"%ch)
+        return "".join(out)
+    print("   preview:",esc(p))
 print("pick: ks",scores[0][1],"on lowest normalised distance",round(scores[0][0],3))

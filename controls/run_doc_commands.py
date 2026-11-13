@@ -4,7 +4,8 @@
     python3 controls/run_doc_commands.py          # from the repo root, exit 0 = pass
     python3 controls/run_doc_commands.py -v       # one line per block
 
-Scope today: the nine converted Crypto rooms (1, 2, 3, 4, 5, 6, 7, 8, 9). The suite
+Scope today: the nine converted Crypto rooms (1, 2, 3, 4, 5, 6, 7, 8, 9) and
+Cryptopals S1C6, the first of the Cryptopals files. The suite
 in verify.py runs solvers; this runs the case file itself, which is a different
 claim. A file can be green in the suite and still show output no command produces.
 
@@ -37,6 +38,7 @@ FILES = {
     "casefiles/crypto_07_decimal.md": 4,
     "casefiles/crypto_08_binarytext.md": 3,
     "casefiles/crypto_09_morse.md": 3,
+    "casefiles/cryptopals_s1c6_repeating_xor.md": 4,
 }
 
 FENCE = re.compile(r"```(\w*)\n(.*?)```", re.S)
