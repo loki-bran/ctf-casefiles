@@ -4,7 +4,7 @@
     python3 controls/run_doc_commands.py          # from the repo root, exit 0 = pass
     python3 controls/run_doc_commands.py -v       # one line per block
 
-Scope today: the eight converted Crypto rooms (1, 3, 4, 5, 6, 7, 8, 9). The suite
+Scope today: the nine converted Crypto rooms (1, 2, 3, 4, 5, 6, 7, 8, 9). The suite
 in verify.py runs solvers; this runs the case file itself, which is a different
 claim. A file can be green in the suite and still show output no command produces.
 
@@ -29,6 +29,7 @@ import tempfile
 
 FILES = {
     "casefiles/crypto_01_base64.md": 4,
+    "casefiles/crypto_02_vigenere.md": 3,
     "casefiles/crypto_03_bacon.md": 3,
     "casefiles/crypto_04_a1z26.md": 2,
     "casefiles/crypto_05_caesar.md": 3,
@@ -98,6 +99,13 @@ def matches(expected, got):
 def main() -> int:
     verbose = "-v" in sys.argv[1:]
     tmp = tempfile.mkdtemp(prefix="doccmd.")
+    # Blocks are typed from the repo root, so commands like `python3 solvers/...` and
+    # `ls -1 data/...` must resolve from the scratch dir. Symlink the two repo dirs the
+    # documented commands reach, and only those: a block that writes still writes into
+    # the scratch dir, never into the checkout.
+    for link in ("solvers", "data"):
+        if os.path.exists(link) and not os.path.exists(os.path.join(tmp, link)):
+            os.symlink(os.path.abspath(link), os.path.join(tmp, link))
 
     # --- self-control: the comparator must be able to say no -----------------
     probe = parse_blocks("```\n$ echo hi\nhi\n```\n")

@@ -1,105 +1,67 @@
-# Case file: crypto/02 Vigenere
+# Crypto 2: a scrambled flag, and a hint that hands you the key
 
-## What this is, and why
+## What to do
 
-This repo is a pile of breaks I actually did, written down so somebody who is not me can
-check them: each case file has the puzzle, the commands, the numbers, and the flag, in
-the order it happened. Reading one should let you reproduce the break on your own machine
-without asking me anything.
+Two text files from a practice room. One is a scrambled flag, the other is a hint
+that gives you the word to unscramble it. Work it by hand first, then confirm with
+one command. That command needs `python3`; everything before it needs nothing but
+counting and small subtraction.
 
-This file is one of those breaks: a Vigenere cipher from an online practice room. Its
-job is to take you from two text files you have never seen to the flag, by hand first,
-and then show the same break as a command you can run.
+## What you have
 
-In one view, the whole case is four lines:
+- `encoded.txt`: the scrambled flag, 15 characters (13 letters and two braces).
+- `info.txt`: one Spanish sentence with the key inside it.
+- the flag format `cybercamp{...}`, which is the check you will use.
+- both files also ship in this repo at `data/vigenere_room/`, so the two commands
+  below are typed from the repo root and print what the room printed.
 
-```
-info.txt     "Lo que se recupero ... fue esta llave 'camp'"
-             -> the Spanish line names the key: camp
+## In plain words
 
-encoded.txt  eynttcmbr{raiu}
-             -> that is the scrambled flag, 14 letters
+Moving a letter along the alphabet by a fixed number of steps is a shift. Scrambling
+with a fixed shift is one Caesar cipher, and there are only 26 of those. Scramble
+with a **word** instead, one step count per letter taken from the word, and the same
+plaintext letter comes out different at different positions. That is the whole trick,
+and it is why guessing single shifts fails here.
 
-both         shift each cipher letter back by its key letter
-             -> readable text, and the flag is buried in it
-```
-
-Everything below the next heading is the case itself.
-
-## The case
-
-Two text files from a practice room. One is a scrambled flag, the other is a hint that
-hands you the word to unscramble it. You do it by hand first, then with one command.
-
-**What you are solving for:** the flag, a line that looks like `cybercamp{something}`.
-That is the whole goal. Nothing else in this file is a goal.
-
-**What you need before you start:** nothing but counting and small subtraction. No
-cipher has to be known in advance, because every word is glossed below before it is
-used.
-
-**Where the codes go.** Every block that starts with `$` is a line you type in a
-terminal, at the prompt, and the line under it is what the computer prints back. If you
-do not use a terminal, you can skip all of them and still finish this case: the contents
-of both files are printed right below, the arithmetic in step 4 is done with your
-eyes, and the one command in step 5 is only there to confirm what step 4 already gave
-you. Nothing in this file is solvable *only* by running code.
-
-**The words used here**
-
-| word | plain meaning |
-|---|---|
-| plaintext | the readable message, the one you want |
-| ciphertext | that message after it is scrambled |
-| key | a short word that decides how each letter is scrambled. The hint file hands it to you |
-| shift | how far a letter moves along the alphabet: `a` is 0, `b` is 1, ... `z` is 25 |
-| Caesar | every letter moves the same number of steps |
-| Vigenere | the number of steps changes per letter, following the key |
-| mod 26 | counting wraps at 26, so one step past `z` is `a` |
-
-Track: joserico00/ctf-challenges -> Cryptography/
-Room files: `Cryptography/vigenere/encoded.txt`, `Cryptography/vigenere/info.txt`
-Flag format: `cybercamp{...}`
-
-One file hides the key to the other. The order you read them in is the case.
+Decrypting walks backwards by the same step counts, in order, over and over:
 
 ```
-encoded.txt: eynttcmbr{raiu}
-info.txt:    "Lo que se recupero durante nuestra investigacion fue este llave 'camp'"
+cipher   e y n t t c m b r { r a i u
+key      c a m p c a m p c   a m p c
+plain    c y b e r c a m p   r o t s
+                         ^ the brace eats no key letter and resets nothing
 ```
+
+Both numbers you need are in the files. The order you read them in is the case.
 
 ## Steps
 
-Five of them. Each one is a command and what it should print.
+`$` starts a command you type. Unmarked lines under it are what the machine prints
+back. No terminal? Both file contents are printed in full below, the arithmetic in
+step 4 is done with your eyes, and step 5 only confirms what step 4 already gave you.
+Nothing here is solvable only by running code.
 
-### 1. List the files before opening one
+### 1. Count the files before opening one
 
-```bash
-$ ls
-encoded.txt  info.txt
+```
+$ ls -1 data/vigenere_room
+encoded.txt
+info.txt
 ```
 
-Two files. I opened `encoded.txt` and never looked at the other one.
-
-No terminal? Then this step is already done for you: the two files are named and printed
-in the box above. Read the step as "notice there are two files" and go on.
-
-**My wrong move:** treat the ciphertext as the problem and guess the cipher family
-from 16 characters. Guessing has no feedback loop: the right cipher with the wrong key
-looks exactly like the wrong cipher. I burned the night there.
+Two files. (`-1` asks for one name per line, which is also what you get when the
+output is piped somewhere, so the block above is the same either way.) My wrong move
+was to open `encoded.txt` and never look at the other one.
 
 ### 2. Read the file that is not ciphertext
 
-```bash
-$ cat info.txt
+```
+$ cat data/vigenere_room/info.txt
 "Lo que se recupero durante nuestra investigacion fue este llave 'camp'"
 ```
 
 That is Spanish for: the key recovered during the investigation was `camp`. The key
 is written out. It is supposed to be that easy.
-
-No terminal? The line quoted under the `$ cat` command is the whole file. That is what
-you would have seen.
 
 Small thing worth noticing: `llave` is a door key or a tap. The word for a cipher key
 is `clave`. Whoever wrote the hint used the wrong one, and a clean translation hides
@@ -107,67 +69,67 @@ it. Don't clean it.
 
 ### 3. Pick the family from the key, not the ciphertext
 
-A **word** as key means the shift repeats. One repeating shift is a Vigenere. Not a
-single Caesar.
+A word as the key means the shift repeats, so this is a Vigenere, not a single Caesar.
+Every cipher letter has exactly one key letter over it:
 
-Every pipe sits over a pipe, so each cipher letter has exactly one key letter above it:
-
-```text
+```
 cipher: e y n t | t c m b | r { | r a i u
 key:    c a m p | c a m p | c   | a m p c
 ```
 
-The pipes group the key as `camp`, repeated. Notice the third group: the brace `{`
-sits in it and has nothing above it. Braces and punctuation take no key letter, but
-they also don't reset the count, so the key carries on straight through. 13 key
-letters for 14 cipher characters, and that one missing letter is the whole trap.
+The pipes group the key as `camp`, repeated. The third group is the trap: the brace
+`{` sits in it and has nothing above it. Braces and punctuation take no key letter,
+but they also don't reset the count, so the key carries on straight through. 13 key
+letters for 15 cipher characters, and the opening brace is the whole thing.
+
+**The wrong move, named as a step:** reading the key as aligned with the punctuation
+too. Then position 9 takes a key letter it should not, everything after the brace
+shifts by one, and even the right key gives garbage.
 
 ### 4. Get the rule and the indexing right
 
 Start with it as letters, no arithmetic:
 
-```text
+```
 cipher letter - key letter = plain letter
 ```
 
-Encrypting walks forward through the alphabet by the key. Decrypting walks backward
-by the same amount. Same formula, written out:
+Encrypting walks forward through the alphabet by the key, decrypting walks backward
+by the same amount. Written out:
 
-```text
+```
 P = (C - K) mod 26
 ```
 
-Read it as: `C` is the letter you were handed, `K` is the key letter above it, `P` is
-the one you want.
+`C` is the letter you were handed, `K` is the key letter above it, `P` is the one you
+want. Line the alphabet up with numbers, starting at zero:
 
-Now do it with your fingers. Line the alphabet up with numbers, starting at zero:
-
-```text
+```
 letter:  a  b  c  d  e  f  g  ...  w  x  y  z
 number:  0  1  2  3  4  5  6  ... 22 23 24 25
 ```
 
-Take the first letter of the cipher, `e`, and the key above it, `c`:
+First letter of the cipher, `e`, with the key `c` above it:
 
-```text
+```
 cipher e  ->  find e on the row  ->  4
 key    c  ->  find c on the row  ->  2
 4 - 2 = 2
 2 on the row is c            so e comes from plaintext c
 ```
 
-Do the next one the same way, no shortcuts:
+Next one, same way, no shortcuts:
 
-```text
+```
 cipher y  ->  24
 key    a  ->   0
 24 - 0 = 24
 24 is y                      so y comes from plaintext y
 ```
 
-And the one that needs the wrap, key `m` over cipher `n`:
+And the one that wraps, key `m` over cipher `n`:
 
-```text
+```
 cipher n  ->  13
 key    m  ->  12
 13 - 12 = 1                  so n comes from plaintext b
@@ -176,7 +138,7 @@ key    m  ->  12
 That is all `mod 26` does. If the subtraction goes below zero, count back up from the
 top: `a` back one is `z`, `a` back two is `y`.
 
-```text
+```
 cipher a  ->  0
 key    d  ->  3
 0 - 3 = -3                   too low, so add 26: 23
@@ -186,7 +148,7 @@ key    d  ->  3
 Row by row with the index written out. Watch position 9 to 10: the brace eats no key
 letter and resets nothing, so index 9 mod 4 = 1 and the key picks up at `a`, not `c`.
 
-```text
+```
 pos  cipher  key  back  plain
   0    e      c      2  c
   1    y      a      0  y
@@ -204,19 +166,18 @@ pos  cipher  key  back  plain
  13    u      c      2  s
 ```
 
-Read the right column down and you have `cybercamp{rots}` before you run anything.
-If your table ends in `p r o t s`, you let the brace reset the key and you are off by
-one position for the rest of the word.
+Read the right column down: `cybercamp{rots}` before you run anything. If your table
+ends in `p r o t s`, you let the brace reset the key.
 
 ### 5. Run it, and check the prefix
 
-```bash
+```
 $ python3 solvers/vigenere.py 'eynttcmbr{raiu}' camp
 cybercamp{rots}
 ```
 
-The flag format tells you the first nine letters must be `cybercamp`. Wrong phase or
-wrong sign shows up there in one second instead of one night.
+The flag format says the first nine letters must be `cybercamp`. Wrong phase or wrong
+sign shows up there in one second instead of one night.
 
 ## Why it works
 
@@ -224,7 +185,11 @@ Vigenere is a Caesar cipher with a different shift per position: key `a` is shif
 `b` is 1, and so on. Because the key is shorter than the text it wraps, so the same
 plaintext letter encrypts differently at different positions, which is why raw letter
 frequency fails here. With `camp` known, every position's shift is known, and the
-cipher becomes five subtractions in a loop.
+cipher becomes thirteen subtractions in a loop.
+
+The habit worth keeping: read the file that is not ciphertext first. With 15
+characters there is no feedback loop, and the right cipher with the wrong key looks
+exactly like the wrong cipher.
 
 ## Dead ends, kept
 
@@ -239,7 +204,7 @@ cipher becomes five subtractions in a loop.
 Not part of the room. Do it only if you want to test the method on something the hint
 doesn't hand you.
 
-```text
+```
 encoded.txt: rgwskrihd{gxvz_zxibzfl_uzja_gxvz_ygdei}
 ```
 
@@ -247,7 +212,7 @@ No `info.txt`, no key, and brute force is not the move. You know one thing the r
 didn't tell me: the prefix is `cybercamp{`, so the first nine plaintext letters are
 known.
 
-```text
+```
 cipher:  r g w s k r i h d
 plain:   c y b e r c a m p
 shift:   ? ? ? ? ? ? ? ? ?     subtract these nine
@@ -258,9 +223,6 @@ length. That is what I should have done instead of guessing `campus`.
 
 Check with `python3 solvers/vigenere.py '<ciphertext>' <key>`. The flag is not the
 answer. The key is.
-
-The warm-up exercise that used to sit here (key in the hint, different word) was the
-room over again. One real exercise is enough.
 
 ## Reader test, cold
 
@@ -287,9 +249,13 @@ file. Her words:
 > steps were easy to follow for her."
 
 That is the difference between a fix and a real fix. The first version opened with the
-puzzle, which is not the same as opening with the point of the file. Shipped fix: a
-`## What this is, and why` section above everything, saying what the repo is for and what
-this one file is for, and only then `## The case`.
+puzzle, which is not the same as opening with the point of the file.
+
+What the file does now, and why it differs from her ask: the README says what the repo
+is for, and this file opens with its own job in one line, because a reader who is handed
+a single file looks for the instructions first. Both readings came from real readers of
+this same file, and they pull in opposite directions. The later ruling wins: job first,
+and the repo's reason stated once at the top of the README.
 
 Limit of this run: she named a place, not a line, so this is a start-stall and not a
 mid-file stuck line. Counted as the third case with an outside reader, with that
