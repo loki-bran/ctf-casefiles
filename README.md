@@ -194,6 +194,22 @@ file's line against the machine's and then `1 bad` / `RED`. Deleting its step 6
 printed `FAIL ...: declared 6 block(s), parsed 5` and
 `RED: parsed 36 != declared 37`.
 
+A cold anonymous clone of `d309ab8` (same repo, branch main, over https, no
+credentials, clean tree) printed the twelve-file line, S3C17 included, which is the
+one this README describes above:
+
+```
+$ python3 controls/run_doc_commands.py
+self-control: a block with wrong output goes red; a block that parses does not
+blocks: 44 declared, 44 parsed, 44 run, 44 matched, 0 bad
+doccmd: files=12 declared=44 parsed=44 run=44 matched=44 output_sha=e155313acdc91c2e
+```
+
+S3C17's red paths were exercised on that clone. Changing one of its printed
+`match     : True` lines to `False` printed the file's line against the machine's and
+then `1 bad` / `RED`. Deleting its step 4 printed
+`FAIL ...: declared 7 block(s), parsed 6` and `RED: parsed 43 != declared 44`.
+
 S1C6's own red path was exercised the same day: changing its printed key line from
 `printable 1.0` to `printable 1.00` printed the file's line against the machine's
 and then `1 bad` / `RED`.
