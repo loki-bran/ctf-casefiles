@@ -41,6 +41,7 @@ FILES = {
     "casefiles/cryptopals_s1c6_repeating_xor.md": 4,
     "casefiles/cryptopals_s2c12_ecb_byteatatime.md": 6,
     "casefiles/cryptopals_s3c17_padding_oracle.md": 7,
+    "casefiles/cryptopals_s4c26_ctr_bitflip.md": 5,
 }
 
 FENCE = re.compile(r"```(\w*)\n(.*?)```", re.S)
