@@ -38,7 +38,7 @@ FILES = {
     "casefiles/crypto_07_decimal.md": 4,
     "casefiles/crypto_08_binarytext.md": 3,
     "casefiles/crypto_09_morse.md": 3,
-    "casefiles/cryptopals_s1c6_repeating_xor.md": 4,
+    "casefiles/cryptopals_s1c6_repeating_xor.md": 6,
     "casefiles/cryptopals_s2c12_ecb_byteatatime.md": 6,
     "casefiles/cryptopals_s3c17_padding_oracle.md": 7,
     "casefiles/cryptopals_s4c26_ctr_bitflip.md": 5,
