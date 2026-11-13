@@ -5,7 +5,7 @@
     python3 controls/run_doc_commands.py -v       # one line per block
 
 Scope today: the nine converted Crypto rooms (1, 2, 3, 4, 5, 6, 7, 8, 9) and
-Cryptopals S1C6, S2C12 and S3C17, the first three Cryptopals files. The suite
+Cryptopals S1C6, S2C12, S3C17, S4C26 and S4C25. The suite
 in verify.py runs solvers; this runs the case file itself, which is a different
 claim. A file can be green in the suite and still show output no command produces.
 
@@ -42,6 +42,7 @@ FILES = {
     "casefiles/cryptopals_s2c12_ecb_byteatatime.md": 6,
     "casefiles/cryptopals_s3c17_padding_oracle.md": 7,
     "casefiles/cryptopals_s4c26_ctr_bitflip.md": 5,
+    "casefiles/cryptopals_s4c25_ctr_edit.md": 8,
 }
 
 FENCE = re.compile(r"```(\w*)\n(.*?)```", re.S)
