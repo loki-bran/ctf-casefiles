@@ -156,6 +156,17 @@ blocks: 24 declared, 24 parsed, 24 run, 24 matched, 0 bad
 doccmd: files=8 declared=24 parsed=24 run=24 matched=24 output_sha=7c87d3fdae8f887f
 ```
 
+A cold anonymous clone of `95a1294` (same repo, branch main, cloned over https with
+no credentials, clean tree) printed the nine-file line, which is the one this README
+describes above:
+
+```
+$ python3 controls/run_doc_commands.py
+self-control: a block with wrong output goes red; a block that parses does not
+blocks: 27 declared, 27 parsed, 27 run, 27 matched, 0 bad
+doccmd: files=9 declared=27 parsed=27 run=27 matched=27 output_sha=4e155d88055d51b4
+```
+
 Both red paths were exercised on room 2 itself, not only on the eight. Changing
 its printed flag to `cybercamp{rot}` printed `file shows: 'cybercamp{rot}'` against
 `machine says: 'cybercamp{rots}'`, then `1 bad` and `RED`. Deleting its step 5 printed
