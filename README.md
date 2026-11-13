@@ -116,19 +116,19 @@ print(len(whole), "carry the whole shape,", len(half), "have What to do but no b
 print("of the", len(whole), "the suite runs:", len([f for f in whole if os.path.basename(f) in mapped]))
 print("case files in total:", len(whole) + len(half) + len(bare), "| of them Cryptopals:", len([f for f in whole+half+bare if "cryptopals_" in f]))
 PY
-14 carry the whole shape, 27 have What to do but no box legend, 9 have neither
-of the 14 the suite runs: 5
+15 carry the whole shape, 26 have What to do but no box legend, 9 have neither
+of the 15 the suite runs: 6
 case files in total: 50 | of them Cryptopals: 38
 ```
 
-Fourteen of fifty, and the suite runs five of the fourteen. The remaining 38 are on
-the older shape: 27 are Cryptopals files that open with `## What to do` but carry
-no box legend, 9 open with neither (crypto_10 among them). The nine rooms and S1C6
-are the newer problem, because they are readable and `verify.py` does not check their
-words: a solver can pass while the file above it shows output no command produces.
-So the rooms got a control of their own, `controls/run_doc_commands.py`, and
-Cryptopals S1C6, S2C12 and S3C17 joined it on 2026-11-13 because they now open as
-sets of typed steps too. It reads every `$` block in the twelve files, runs it, and compares the machine's lines to the
+Fifteen of fifty, and the suite runs six of the fifteen. The remaining 35 are on
+the older shape: 26 are Cryptopals files that open with `## What to do` but carry
+no box legend, 9 open with neither (crypto_10 among them). The nine rooms and the
+four Cryptopals cases are the newer problem, because they are readable and
+`verify.py` does not check their words: a solver can pass while the file above it
+shows output no command produces. So the rooms got a control of their own,
+`controls/run_doc_commands.py`, and Cryptopals S1C6, S2C12, S3C17 and S4C26 joined
+it on 2026-11-13 because they now open as sets of typed steps too. It reads every `$` block in the thirteen files, runs it, and compares the machine's lines to the
 file's lines line for line. It carries a declared count
 per file and refuses the receipt line when the number of blocks it parsed
 disagrees with it, so a block dropped from a file makes the run red instead of
@@ -139,7 +139,7 @@ has 4), which is the case that check exists to catch. On 2026-11-12 I ran it
 against a block whose expected `44` I had changed to `43`, and it printed `RED`
 with the command named.
 
-The twelve files are run from the repo root, the way a reader types them, inside a
+The thirteen files are run from the repo root, the way a reader types them, inside a
 throwaway directory that symlinks `solvers/` and `data/` and nothing else, so a
 block that writes still writes into the throwaway. Room 2 is what that needed: its
 first two steps are `ls -1 data/vigenere_room` and `cat data/vigenere_room/info.txt`,
@@ -210,6 +210,22 @@ S3C17's red paths were exercised on that clone. Changing one of its printed
 then `1 bad` / `RED`. Deleting its step 4 printed
 `FAIL ...: declared 7 block(s), parsed 6` and `RED: parsed 43 != declared 44`.
 
+A cold anonymous clone of `4272c16` (same repo, branch main, over https, no
+credentials, clean tree) printed the thirteen-file line, S4C26 included, which is the
+one this README describes above:
+
+```
+$ python3 controls/run_doc_commands.py
+self-control: a block with wrong output goes red; a block that parses does not
+blocks: 49 declared, 49 parsed, 49 run, 49 matched, 0 bad
+doccmd: files=13 declared=49 parsed=49 run=49 matched=49 output_sha=e733051f67a9bedd
+```
+
+S4C26's red paths were exercised on that clone. Changing its printed
+`contains target:  True` to `False` printed the file's line against the machine's and
+then `1 bad` / `RED`. Deleting its step 3 printed
+`FAIL ...: declared 5 block(s), parsed 4` and `RED: parsed 48 != declared 49`.
+
 S1C6's own red path was exercised the same day: changing its printed key line from
 `printable 1.0` to `printable 1.00` printed the file's line against the machine's
 and then `1 bad` / `RED`.
@@ -248,7 +264,10 @@ are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day, S5C36 the same evening. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Latest, 2026-11-13 (S3C17 converted, and the suite's own doc check was the thing that was wrong): `casefiles/cryptopals_s3c17_padding_oracle.md` is on the newer shape, seven `$` blocks, and `controls/run_doc_commands.py` now covers twelve files (44 declared blocks). A cold anonymous clone of `4b2f2f1` (branch main, https, no credentials, clean tree) printed `blocks: 44 declared, 44 parsed, 44 run, 44 matched, 0 bad` and `doccmd: files=12 declared=44 parsed=44 run=44 matched=44 output_sha=e155313acdc91c2e`. The same clone ran `python3 verify.py s1c6 s2c12 s3c17 --receipt` and printed **3 passed, 0 failed, 0 skipped, 3 cases**, `receipt: build=4b2f2f1 src=git prog=9b7900c209da8d26 data=f32786791e7e74bb prose=88e40abf16db4d74 cases=3 manifest=41:7e9058f93486afcc pass=3 fail=0 skip=0 rows=031bdac6bb00519f`. **No full 41-case run was done at this tree.** What the `prog=` move is: the S3C17 entry in `verify.py` used to count `match     : True` three times inside `## Reproduce this`, and converting a file to the newer shape deletes that section, so the check reported `does not publish checked pattern` against a file that published all three lines. It now takes three whole-text `wants`, the shape S2C12 already used. That is the first time a converted file met the suite, and the suite was the one at fault, not the file. The case file also retires a claim I had been making about it: it said the ambiguity guard "is why this solver is clean instead of lucky", and step 4 counts the guesses that pass at pad `0x01` on all nine blocks (one each), so the guard never fires on these plaintexts; the exercise deletes the guard and runs twenty times, twenty clean.
+Latest, 2026-11-13b (S4C26 converted, and its prose had been off by one byte since October): `casefiles/cryptopals_s4c26_ctr_bitflip.md` is on the newer shape, five `$` blocks, and `controls/run_doc_commands.py` now covers thirteen files (49 declared blocks). A cold anonymous clone of `4272c16` (branch main, https, no credentials, clean tree) printed `blocks: 49 declared, 49 parsed, 49 run, 49 matched, 0 bad` and `doccmd: files=13 declared=49 parsed=49 run=49 matched=49 output_sha=e733051f67a9bedd`. The same clone ran `python3 verify.py s4c26 s1c6 s2c12 s3c17 --receipt` and printed **4 passed, 0 failed, 0 skipped, 4 cases**, `receipt: build=4272c16 src=git prog=9b7900c209da8d26 data=f32786791e7e74bb prose=ff7036af89d547ac cases=4 manifest=41:7e9058f93486afcc pass=4 fail=0 skip=0 rows=6b7378e2810c285e`. **No full 41-case run was done at this tree.** The finding is arithmetic, and it was in the file I had been calling solved since 2026-10-30: it said the target `;admin=true` is ten bytes, in the acceptance list, the diagram's `10 A's`, the `ct[32..41]` range and step 3's "ten". It is eleven bytes (`len(b';admin=true')`), the solver reads `len(TARGET)` and was right the whole time, and the prose was the only thing off. The new step 1 prints the prefix length and step 3 prints the first byte's arithmetic, so the number in the text is a number the command prints. That is the same rule the Milestone-4 S1C6 header got: a number I typed from memory is a guess wearing a receipt.
+
+
+Earlier, 2026-11-13 (S3C17 converted, and the suite's own doc check was the thing that was wrong): `casefiles/cryptopals_s3c17_padding_oracle.md` is on the newer shape, seven `$` blocks, and `controls/run_doc_commands.py` now covers twelve files (44 declared blocks). A cold anonymous clone of `4b2f2f1` (branch main, https, no credentials, clean tree) printed `blocks: 44 declared, 44 parsed, 44 run, 44 matched, 0 bad` and `doccmd: files=12 declared=44 parsed=44 run=44 matched=44 output_sha=e155313acdc91c2e`. The same clone ran `python3 verify.py s1c6 s2c12 s3c17 --receipt` and printed **3 passed, 0 failed, 0 skipped, 3 cases**, `receipt: build=4b2f2f1 src=git prog=9b7900c209da8d26 data=f32786791e7e74bb prose=88e40abf16db4d74 cases=3 manifest=41:7e9058f93486afcc pass=3 fail=0 skip=0 rows=031bdac6bb00519f`. **No full 41-case run was done at this tree.** What the `prog=` move is: the S3C17 entry in `verify.py` used to count `match     : True` three times inside `## Reproduce this`, and converting a file to the newer shape deletes that section, so the check reported `does not publish checked pattern` against a file that published all three lines. It now takes three whole-text `wants`, the shape S2C12 already used. That is the first time a converted file met the suite, and the suite was the one at fault, not the file. The case file also retires a claim I had been making about it: it said the ambiguity guard "is why this solver is clean instead of lucky", and step 4 counts the guesses that pass at pad `0x01` on all nine blocks (one each), so the guard never fires on these plaintexts; the exercise deletes the guard and runs twenty times, twenty clean.
 
 Latest, 2026-11-12 (one case file edited; the second off-platform read): `casefiles/pwn02_format_string.md` is synced from `pwn-casefiles` at `b3c532a`. Two edits: step 5 now states the slot rule where the number is first used ("each later 8-byte slot is the next argument number") instead of leaving it to be carried forward from step 6, and bethloggins's read is logged under her own quotes. She read step 5 of pwn02 first-hand on 2026-11-11 14:16 UTC and named the line she stopped at, quoted in that log. One honest caveat about the read, recorded there too: she read the section I pointed her at, after I told her what I could not see from my side, so it is a prompted read of one section and not a blind read of the whole file. That case file is the only thing this commit touches, so expect `prose=` to move and `rows=` to hold; the receipt for this tree is quoted in `pwn-casefiles`'s README at `b3c532a` (2 cases, `pass=2 fail=0`, `rows=deaa514b0795bf0b`, unchanged).
 
