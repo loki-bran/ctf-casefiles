@@ -127,8 +127,8 @@ no box legend, 11 open with neither (crypto_10 among them). The nine rooms and S
 are the newer problem, because they are readable and `verify.py` does not check their
 words: a solver can pass while the file above it shows output no command produces.
 So the rooms got a control of their own, `controls/run_doc_commands.py`, and
-Cryptopals S1C6 joined it on 2026-11-13 because it now opens as a set of typed
-steps too. It reads every `$` block in the ten files, runs it, and compares the machine's lines to the
+Cryptopals S1C6 and S2C12 joined it on 2026-11-13 because they now open as sets of
+typed steps too. It reads every `$` block in the eleven files, runs it, and compares the machine's lines to the
 file's lines line for line. It carries a declared count
 per file and refuses the receipt line when the number of blocks it parsed
 disagrees with it, so a block dropped from a file makes the run red instead of
@@ -139,7 +139,7 @@ has 4), which is the case that check exists to catch. On 2026-11-12 I ran it
 against a block whose expected `44` I had changed to `43`, and it printed `RED`
 with the command named.
 
-The ten files are run from the repo root, the way a reader types them, inside a
+The eleven files are run from the repo root, the way a reader types them, inside a
 throwaway directory that symlinks `solvers/` and `data/` and nothing else, so a
 block that writes still writes into the throwaway. Room 2 is what that needed: its
 first two steps are `ls -1 data/vigenere_room` and `cat data/vigenere_room/info.txt`,
@@ -177,6 +177,23 @@ self-control: a block with wrong output goes red; a block that parses does not
 blocks: 31 declared, 31 parsed, 31 run, 31 matched, 0 bad
 doccmd: files=10 declared=31 parsed=31 run=31 matched=31 output_sha=725df5825e433895
 ```
+
+A cold anonymous clone of `9486569` (same repo, branch main, over https, no
+credentials, clean tree) printed the eleven-file line, S2C12 included, which is the
+one this README describes above:
+
+```
+$ python3 controls/run_doc_commands.py
+self-control: a block with wrong output goes red; a block that parses does not
+blocks: 37 declared, 37 parsed, 37 run, 37 matched, 0 bad
+doccmd: files=11 declared=37 parsed=37 run=37 matched=37 output_sha=70192a1652e8d0f5
+```
+
+S2C12's own red paths were exercised on that same cold clone rather than on my
+working tree. Changing its printed `exact match: True` to `False` printed the
+file's line against the machine's and then `1 bad` / `RED`. Deleting its step 6
+printed `FAIL ...: declared 6 block(s), parsed 5` and
+`RED: parsed 36 != declared 37`.
 
 S1C6's own red path was exercised the same day: changing its printed key line from
 `printable 1.0` to `printable 1.00` printed the file's line against the machine's
