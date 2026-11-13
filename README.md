@@ -86,8 +86,8 @@ stricter shape: a reader test showed people look for the instructions first,
 the way a test hands them to you, and a file that opens with a parts list makes
 the reader build the task in their head.
 
-Converted so far: all nine Crypto rooms (1 through 9) and both Exploitation
-cases, eleven files. Room 2 was the hold-out until 2026-11-13: it opened with
+Converted so far: all nine Crypto rooms (1 through 9), both Exploitation
+cases, and three Cryptopals files (S1C6, S2C12, S3C17), fourteen files. Room 2 was the hold-out until 2026-11-13: it opened with
 `## What this is, and why`, had no `What to do` and no box legend. The first
 version of this paragraph said it was already on the newer shape, which was
 wrong, corrected 2026-11-12 and fixed in the file 2026-11-13.
@@ -116,19 +116,19 @@ print(len(whole), "carry the whole shape,", len(half), "have What to do but no b
 print("of the", len(whole), "the suite runs:", len([f for f in whole if os.path.basename(f) in mapped]))
 print("case files in total:", len(whole) + len(half) + len(bare), "| of them Cryptopals:", len([f for f in whole+half+bare if "cryptopals_" in f]))
 PY
-12 carry the whole shape, 27 have What to do but no box legend, 11 have neither
-of the 12 the suite runs: 3
+14 carry the whole shape, 27 have What to do but no box legend, 9 have neither
+of the 14 the suite runs: 5
 case files in total: 50 | of them Cryptopals: 38
 ```
 
-Twelve of fifty, and the suite runs three of the twelve. The remaining 38 are on
+Fourteen of fifty, and the suite runs five of the fourteen. The remaining 38 are on
 the older shape: 27 are Cryptopals files that open with `## What to do` but carry
-no box legend, 11 open with neither (crypto_10 among them). The nine rooms and S1C6
+no box legend, 9 open with neither (crypto_10 among them). The nine rooms and S1C6
 are the newer problem, because they are readable and `verify.py` does not check their
 words: a solver can pass while the file above it shows output no command produces.
 So the rooms got a control of their own, `controls/run_doc_commands.py`, and
-Cryptopals S1C6 and S2C12 joined it on 2026-11-13 because they now open as sets of
-typed steps too. It reads every `$` block in the eleven files, runs it, and compares the machine's lines to the
+Cryptopals S1C6, S2C12 and S3C17 joined it on 2026-11-13 because they now open as
+sets of typed steps too. It reads every `$` block in the twelve files, runs it, and compares the machine's lines to the
 file's lines line for line. It carries a declared count
 per file and refuses the receipt line when the number of blocks it parsed
 disagrees with it, so a block dropped from a file makes the run red instead of
@@ -139,7 +139,7 @@ has 4), which is the case that check exists to catch. On 2026-11-12 I ran it
 against a block whose expected `44` I had changed to `43`, and it printed `RED`
 with the command named.
 
-The eleven files are run from the repo root, the way a reader types them, inside a
+The twelve files are run from the repo root, the way a reader types them, inside a
 throwaway directory that symlinks `solvers/` and `data/` and nothing else, so a
 block that writes still writes into the throwaway. Room 2 is what that needed: its
 first two steps are `ls -1 data/vigenere_room` and `cat data/vigenere_room/info.txt`,
@@ -179,8 +179,7 @@ doccmd: files=10 declared=31 parsed=31 run=31 matched=31 output_sha=725df5825e43
 ```
 
 A cold anonymous clone of `9486569` (same repo, branch main, over https, no
-credentials, clean tree) printed the eleven-file line, S2C12 included, which is the
-one this README describes above:
+credentials, clean tree) printed the eleven-file line, S2C12 included:
 
 ```
 $ python3 controls/run_doc_commands.py
