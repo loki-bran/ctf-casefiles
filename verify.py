@@ -98,8 +98,12 @@ CASES = [
     (
         "S3C17 CBC padding oracle",
         ["solvers/s3c17.py"],
-        [],
-        {"match     : True": 3},
+        [
+            "plaintext : b'000000Now that the party is jumping'",
+            "plaintext : b'000000001With the bass kicked in and the Vegabedding dec\\xebed'",
+            "plaintext : b'000000002The bass and the Vegabedding dec\\xebed'",
+        ],
+        {},
         "Crypto",
         [],
     ),
