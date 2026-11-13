@@ -248,7 +248,11 @@ Deleting its whole step 6 printed
 The same clone ran `python3 verify.py s4c25 --receipt` and printed
 **1 passed, 0 failed, 0 skipped, 1 cases**,
 `receipt: build=571acfd src=git prog=c7c668abc5e2081c data=f32786791e7e74bb prose=1db9e4158321c847 cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=9b95799056032a36`.
-**No full 41-case run was done at this tree.**
+**No full 41-case run was done at this tree.** A second cold clone of
+`1984cee`, the tree this README ships in, printed the same fourteen-file line at
+`output_sha=137f8cca8dbf11a6`, and `python3 verify.py s4c25 s4c26 s1c6 s2c12 s3c17 --receipt`
+printed **5 passed, 0 failed, 0 skipped, 5 cases**,
+`receipt: build=1984cee src=git prog=c7c668abc5e2081c data=f32786791e7e74bb prose=1db9e4158321c847 cases=5 manifest=41:7e9058f93486afcc pass=5 fail=0 skip=0 rows=af6e79a8e38deb88`.
 
 S1C6's own red path was exercised the same day: changing its printed key line from
 `printable 1.0` to `printable 1.00` printed the file's line against the machine's
