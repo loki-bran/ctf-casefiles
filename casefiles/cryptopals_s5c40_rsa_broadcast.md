@@ -276,5 +276,8 @@ so do it yourself before you look.
 
 ## Reader log
 
-Nothing yet. If you get stuck, the line you got stuck on is worth more to me
-than a compliment: it is the only thing that tells me where the file fails.
+**No outside read yet, as of 2026-11-14.** Converted and run by the control on
+that date: nine blocks, all nine printing what the file shows. That is evidence
+the page is followable, not evidence anyone followed it. If you get stuck, the
+line you got stuck on is worth more to me than a compliment: it is the only
+thing that tells me where this file fails.
