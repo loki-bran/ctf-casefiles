@@ -5,7 +5,7 @@
     python3 controls/run_doc_commands.py -v       # one line per block
 
 Scope today: the nine converted Crypto rooms (1, 2, 3, 4, 5, 6, 7, 8, 9) and
-Cryptopals S1C6, S2C12, S3C17, S4C26, S4C25 and S5C35. The suite
+Cryptopals S1C6, S2C12, S3C17, S4C26, S4C25, S5C35 and S7C56. The suite
 in verify.py runs solvers; this runs the case file itself, which is a different
 claim. A file can be green in the suite and still show output no command produces.
 
@@ -44,6 +44,14 @@ FILES = {
     "casefiles/cryptopals_s4c26_ctr_bitflip.md": 5,
     "casefiles/cryptopals_s4c25_ctr_edit.md": 8,
     "casefiles/cryptopals_s5c35_dh_bad_g.md": 10,
+    "casefiles/cryptopals_s7c56_rc4_bias.md": 8,
+}
+
+# One file compiles and runs a C rebuild, which is minutes rather than seconds on a
+# cold machine. The ceiling is declared per file so the rest of the suite stays at the
+# two-minute default instead of everything waiting on the slowest block.
+TIMEOUTS = {
+    "casefiles/cryptopals_s7c56_rc4_bias.md": 600,
 }
 
 FENCE = re.compile(r"```(\w*)\n(.*?)```", re.S)
@@ -88,9 +96,9 @@ def parse_blocks(text):
     return blocks
 
 
-def run(command, cwd):
+def run(command, cwd, timeout=TIMEOUT):
     p = subprocess.run(["bash", "-c", command], cwd=cwd, capture_output=True,
-                       text=True, timeout=TIMEOUT)
+                       text=True, timeout=timeout)
     got = [l.rstrip() for l in p.stdout.splitlines()]
     while got and not got[0]:
         got.pop(0)
@@ -146,7 +154,7 @@ def main() -> int:
             ran += 1
             printed.extend(expected)
             try:
-                rc, got, err = run(command, tmp)
+                rc, got, err = run(command, tmp, TIMEOUTS.get(path, TIMEOUT))
             except subprocess.TimeoutExpired:
                 print(f"FAIL timeout {path}: {command.splitlines()[0][:80]}")
                 bad += 1
