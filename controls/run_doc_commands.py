@@ -44,6 +44,7 @@ FILES = {
     "casefiles/cryptopals_s4c26_ctr_bitflip.md": 5,
     "casefiles/cryptopals_s4c25_ctr_edit.md": 8,
     "casefiles/cryptopals_s5c35_dh_bad_g.md": 10,
+    "casefiles/cryptopals_s5c40_rsa_broadcast.md": 9,
     "casefiles/cryptopals_s7c56_rc4_bias.md": 8,
 }
 
