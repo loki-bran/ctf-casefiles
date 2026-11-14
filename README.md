@@ -117,22 +117,22 @@ print(len(whole), "carry the whole shape,", len(half), "have What to do but no b
 print("of the", len(whole), "the suite runs:", len([f for f in whole if os.path.basename(f) in mapped]))
 print("case files in total:", len(whole) + len(half) + len(bare), "| of them Cryptopals:", len([f for f in whole+half+bare if "cryptopals_" in f]))
 PY
-17 carry the whole shape, 24 have What to do but no box legend, 9 have neither
-of the 17 the suite runs: 8
+18 carry the whole shape, 23 have What to do but no box legend, 9 have neither
+of the 18 the suite runs: 9
 case files in total: 50 | of them Cryptopals: 38
 ```
 
-Seventeen of fifty, and the suite runs eight of the seventeen: the six Cryptopals
-files and the two pwn files. The other nine of the seventeen are the rooms, which
-the control below runs and the suite does not. The remaining 33 are on the older
-shape: 24 are Cryptopals files that open with `## What to do` but carry no box
-legend, 9 open with neither (crypto_10 among them). The nine rooms and the six
+Eighteen of fifty, and the suite runs nine of the eighteen: the seven Cryptopals
+files and the two pwn files. The other nine of the eighteen are the rooms, which
+the control below runs and the suite does not. The remaining 32 are on the older
+shape: 23 are Cryptopals files that open with `## What to do` but carry no box
+legend, 9 open with neither (crypto_10 among them). The nine rooms and the seven
 Cryptopals cases below are the newer problem, because they are readable and
 `verify.py` does not check their words: a solver can pass while the file above it
 shows output no command produces. So the rooms got a control of their own,
 `controls/run_doc_commands.py`, and Cryptopals S1C6, S2C12, S3C17 and S4C26 joined
-it on 2026-11-13, S4C25 and S5C35 on 2026-11-14, because they now open as sets of
-typed steps too. It reads every `$` block in the fifteen files, runs it, and compares
+it on 2026-11-13, S4C25, S5C35 and S7C56 on 2026-11-14, because they now open as
+sets of typed steps too. It reads every `$` block in the sixteen files, runs it, and compares
 the machine's lines to the
 file's lines line for line. It carries a declared count
 per file and refuses the receipt line when the number of blocks it parsed
@@ -144,7 +144,7 @@ has 4), which is the case that check exists to catch. On 2026-11-12 I ran it
 against a block whose expected `44` I had changed to `43`, and it printed `RED`
 with the command named.
 
-The fourteen files are run from the repo root, the way a reader types them, inside a
+The sixteen files are run from the repo root, the way a reader types them, inside a
 throwaway directory that symlinks `solvers/` and `data/` and nothing else, so a
 block that writes still writes into the throwaway. Room 2 is what that needed: its
 first two steps are `ls -1 data/vigenere_room` and `cat data/vigenere_room/info.txt`,
@@ -300,6 +300,8 @@ What changed: `score()` is the letter table and nothing else (a byte outside it 
 Receipt, cold anonymous clone of `4ade56e` (branch main, https, no credentials, clean tree): `blocks: 51 declared, 51 parsed, 51 run, 51 matched, 0 bad` and `doccmd: files=13 declared=51 parsed=51 run=51 matched=51 output_sha=ab27b362c779c977`; `python3 verify.py s1c6 s2c12 s3c17 s4c26 --receipt` printed **4 passed, 0 failed, 0 skipped, 4 cases**, `receipt: build=4ade56e src=git prog=c7c668abc5e2081c data=f32786791e7e74bb prose=bf404bc51a78c7ff cases=4 manifest=41:7e9058f93486afcc pass=4 fail=0 skip=0 rows=6b7378e2810c285e`. **No full 41-case run was done at this tree.** The control's declaration for this file went 4 -> 6, which is the mechanism working: the run went red on the mismatch before I typed the new number.
 
 Latest, 2026-11-14b (S5C35 converted: the generator travels on the wire, and now ten steps print it): `casefiles/cryptopals_s5c35_dh_bad_g.md` had `## What to do`, `## What you have` and one code block that ran the whole solver; every other claim in it was prose. It now has the box legend and ten steps, each a command with the output that command prints under it, so the honest handshake, the eavesdropper's four guesses, the one-sided injection, `g'=1`, `g'=p`, `g'=p-1` at both parities, the relay control and the `2 <= g <= p-2` check are each a thing a reader runs instead of a line a reader is asked to believe. The control's declaration for the file went in at 10 and the total went 59 -> 69 across fifteen files. Cold anonymous clone of `f6cb634` (branch main, https, no credentials, clean tree): `blocks: 69 declared, 69 parsed, 69 run, 69 matched, 0 bad` and `doccmd: files=15 declared=69 parsed=69 run=69 matched=69 output_sha=48bdcc96ad443002`; `python3 verify.py s5c35 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=f6cb634 src=git prog=c7c668abc5e2081c data=f32786791e7e74bb prose=dddefe633f65720b cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=cba84765c3586406`. **No full 41-case run was done at this tree.** Both red paths were exercised on that clone, not reasoned about: changing the printed `g=2   accepted: True` to `False` printed the file's line against the machine's and then `1 bad` / `RED`, and deleting step 9 printed `FAIL ...: declared 10 block(s), parsed 9` and `RED: parsed 68 != declared 69`. The file kept its `## What to do` and `## What you have`; what it gained is the legend and, under every claim, the command that prints it. The suite's own doc check for this case wanted twelve exact output lines and was already green before this change, which is the reason the change was needed: those twelve lines existed in one block at the bottom, and nothing checked the nine paragraphs above it. A second cold clone of `af11da7`, the tree this README ships in, printed `blocks: 69 declared, 69 parsed, 69 run, 69 matched, 0 bad` at the same `output_sha=48bdcc96ad443002`; the control does not read `README.md`, so a prose commit cannot move that line, and this receipt is from a clone of the previous tree rather than the one holding this sentence.
+
+Latest, 2026-11-14c (S7C56 converted: the byte that shows up too often is counted, not quoted): `casefiles/cryptopals_s7c56_rc4_bias.md` already opened with `## What to do` and `## What you have`; what it lacked was the box legend and a command under each claim. It now has eight typed steps: the recorded runs, the spike at position 15, the `0x00` wrong move run for zero of thirty, the margins that decide "enough samples", a fresh compile of `solvers/s7c56_bias.c` measuring positions 15, 31 and 47 under a seed that appears nowhere in `data/`, and `solvers/s7c56.c` at 2^23 per batch printing the run that reads one byte wrong. The control's declaration went in at 8 and went red once on my own arithmetic before any reader saw it: `grep "wrong move"` prints one line, and I had pasted two, so the block now says `grep -A1`. That rebuild is minutes rather than seconds, so the control gained a `TIMEOUTS` map with a 600-second ceiling for this one file; every other file stays at the two-minute default instead of the whole suite waiting on the slowest block. Cold anonymous clone of `8e14a0b` (branch main, https, no credentials, clean tree): `blocks: 77 declared, 77 parsed, 77 run, 77 matched, 0 bad` and `doccmd: files=16 declared=77 parsed=77 run=77 matched=77 output_sha=349ab47488e164e6`; `python3 verify.py s7c56 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=8e14a0b src=git prog=c7c668abc5e2081c data=f32786791e7e74bb prose=7b07879484ec916c cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=2f7ae6f003dcb706`. **No full 41-case run was done at this tree.** One red path, the declaration check, was exercised on that clone: deleting one block from a copy of the file and re-parsing printed `declared: 8 parsed: 7`; the full red run was not repeated here, and the wrong-output path was last exercised at `f6cb634`. The optional exercise in the file changed shape because the old one asked a reader to check a number I had computed and never run: it now measures position 47 at 8M samples (+3.32 sigma), says the square-root rule predicts +4.70 for double, and prints the check at +4.82, then names the seed-to-seed companion at +3.51 in step 5 as the reason the rule is close rather than exact.
 
 Latest, 2026-11-14 (S4C25 converted: eight typed steps, and the calls count now comes out of a run): `casefiles/cryptopals_s4c25_ctr_edit.md` was a `## Reproduce this` transcript with prose steps around it. It now has the box legend and eight steps, each a command under a claim, and the control runs all eight. The declaration for the file went in at 8, the control total went 51 -> 59, and a dropped step prints `parsed 58 != declared 59` (exercised on the cold clone, not just reasoned about). Cold clone of `571acfd`: `blocks: 59 declared, 59 parsed, 59 run, 59 matched, 0 bad`, `doccmd: files=14 declared=59 parsed=59 run=59 matched=59 output_sha=137f8cca8dbf11a6`, and `verify.py s4c25 --receipt` printed 1 passed with `rows=9b95799056032a36`. The file kept its `## What to do` and `## What you have`; what it gained is the legend (`$` starts a command you type, a `c`-tagged box is target source, the picture is a drawing) and a printed run under every number. The number that matters: step 5 said `edit() calls 2` in prose before, and now that number is a line `edit()` prints.
 
