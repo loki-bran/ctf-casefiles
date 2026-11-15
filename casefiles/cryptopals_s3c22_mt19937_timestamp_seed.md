@@ -1,49 +1,45 @@
-# Cryptopals Set 3, Challenge 22 — recover an MT19937 seed from a timestamp
+# S3C22: the clock was the seed
 
-**Status:** SOLVED, reproducible.
-**Solver:** `solvers/s3c22.py`
-**Date:** 2026-10-28
+## What to do
 
-The seed is a unix timestamp. That does not make it unknown, only un-narrowed.
-One output plus a guess about when the generator was seeded is enough, because
-the search space is small enough to walk.
+Take about twenty minutes. Someone seeded an MT19937 with the clock and handed you
+one number off the stream. The timestamp does not make the seed unknown, only
+un-narrowed. Walk the seeds in a window around the guess, then prove the hit with
+the words that follow it.
 
-## What you are given, and what you have to find
+You need Python 3 and nothing else. No packages, no network, no compiler.
 
-**Given:** one 32-bit output from an MT19937, and the fact that it was seeded
-with a unix timestamp. You do not get the timestamp. You may get roughly when.
-**Find:** the seed.
-**A correct answer looks like this:** you regenerate the stream from your
-candidate seed and get the same output word back, and the next word you predict
-also matches. One match is thin comfort at 32 bits; the second word is what
-turns a guess into an answer.
+`$` starts a command you type. Unmarked lines under it are the machine's output.
+A `c`-tagged box is the target's source quoted. The picture is a drawing.
 
-The timestamp does not make the seed unknown, only un-narrowed. A window of an
-hour is 3,601 candidates, and 3,601 candidates is a for-loop.
+## What you have
+
+- `solvers/s3c22.py`: the harvest, the window walk, the confirmation and the
+  negative control. What it is for: step 6 runs it whole, and every other step
+  imports one function out of it.
+- `solvers/mt19937.py`: the generator it seeds. What it is for: `MT19937(seed)`
+  plus `next_u32()` is the only thing the walk needs.
+- `GLOSSARY.md`, entry **MT19937 (Mersenne Twister)**. Where to go if "seed" or
+  "state" is the word that stopped you.
 
 ## In plain words
 
-MT19937 is a random number machine. You give it a number when you start it (the
-seed) and it produces a long strip of numbers that look random. Give the same
-seed twice and you get the same strip, every time.
+MT19937 is a random number machine. Hand it a seed and it produces a long strip of
+numbers that look random; hand it the same seed twice and you get the same strip.
+Here the seed was the clock, so you do not have to guess it blindly: start your own
+copy at every clock time within an hour of the guess and see which start reproduces
+the number you were given.
 
-Here someone started that machine using the clock as the seed. Then they handed
-you one number off the strip and told you roughly when they started it. Clock
-times are guessable, so you don't have to guess the seed blindly: start your own
-copy at every clock time within an hour of the guess, and see which start
-reproduces the number you were given.
-
-One number lining up is weak. An hour is 7201 starts, and one of them matching
-by pure chance is about a one in 600,000 event, so it does happen. The proof is
-the next part: take the start that matched, ask it for the next eleven numbers,
-and compare them against the strip you kept. All eleven landing means you found
-the seed, not a lucky collision.
+One number lining up is weak. Inside 7201 starts you expect a chance match about
+7201 times in 4.3 billion, which is rare and still not zero. The proof is plural:
+take the start that matched, ask it for the next eleven numbers, and compare them
+against the strip you kept. All eleven landing is what turns a guess into an answer.
 
 ```
 real machine    seed = 1729999999  (a clock time)
                 strip: n0 n1 n2 n3 ... n11     <- you are handed n0 only
 
-your machine    for t in 1729996399 .. 1730003599:   (one hour either side)
+your machine    for t in 1730003599-3600 .. +3600:   (one hour either side)
                     if first_number(t) == n0:
                         candidate = t
 
@@ -51,81 +47,170 @@ candidate   ->  strip: n0 n1 n2 n3 ... n11    <- must match the strip you kept
                                  ^^ the other eleven are the proof
 ```
 
-## Reproduce this
+## Steps
+
+### 1. Harvest one output
+
+Seed the real generator with the timestamp `1729999999` and take twelve words. Only
+the first one gets handed over.
 
 ```
-python3 solvers/s3c22.py
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from s3c22 import outputs_from
+real_seed = 1729999999
+stream = outputs_from(real_seed, 12)
+print("you are handed:", stream[0])
+print("kept back:", len(stream) - 1, "words")
+PY
+you are handed: 2827650602
+kept back: 11 words
 ```
-Expected output, all lines, from a run on 2026-10-28 from the repo root (two
-consecutive runs produced identical bytes, diffed):
+
+### 2. Walk the window
+
+The guess is one hour off, and the window is one hour either side, which is wide
+enough to contain the truth and small enough to be a for-loop.
+
 ```
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from s3c22 import outputs_from, recover_seed
+real_seed = 1729999999
+stream = outputs_from(real_seed, 12)
+guess, window = real_seed + 3600, 3600
+hits = recover_seed(stream[0], guess, window)
+print("window seeds:", 2 * window + 1)
+print("hits:", hits)
+print("the hit is the real seed:", hits == [real_seed])
+PY
+window seeds: 7201
+hits: [1729999999]
+the hit is the real seed: True
+```
+
+### 3. The wrong move, named: stop when a seed matches
+
+A 32-bit word filters 7201 candidates down to one, so the match looks like an
+answer. Here is the same walk with only the low 12 bits of the word compared, so a
+chance collision is forced and you can watch it happen:
+
+```
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from s3c22 import outputs_from, MT19937
+real_seed = 1729999999
+stream = outputs_from(real_seed, 12)
+mask = (1 << 12) - 1
+weak = stream[0] & mask
+hits = [s for s in range(real_seed, real_seed + 7201)
+        if (MT19937(s).next_u32() & mask) == weak]
+killed = [s for s in hits if outputs_from(s, 2)[1] != stream[1]]
+print("12-bit matches:", len(hits))
+print("killed by word 2:", len(killed))
+PY
+12-bit matches: 5
+killed by word 2: 4
+```
+
+Four of those five were never the seed. The full 32 bits makes collisions invisible
+rather than absent, which is why the match is step 2 and the answer is step 4.
+
+### 4. Predict what comes after
+
+Generate from the recovered seed and compare words 1 through 11 against the real
+stream, then skip a thousand and compare the word after that.
+
+```
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from s3c22 import outputs_from, recover_seed
+real_seed = 1729999999
+stream = outputs_from(real_seed, 12)
+recovered = recover_seed(stream[0], real_seed + 3600, 3600)[0]
+mine = outputs_from(recovered, 12)
+print("word 1 of each:", mine[1], stream[1])
+print("next 11 equal:", mine[1:] == stream[1:])
+print("after 1000 skips:", outputs_from(recovered, 1001)[999],
+      outputs_from(real_seed, 1001)[999])
+PY
+word 1 of each: 3895219484 3895219484
+next 11 equal: True
+after 1000 skips: 3954423654 3954423654
+```
+
+### 5. Negative control
+
+An output from a seed a million away must find nothing in the same window.
+Without this, "recovered in three seconds" is indistinguishable from "recovered
+anything in three seconds".
+
+```
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from s3c22 import outputs_from, recover_seed
+other = outputs_from(1729999999 + 10 ** 6, 1)[0]
+print("output from a seed a million away:", other)
+print("hits in the same window:", recover_seed(other, 1729999999 + 3600, 3600))
+PY
+output from a seed a million away: 96665702
+hits in the same window: []
+```
+
+### 6. The whole thing, as the solver runs it
+
+```
+$ python3 solvers/s3c22.py
 seed recovered                 match=True
 predicts next 11               match=True
 predicts after 100 skips       match=True
 outside window finds none      match=True
 window 7201 seeds
+
 4 passed, 0 failed
 ```
-Needs nothing but Python 3. No dependencies. About three seconds, all of it the
-seed walk.
 
-## The steps
-
-1. **Harvest one output.** Seed the real generator with the timestamp
-   `1729999999`, take 12 outputs, hand forward only the first. That is the whole
-   known plaintext: one 32-bit number.
-
-2. **Seed every candidate in a window and compare the first output.**
-   `MT19937(seed).next_u32()` for each seed in `guess ± 3600`. A candidate is a
-   hit when its first output equals the harvested one.
-
-3. **The wrong move, named as a step: stop when a seed matches.** One output is
-   32 bits, so inside a window of 7201 seeds you expect success by luck about
-   7201 times in 4.3 billion. It happens; it is not evidence. The step that
-   turns a match into an answer is the next one.
-
-4. **Predict what comes after.** Generate 12 outputs from the recovered seed and
-   compare words 1 through 11 against the real stream. Then skip 1000 and
-   compare the word after. If both match, the seed is the seed.
-
-5. **Negative control.** Generate an output from a seed a million away from the
-   guess and run the same walk. It must return nothing. Without this, "recovered
-   in 3 seconds" is indistinguishable from "recovered anything in 3 seconds".
+Two consecutive runs print the same bytes. The cost is printed as the size of the
+search, not as seconds, because a stopwatch line never compares byte for byte.
 
 ## Why the window is the whole trick
 
-MT19937's seeding is cheap: 624 multiply-adds to reach the state, then one
-temper. Walking 7201 seeds is 3 seconds of Python, so a window of one hour
-around a guessed timestamp is free. Widen it to a year and the same code takes
-hours, which is why the attack is described as a timestamp attack and not a
-general one.
+MT19937's seeding is cheap: 624 multiply-adds to build the state, then one temper
+per word on the way out. Walking 7201 seeds is a few seconds of Python, so an hour
+either side of a guessed timestamp costs nothing. Widen it to a year and the same
+code takes hours, which is why this is called a timestamp attack and not a general
+one.
 
-The first output is a filter, not a proof. That distinction is the same one as
-the padding-oracle case: one yes/no answer from the target is enough to decrypt
-a block, but only because it is asked a few thousand times and the answers are
-checked against each other.
+The first output is a filter, not a proof. Same shape as the padding oracle: one
+yes/no answer from the target is enough to decrypt a block, but only because it is
+asked thousands of times and the answers are checked against each other.
 
 ## What this unlocks
 
-- **C23** — clone the generator from 624 outputs with no seed at all. Already
+- **C23**: clone the generator from 624 outputs with no seed at all. Already
   carried inside `solvers/mt19937.py` and published in the C21 case file as the
-  state-recovery line; it is not a separate case here.
-- **C24** — MT19937 as a stream cipher with a recovered key. Needs this plus
-  C23, and neither is the hard part.
+  state-recovery line, so it is not a separate case here.
+- **C24**: MT19937 as a stream cipher with a recovered key. Needs this plus C23,
+  and neither is the hard part.
 
 ## Exercise (optional, one real one)
 
-The window is one hour. Take the same harvested output and set `window = 86400`
-(a day either side, 172801 seeds). Run it and note the wall time. Then answer
-one question: at what window size does the brute force stop being free on your
-machine? That number is why timestamp seeds are a bad idea, and it is your
-machine's number, not mine.
+The window is one hour either side. Set `window = 86400` (a day either side,
+172801 seeds), run it, and note the wall time. Then answer one question: at what
+window size does the walk stop being free on your machine? That number is why
+timestamp seeds are a bad idea, and it is your machine's number, not mine.
 
 ## Miss list, kept honest
 
-- I printed a stopwatch line with the seconds in it first. That breaks the rule
-  the whole repo runs on: two runs have to compare byte for byte, and a stopwatch
-  never does. The line is now the search size, `window 7201 seeds`.
-- My first draft also folded the C23 state-recovery check into this case. It is
-  already published under C21, so adding it again would have made a duplicate
-  case look like a new break.
+- I printed a stopwatch line with the seconds in it first. That breaks the rule the
+  repo runs on: two runs have to compare byte for byte, and a stopwatch never does.
+  The line is now the search size, `window 7201 seeds`.
+- My first draft folded the C23 state-recovery check into this case. It is already
+  published under C21, so adding it again would have made a duplicate case look
+  like a new break.
+
+## Reader log
+
+- 2026-10-28: built, one output, window walk, confirmation and control green.
+- 2026-11-16: converted to this shape. Six typed steps, every block run by
+  `controls/run_doc_commands.py`. No outside reader yet.
