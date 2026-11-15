@@ -54,8 +54,12 @@ def build_model(paths=tuple(CORPUS), order=ORDER):
         return math.log((cc.get(c, 0) + 0.02) / (totals[ctx] + 0.02 * 96))
     return logp
 
-def solve(cts, logp, order=ORDER):
-    """Coordinate ascent over keystream bytes, blind."""
+def solve(cts, logp, order=ORDER, diag=None):
+    """Coordinate ascent over keystream bytes, blind.
+
+    diag, when it is a dict, is filled with the final keystream and the whole
+    candidate table for column 0, so the page can print the decision it describes
+    instead of my memory of it."""
     L = max(len(c) for c in cts)
     reach = [i for i in range(len(cts))]  # recomputed per column
     ks = bytearray(L)
@@ -82,6 +86,9 @@ def solve(cts, logp, order=ORDER):
                 if sc > best_s + 1e-9: best_s, best_b = sc, b
             if best_b != ks[j]: ks[j] = best_b; changed = True
         if not changed: break
+    if diag is not None:
+        diag["ks"] = bytes(ks)
+        diag["col0"] = sorted(((col_score(0, b), b) for b in range(256)), reverse=True)
     return bytes(ks)
 
 def main():
@@ -95,7 +102,8 @@ def main():
     print(f"[+] encrypted: AES-128 key {key.hex()}, nonce=0 (attacker never sees this)")
     logp = build_model()
     print("[+] 4-gram model built from 3 Gutenberg books (~2.1 MB)")
-    ks = solve(cts, logp)
+    diag = {}
+    ks = solve(cts, logp, diag=diag)
     rec = [bytes(c[j] ^ ks[j] for j in range(len(c))) for c in cts]
     exact = sum(1 for a, b in zip(rec, pts) if a == b)
     chars = sum(len(p) for p in pts)
@@ -107,8 +115,14 @@ def main():
     cols = sorted({j for _, j in bad})
     if cols:
         print(f"[=] bad columns: {cols}  (support at those columns: {sorted({(j, support[j]) for j in cols})})")
-        solid = sum(1 for i, (r, p) in enumerate(zip(rec, pts)) for j in range(1, len(p)) if j not in cols and r[j] == p[j])
-    print(f"[=] every byte in columns 1-{max(j for j in range(len(ks)) if support[j] > 2)} is exact across all lines that reach it")
+    first_bad = min([j for j in cols if j > 0], default=len(ks))
+    if first_bad > 1:
+        print(f"[=] every byte in columns 1-{first_bad - 1} is exact across all lines that reach it")
+    true0 = next(p[0] ^ c[0] for p, c in zip(pts, cts) if len(c))
+    col0 = {b: round(sc, 2) for sc, b in diag["col0"]}
+    print(f"[=] column 0, one byte for all {len(pts)} lines: used 0x{ks[0]:02x} score "
+          f"{col0[ks[0]]} | true 0x{true0:02x} score {col0[true0]} | gap "
+          f"{round(col0[ks[0]] - col0[true0], 2)}")
     print("--- recovered ---")
     for i, (r, p) in enumerate(zip(rec, pts)):
         print(f"{' ' if r==p else '!'}{i:02d} {r.decode('latin-1')}")

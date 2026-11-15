@@ -5,8 +5,8 @@
     python3 controls/run_doc_commands.py -v       # one line per block
 
 Scope today: the nine converted Crypto rooms (1, 2, 3, 4, 5, 6, 7, 8, 9) and
-Cryptopals S1C6, S2C12, S3C17, S3C18, S3C19, S4C25, S4C26, S5C35, S5C40, S7C49
-and S7C56. The suite
+Cryptopals S1C6, S2C12, S3C17, S3C18, S3C19, S3C20, S4C25, S4C26, S5C35,
+S5C40, S7C49 and S7C56. The suite
 in verify.py runs solvers; this runs the case file itself, which is a different
 claim. A file can be green in the suite and still show output no command produces.
 
@@ -44,6 +44,7 @@ FILES = {
     "casefiles/cryptopals_s3c17_padding_oracle.md": 7,
     "casefiles/cryptopals_s3c18_ctr_implement.md": 8,
     "casefiles/cryptopals_s3c19_fixed_nonce_ctr.md": 9,
+    "casefiles/cryptopals_s3c20_fixed_nonce_ctr_crib_drag.md": 7,
     "casefiles/cryptopals_s4c26_ctr_bitflip.md": 5,
     "casefiles/cryptopals_s4c25_ctr_edit.md": 8,
     "casefiles/cryptopals_s5c35_dh_bad_g.md": 10,
@@ -57,6 +58,9 @@ FILES = {
 # two-minute default instead of everything waiting on the slowest block.
 TIMEOUTS = {
     "casefiles/cryptopals_s7c56_rc4_bias.md": 600,
+    # One S3C20 block runs the full column sweep, about a minute here, so the
+    # ceiling is raised rather than letting a slower machine time out.
+    "casefiles/cryptopals_s3c20_fixed_nonce_ctr_crib_drag.md": 300,
 }
 
 FENCE = re.compile(r"```(\w*)\n(.*?)```", re.S)
