@@ -117,25 +117,26 @@ print(len(whole), "carry the whole shape,", len(half), "have What to do but no b
 print("of the", len(whole), "the suite runs:", len([f for f in whole if os.path.basename(f) in mapped]))
 print("case files in total:", len(whole) + len(half) + len(bare), "| of them Cryptopals:", len([f for f in whole+half+bare if "cryptopals_" in f]))
 PY
-23 carry the whole shape, 21 have What to do but no box legend, 6 have neither
-of the 23 the suite runs: 14
+24 carry the whole shape, 21 have What to do but no box legend, 5 have neither
+of the 24 the suite runs: 15
 case files in total: 50 | of them Cryptopals: 38
 ```
 
-Twenty-three of fifty, and the suite runs fourteen of the twenty-three: the
-eleven Cryptopals files and the two pwn files. The other nine of the
-twenty-three are the rooms, which the control below runs and the suite does not.
-The remaining 27 are on the older shape: 21 are Cryptopals files that open with
-`## What to do` but carry no box legend, 6 open with neither (crypto_10 among
+Twenty-four of fifty, and the suite runs fifteen of the twenty-four: the
+thirteen Cryptopals files and the two pwn files. The other nine of the
+twenty-four are the rooms, which the control below runs and the suite does not.
+The remaining 26 are on the older shape: 21 are Cryptopals files that open with
+`## What to do` but carry no box legend, 5 open with neither (crypto_10 among
 them). The nine rooms
 and the nine Cryptopals cases below are the newer problem, because they are
 readable and
 `verify.py` does not check their words: a solver can pass while the file above it
 shows output no command produces. So the rooms got a control of their own,
 `controls/run_doc_commands.py`, and Cryptopals S1C6, S2C12, S3C17 and S4C26 joined
-it on 2026-11-13, S4C25, S5C35, S7C56 and S5C40 on 2026-11-14, and S7C49,
-S3C19 and S3C20 on 2026-11-15, because they now open as sets of typed steps too.
-It reads every `$` block in the twenty-one files, runs it, and compares
+it on 2026-11-13, S4C25, S5C35, S7C56 and S5C40 on 2026-11-14, S7C49,
+S3C19 and S3C20 on 2026-11-15, and S3C21 on 2026-11-16, because they now open as
+sets of typed steps too.
+It reads every `$` block in the twenty-two files, runs it, and compares
 the machine's lines to the
 file's lines line for line. It carries a declared count
 per file and refuses the receipt line when the number of blocks it parsed
@@ -147,7 +148,7 @@ has 4), which is the case that check exists to catch. On 2026-11-12 I ran it
 against a block whose expected `44` I had changed to `43`, and it printed `RED`
 with the command named.
 
-The twenty-one files are run from the repo root, the way a reader types them, inside a
+The twenty-two files are run from the repo root, the way a reader types them, inside a
 throwaway directory that symlinks `solvers/` and `data/` and nothing else, so a
 block that writes still writes into the throwaway. Room 2 is what that needed: its
 first two steps are `ls -1 data/vigenere_room` and `cat data/vigenere_room/info.txt`,
@@ -295,6 +296,8 @@ so both are rules now. Carried by S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C2
 are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day, S5C36 the same evening. If your numbers differ from mine, the case file is wrong and I want to know.
+
+Latest, 2026-11-16 (S3C21 converted, and its structural claim only reproduced once I took the snapshot in the right place): `casefiles/cryptopals_s3c21_mt19937.md` was one of the five bare files, 188 lines with a `## Reproduce this` block whose single command printed six lines and left every other claim as prose. It now opens with the job and the dependency list (Python 3, nothing else), carries the legend, and has six `$` blocks whose pasted lines came from the command above each one: the seeded state and the cursor that starts at 624, the first five outputs against the `init_genrand(5489)` vector, the full six-line run (10000th word, array seeding, temper round trip, state recovery, the 200000-word offset sweep), one word through the temper and back out, 624 outputs walked into the state and the clone predicting the next ten, and the shifted window shown against a live state snapshot. The finding is mine and it is the reason step 6 has the shape it has: the old page asserted `recovered[0:623] == T[1:624]` and said it had been checked against the live state. Under my first construction it printed `False` twice, because I snapshotted `T` before the first draw and the first draw is what triggers the twist. Snapshot after that draw and both lines print `True`, and `recovered[623]` is the next block's word 0, not the current one's. So the claim survives, the construction it needs is now printed, and the mechanism still is not explained: 200000 words at five offsets are identical and that is a measurement, not a proof. The other two changes from the old page are carried forward intact (Dylan's mislabelled source, and my off-by-one on the 10000th word), and both are phrased as rules a reader can act on: count calls, don't eyeball offsets or read the internal cursor. The control's declaration went in at 6; the total went 118 -> 124 across twenty-two files, and the run takes about 4m43s on this box, most of it the RC4 compile and the S3C20 sweep. Cold anonymous clone of `a72bd18`, the tree this entry ships one commit after (branch main, https, no credentials, clean tree; the control and the suite do not read `README.md`, so a prose commit cannot move those lines): `blocks: 124 declared, 124 parsed, 124 run, 124 matched, 0 bad` and `doccmd: files=22 declared=124 parsed=124 run=124 matched=124 output_sha=0b69bde65c1b6556`; `python3 verify.py s3c21 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=a72bd18 src=git prog=b446f0f189526b16 data=f32786791e7e74bb prose=5049ecf8784a1e2e cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=b681287317b92395`. **No full 41-case run was done at this tree.** Shape counts, printed by the snippet above rather than remembered: 24 whole, 21 half, 5 bare; of the 24 the suite runs 15.
 
 Latest, 2026-11-15d (S3C20 converted, and its key numbers had nothing behind them): `casefiles/cryptopals_s3c20_fixed_nonce_ctr_crib_drag.md` already carried the finding and the mechanism and still failed the newer standard: no `## What to do`, no box legend, and one `## Reproduce this` block whose entire checked surface was a single command, leaving every other number in the page as prose. It now opens with the job and the dependency list, carries the legend, and has seven `$` blocks whose pasted lines came from the command above each one: the challenge file decoding to sixty lines of printable English (the trap, since it is plaintext and not ciphertext), sixty ciphertexts yielding one keystream byte at column 0 with that byte matching `AES_ECB(key, zeros)`, the attack itself printing 5015/5089, a column table showing sixty lines at column 52 and one at 116, the one keystream byte all sixty lines share and the arithmetic that turns a `0x20` miss into fifty-eight case flips plus two control bytes, the wrong move (attacking the plaintexts as if they were ciphertext, which "recovers" `20 00 00 00...`), and the count that puts every one of the fourteen tail bytes wrong. Three findings. The first is a claim with nothing behind it: the file asserted the model prefers `0xdd` at column 0 "because it scores higher, -258.68 against -288.33", and no command in the repo produced either number. `solve()` now records the final keystream and the whole column-0 candidate table, and the run prints both scores on every run; the numbers were right, and the point is that being right is not the same as being reproducible. My instrumented reproduction also showed why they look odd in isolation: the column-0 table is a tie until the other 117 columns settle, so scoring column 0 against the true keystream gives -720 for everything. Second, a line that understated its own run: "every byte in columns 1-N is exact" stopped at the last column with more than two lines (105) instead of the first bad column minus one (109). Third, mine and not the page's: I wrote that truncating at 52 bytes "would cost 95% of the text" and the command says 1909 of 5089 characters, 37.5%. A number I typed from memory again, caught in the same turn by running it. The control caught one more, a pasted line that said `0x27 ^ 0x20 = 0x07` where `hex()` prints `0x7`: the fix was to format the snippet's output rather than to edit the output, so the line a reader sees is the line the machine prints. The control's declaration went in at 7; the total went 111 -> 118 across twenty-one files, and one S3C20 block runs the full column sweep (about a minute), so the `TIMEOUTS` map got a 300-second ceiling for that file. Cold anonymous clone of `9b53a55`, the tree this entry ships one commit after (branch main, https, no credentials, clean tree; the control and the suite do not read `README.md`, so a prose commit cannot move those lines): `blocks: 118 declared, 118 parsed, 118 run, 118 matched, 0 bad` and `doccmd: files=21 declared=118 parsed=118 run=118 matched=118 output_sha=8822682636bdaf2e`; `python3 verify.py s3c20 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=9b53a55 src=git prog=b446f0f189526b16 data=f32786791e7e74bb prose=3dc7a3f56db53b81 cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=9ea4216ff8520566`. **No full 41-case run was done at this tree.** The old cold-read section from 2026-10-28 is kept, condensed into the reader log, because its two flags are why the header and the column-0 paragraph say what they say now.
 
