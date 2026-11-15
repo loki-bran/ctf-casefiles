@@ -41,7 +41,7 @@ def main() -> None:
     # Extra: arbitrary data round-trips too (no padding needed, non-block length).
     msg = b"stream ciphers don't wait for the block to fill up"
     assert ctr_crypt(ctr_crypt(msg, KEY, nonce=7), KEY, nonce=7) == msg
-    print("extra      : 49-byte non-aligned message round-trips under nonce=7")
+    print("extra      : %d-byte non-aligned message round-trips under nonce=7" % len(msg))
 
 
 if __name__ == "__main__":

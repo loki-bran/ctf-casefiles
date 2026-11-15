@@ -5,7 +5,7 @@
     python3 controls/run_doc_commands.py -v       # one line per block
 
 Scope today: the nine converted Crypto rooms (1, 2, 3, 4, 5, 6, 7, 8, 9) and
-Cryptopals S1C6, S2C12, S3C17, S4C25, S4C26, S5C35, S5C40, S7C49 and S7C56. The suite
+Cryptopals S1C6, S2C12, S3C17, S3C18, S4C25, S4C26, S5C35, S5C40, S7C49 and S7C56. The suite
 in verify.py runs solvers; this runs the case file itself, which is a different
 claim. A file can be green in the suite and still show output no command produces.
 
@@ -41,6 +41,7 @@ FILES = {
     "casefiles/cryptopals_s1c6_repeating_xor.md": 6,
     "casefiles/cryptopals_s2c12_ecb_byteatatime.md": 6,
     "casefiles/cryptopals_s3c17_padding_oracle.md": 7,
+    "casefiles/cryptopals_s3c18_ctr_implement.md": 8,
     "casefiles/cryptopals_s4c26_ctr_bitflip.md": 5,
     "casefiles/cryptopals_s4c25_ctr_edit.md": 8,
     "casefiles/cryptopals_s5c35_dh_bad_g.md": 10,
