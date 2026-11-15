@@ -87,8 +87,8 @@ the way a test hands them to you, and a file that opens with a parts list makes
 the reader build the task in their head.
 
 Converted so far: all nine Crypto rooms (1 through 9), both Exploitation
-cases, and six Cryptopals files (S1C6, S2C12, S3C17, S4C26, S4C25, S5C35),
-seventeen files. Room 2 was the hold-out until 2026-11-13: it opened with
+cases, and eight Cryptopals files (S1C6, S2C12, S3C17, S4C26, S4C25, S5C35,
+S5C40, S7C49), nineteen files. Room 2 was the hold-out until 2026-11-13: it opened with
 `## What this is, and why`, had no `What to do` and no box legend. The first
 version of this paragraph said it was already on the newer shape, which was
 wrong, corrected 2026-11-12 and fixed in the file 2026-11-13.
@@ -117,22 +117,22 @@ print(len(whole), "carry the whole shape,", len(half), "have What to do but no b
 print("of the", len(whole), "the suite runs:", len([f for f in whole if os.path.basename(f) in mapped]))
 print("case files in total:", len(whole) + len(half) + len(bare), "| of them Cryptopals:", len([f for f in whole+half+bare if "cryptopals_" in f]))
 PY
-19 carry the whole shape, 22 have What to do but no box legend, 9 have neither
-of the 19 the suite runs: 10
+20 carry the whole shape, 21 have What to do but no box legend, 9 have neither
+of the 20 the suite runs: 11
 case files in total: 50 | of them Cryptopals: 38
 ```
 
-Nineteen of fifty, and the suite runs ten of the nineteen: the eight Cryptopals
-files and the two pwn files. The other nine of the nineteen are the rooms, which
-the control below runs and the suite does not. The remaining 31 are on the older
-shape: 22 are Cryptopals files that open with `## What to do` but carry no box
+Twenty of fifty, and the suite runs eleven of the twenty: the nine Cryptopals
+files and the two pwn files. The other nine of the twenty are the rooms, which
+the control below runs and the suite does not. The remaining 30 are on the older
+shape: 21 are Cryptopals files that open with `## What to do` but carry no box
 legend, 9 open with neither (crypto_10 among them). The nine rooms and the eight
 Cryptopals cases below are the newer problem, because they are readable and
 `verify.py` does not check their words: a solver can pass while the file above it
 shows output no command produces. So the rooms got a control of their own,
 `controls/run_doc_commands.py`, and Cryptopals S1C6, S2C12, S3C17 and S4C26 joined
-it on 2026-11-13, S4C25, S5C35, S7C56 and S5C40 on 2026-11-14, because they now open as
-sets of typed steps too. It reads every `$` block in the seventeen files, runs it, and compares
+it on 2026-11-13, S4C25, S5C35, S7C56 and S5C40 on 2026-11-14, and S7C49 on
+2026-11-15, because they now open as sets of typed steps too. It reads every `$` block in the nineteen files, runs it, and compares
 the machine's lines to the
 file's lines line for line. It carries a declared count
 per file and refuses the receipt line when the number of blocks it parsed
@@ -144,7 +144,7 @@ has 4), which is the case that check exists to catch. On 2026-11-12 I ran it
 against a block whose expected `44` I had changed to `43`, and it printed `RED`
 with the command named.
 
-The seventeen files are run from the repo root, the way a reader types them, inside a
+The nineteen files are run from the repo root, the way a reader types them, inside a
 throwaway directory that symlinks `solvers/` and `data/` and nothing else, so a
 block that writes still writes into the throwaway. Room 2 is what that needed: its
 first two steps are `ls -1 data/vigenere_room` and `cat data/vigenere_room/info.txt`,
@@ -293,7 +293,9 @@ are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day, S5C36 the same evening. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Latest, 2026-11-13c (S1C6: a reader found four, three were arithmetic and one was prose contradicting its own code): Lazarro Dragomir read `casefiles/cryptopals_s1c6_repeating_xor.md` cold, raw URL, no clone, no run, and stopped at `ks 29 key b'Terminator X: Bring the noise' printable 1.0`, not because the line was unclear but because it was unearned: step 3 was titled "rank the key lengths, then crack the key" and its whole command was `python3 solvers/s1c6.py`. He then opened the solver to check one line and found three more. (1) The header said "my solver, 54 lines" and `wc -l solvers/s1c6.py` said 64. (2) `score()` still gave -5 to any byte outside 32..126 and +1 to tab/LF/CR, so printability was deciding the column picks one layer below the threshold Dylan had closed in October, while the paragraph above it claimed display properties never decide. (3) The block-count section reprinted step 4's table as a "fresh run" over a deterministic loop.
+Latest, 2026-11-15 (S7C49 converted, and its exercise was a claim nobody had run): `casefiles/cryptopals_s7c49_cbcmac_forgery.md` already had `## What to do`, `## What you have` and a diagram, and it still missed the newer standard in three ways: the H1 named the attack ("CBC-MAC message forgery"), there was no box legend, and its four numbered steps were one `run this` block plus prose. It now opens on the situation and the goal, carries the legend, and has eight `$` blocks whose pasted output came from the command above it: the whole run as a map, the two IVs and the xor that has to equal the IV the attacker sends, the same MAC accepted and refused one IV apart, the victim and attacker requests as signed, the three pieces of the splice with the 72-byte result in hex, the wrong move (94 bytes, `None`), the fixed server refusing both, and a sha256 of the forged bytes so a reader can compare runs without diffing hex by eye. The finding is the exercise. The old one said changing `VICTIM1` to a four-letter name makes part 1 go red. I ran it: nothing happens. `attack1()` derives the attacker's name length from `VICTIM1`, so both messages stay the same length and the forge still verifies. A shorter name does not fail the MAC either; it makes the `from=` field swallow the next field. What breaks it is a name longer than the block, because the difference stops fitting inside block 1: `b"TommyTommyTommyTommy"` prints twenty differing bytes, the forged request comes back `None`, and the file prints `6 passed, 1 failed` and exits 1. That run is quoted in the exercise, so the claim is now something a reader can check with one edit. The control's declaration went in at 8 and the total went 86 -> 94 across eighteen files. Cold anonymous clone of `6ba2cac` (branch main, https, no credentials, clean tree): `blocks: 94 declared, 94 parsed, 94 run, 94 matched, 0 bad` and `doccmd: files=18 declared=94 parsed=94 run=94 matched=94 output_sha=499e31a1dad85e76`; `python3 verify.py s7c49 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=6ba2cac src=git prog=853dd3f3aaa257e1 data=f32786791e7e74bb prose=3e98822ce91f897d cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=b43bbc945b3f31e3`. **No full 41-case run was done at this tree.** `verify.py`'s doc check for this case counted `match=True` once inside `## Reproduce this`, and that section is gone, so the count moved to `{}` and the control is what checks the page now; the six published lines it wants are all still in the text, so `wants` did not move.
+
+Earlier, 2026-11-13c (S1C6: a reader found four, three were arithmetic and one was prose contradicting its own code): Lazarro Dragomir read `casefiles/cryptopals_s1c6_repeating_xor.md` cold, raw URL, no clone, no run, and stopped at `ks 29 key b'Terminator X: Bring the noise' printable 1.0`, not because the line was unclear but because it was unearned: step 3 was titled "rank the key lengths, then crack the key" and its whole command was `python3 solvers/s1c6.py`. He then opened the solver to check one line and found three more. (1) The header said "my solver, 54 lines" and `wc -l solvers/s1c6.py` said 64. (2) `score()` still gave -5 to any byte outside 32..126 and +1 to tab/LF/CR, so printability was deciding the column picks one layer below the threshold Dylan had closed in October, while the paragraph above it claimed display properties never decide. (3) The block-count section reprinted step 4's table as a "fresh run" over a deterministic loop.
 
 What changed: `score()` is the letter table and nothing else (a byte outside it earns 0, tab/LF/CR earn 0); step 1 prints `wc -l` so the header number is a number a command prints; new step 4 prints all 29 column picks with the gap to the runner-up (+142 to +339, no column close); the duplicate block is gone and the section says the output is deterministic. The true key never moved; only the junk candidates' flags did (`ks 19` 0.952 -> 0.947, `ks 24` 0.952 -> 0.943), which is the point, since the -5 was steering wrong candidates toward printable junk.
 
