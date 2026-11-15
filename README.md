@@ -87,8 +87,8 @@ the way a test hands them to you, and a file that opens with a parts list makes
 the reader build the task in their head.
 
 Converted so far: all nine Crypto rooms (1 through 9), both Exploitation
-cases, and nine Cryptopals files (S1C6, S2C12, S3C17, S3C18, S4C25, S4C26,
-S5C35, S5C40, S7C49), twenty files. Room 2 was the hold-out until 2026-11-13: it opened with
+cases, and ten Cryptopals files (S1C6, S2C12, S3C17, S3C18, S3C19, S4C25, S4C26,
+S5C35, S5C40, S7C49), twenty-one files. Room 2 was the hold-out until 2026-11-13: it opened with
 `## What this is, and why`, had no `What to do` and no box legend. The first
 version of this paragraph said it was already on the newer shape, which was
 wrong, corrected 2026-11-12 and fixed in the file 2026-11-13.
@@ -117,22 +117,24 @@ print(len(whole), "carry the whole shape,", len(half), "have What to do but no b
 print("of the", len(whole), "the suite runs:", len([f for f in whole if os.path.basename(f) in mapped]))
 print("case files in total:", len(whole) + len(half) + len(bare), "| of them Cryptopals:", len([f for f in whole+half+bare if "cryptopals_" in f]))
 PY
-21 carry the whole shape, 21 have What to do but no box legend, 8 have neither
-of the 21 the suite runs: 12
+22 carry the whole shape, 21 have What to do but no box legend, 7 have neither
+of the 22 the suite runs: 13
 case files in total: 50 | of them Cryptopals: 38
 ```
 
-Twenty of fifty, and the suite runs eleven of the twenty: the nine Cryptopals
-files and the two pwn files. The other nine of the twenty are the rooms, which
-the control below runs and the suite does not. The remaining 30 are on the older
-shape: 21 are Cryptopals files that open with `## What to do` but carry no box
-legend, 9 open with neither (crypto_10 among them). The nine rooms and the eight
-Cryptopals cases below are the newer problem, because they are readable and
+Twenty-one of fifty, and the suite runs twelve of the twenty-one: the ten
+Cryptopals files and the two pwn files. The other nine of the twenty-one are the
+rooms, which the control below runs and the suite does not. The remaining 29 are
+on the older shape: 21 are Cryptopals files that open with `## What to do` but
+carry no box legend, 7 open with neither (crypto_10 among them). The nine rooms
+and the nine Cryptopals cases below are the newer problem, because they are
+readable and
 `verify.py` does not check their words: a solver can pass while the file above it
 shows output no command produces. So the rooms got a control of their own,
 `controls/run_doc_commands.py`, and Cryptopals S1C6, S2C12, S3C17 and S4C26 joined
-it on 2026-11-13, S4C25, S5C35, S7C56 and S5C40 on 2026-11-14, and S7C49 on
-2026-11-15, because they now open as sets of typed steps too. It reads every `$` block in the nineteen files, runs it, and compares
+it on 2026-11-13, S4C25, S5C35, S7C56 and S5C40 on 2026-11-14, and S7C49 and
+S3C19 on 2026-11-15, because they now open as sets of typed steps too. It reads
+every `$` block in the twenty files, runs it, and compares
 the machine's lines to the
 file's lines line for line. It carries a declared count
 per file and refuses the receipt line when the number of blocks it parsed
@@ -292,6 +294,8 @@ so both are rules now. Carried by S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C2
 are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day, S5C36 the same evening. If your numbers differ from mine, the case file is wrong and I want to know.
+
+Latest, 2026-11-15c (S3C19 converted, and the page's numbers had never been reproducible): `casefiles/cryptopals_s3c19_fixed_nonce_ctr.md` already carried the finding and the mechanism and still failed the newer standard in the ways that matter: no `## What to do`, no legend, one `## Reproduce this` block, and its expected output came from a run nobody could repeat, because the key was drawn at random. The new page opens with the job and the dependency list, carries the legend, and has nine `$` blocks whose pasted lines came from the command above each one: the challenge's own run reduced to its two count lines, the same attack with the key pinned (`S3C19_SEED=1`) printing all forty recovered lines, the forty lines yielding one keystream byte at column 0 and that byte matching `AES_ECB(key, zeros)`, a table of how many of the forty lines still have a byte at each column from 30 to 37, the whole candidate list at column 33 with the 0.60 gap between the top two and the true byte named as the runner-up, the three misses with their differing positions and the sample size at each, a unigram-only scorer as the wrong move (0/40 byte-exact, all readable), and two more seeds printing the same 37/40. Two code changes came with it: `fresh_key(run)` honours the seed, and the per-column scoring moved into `column_scores(...)` so step 5 prints candidates from the code the solver actually runs instead of a copy that could drift. The unseeded run is byte-identical before and after, checked by diffing the full output. The finding is a sentence I nearly shipped: the archive's line said the keystream byte was `x` XOR `I`, which is not what a keystream byte is, and the printed line now shows the AES value next to the byte recovered from the text so both are on the page. Second, the old file's dead-end list claimed a coordinate-ascent run diverged; there is no command for it anywhere in the repo, so it is cut rather than kept on my word. The exercise is an instruction and not a claim: change `COL = 33` to `COL = 32` in step 5 and predict whether the gap holds, and it prints no expected output for that run. The control's declaration went in at 9; the total went 102 -> 111 across twenty files. Cold anonymous clone of `d52f725`, the tree this entry ships one commit after (branch main, https, no credentials, clean tree; the control and the suite do not read `README.md`, so a prose commit cannot move those lines): `blocks: 111 declared, 111 parsed, 111 run, 111 matched, 0 bad` and `doccmd: files=20 declared=111 parsed=111 run=111 matched=111 output_sha=1927e9500677ef44`; `python3 verify.py s3c19 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=d52f725 src=git prog=57e942bfdafbfc1f data=f32786791e7e74bb prose=0691cfe36b3bf4cf cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=d09eca97bd82856f`. **No full 41-case run was done at this tree.** The control now takes about 4m30s on a quiet box, most of it the RC4 case's compile.
 
 Latest, 2026-11-15b (S3C18 converted, and the suite caught the half I left behind): `casefiles/cryptopals_s3c18_ctr_implement.md` was one of the nine bare files, 2,716 bytes, no `## What to do`, no legend, and a single `## Reproduce this` block with two commands and hand-pasted output. It now opens with the job and the dependency list, carries the legend, and has eight `$` blocks whose pasted lines came from the command above each one: the whole run as a map, the counter blocks for the first three and the value each one carries, the same ciphertext decrypted with big-endian counters (first 16 bytes right, the rest garbage), a 50-byte message taking four keystream blocks and two bytes of the last one, the same call doing both directions, the wrong move (counting bytes instead of blocks, first difference at byte 16), one flipped ciphertext bit flipping one plaintext bit with no key, and a sha256 of keystream block 0. The H1 no longer names the mode as the challenge; it names what the file is, one function that goes both ways. The finding is a decoy line that had been wrong since October: the solver printed `49-byte non-aligned message` for a string that is 50 bytes, and the file quoted it back. The count now comes from `len(msg)`, so it cannot drift from the string, and nothing downstream depended on it, which is exactly why it survived a month of my own re-reads. The second finding is mine, not the file's: converting the file moved that line, and `verify.py` still wanted the old one, so the first receipt of this tree read `0 passed, 1 failed` with the case file named as the thing at fault. That is the docs check doing the job the control cannot do, and the fix is `bed47fd`, which updates `wants` to the line the solver now prints. The control's declaration went in at 8; the total went 94 -> 102 across nineteen files. Cold anonymous clone of `d4b03aa`, the tree this entry ships one commit after (branch main, https, no credentials, clean tree; the control and the suite do not read `README.md`, so a prose commit cannot move those lines): `blocks: 102 declared, 102 parsed, 102 run, 102 matched, 0 bad` and `doccmd: files=19 declared=102 parsed=102 run=102 matched=102 output_sha=6b5cf610e0ed26f0`; `python3 verify.py s3c18 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=bed47fd src=git prog=3ce87976c000d659 data=f32786791e7e74bb prose=fea5813b83132c8f cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=61ee22045a4a655d`. **No full 41-case run was done at this tree.** Shape counts, printed by the snippet above rather than remembered: 21 whole, 21 half, 8 bare; of the 21 the suite runs 12. The exercise ships as an instruction and not as a claim: it tells a reader to set `nonce=1` in the step-6 function and answer why block 0 was the only block where the byte-counter bug stayed hidden, and it prints no expected output for that run.
 
