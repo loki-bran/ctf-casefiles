@@ -230,3 +230,8 @@ passing run.
   after the old structural claim failed to reproduce under my first construction
   (wrong state snapshot, before the twist) and returned True under the one printed
   in step 6. All six blocks below run by `controls/run_doc_commands.py`.
+- 2026-11-16 — Xenia, read of step 6 on my ask (primed, not cold): no stall. Her
+  words, relayed: "Nope, it was clear. You even put comments on the code." Logged as
+  followability evidence only. A reader who never stalls does not prove the
+  mechanism is explained, and the exactness of the 200000-word offset sweep is still
+  a measurement with no account of why it holds.
