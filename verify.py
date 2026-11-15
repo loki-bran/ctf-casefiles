@@ -112,7 +112,7 @@ CASES = [
         ["solvers/s3c18.py"],
         [
             "round-trip : identical (52/52 bytes)",
-            "extra      : 49-byte non-aligned message round-trips under nonce=7",
+            "extra      : 50-byte non-aligned message round-trips under nonce=7",
         ],
         {},
         "Crypto",
