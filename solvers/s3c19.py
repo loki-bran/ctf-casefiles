@@ -24,6 +24,7 @@ purely local, per-column score cannot separate them. Closing those needs the
 crib pass of Challenge 20. This is a documented limit, not a hidden bug.
 """
 import base64
+import hashlib
 import math
 import os
 from collections import defaultdict
@@ -135,6 +136,37 @@ def is_alpha(ch: int) -> bool:
     return 65 <= ch <= 90 or 97 <= ch <= 122
 
 
+def column_scores(ciphertexts, j, prev, frag, bigrams, words, prefixes):
+    """Score all 256 candidate keystream bytes for one column.
+
+    Kept separate from the driver so a case file can print the whole candidate
+    list for a column and the run the solver actually chose, from the same code
+    rather than from a copy that could drift.
+    """
+    active = [i for i, c in enumerate(ciphertexts) if len(c) > j]
+    scored = []
+    for k in range(256):
+        score = 0.0
+        for i in active:
+            ch = ciphertexts[i][j] ^ k
+            c = chr(ch)
+            v = bigram_value(chr(prev[i]), c, bigrams)
+            if 65 <= ch <= 90:
+                v += 1.5 if chr(prev[i]) in " .?!" else -5.0
+            if is_alpha(ch):
+                nf = frag[i] + c.lower()
+                v += 4.0 if nf in prefixes else -4.0
+            else:
+                if frag[i]:
+                    v += 4.0 if frag[i] in words else -6.0
+                if j == len(ciphertexts[i]) - 1 and c == ".":
+                    v += 1.0
+            score += v
+        scored.append((score, k))
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return active, scored
+
+
 def break_fixed_nonce_ctr(ciphertexts, bigrams, words, prefixes):
     """Left-to-right greedy keystream recovery, one shared byte per column."""
     maxlen = max(len(c) for c in ciphertexts)
@@ -143,27 +175,8 @@ def break_fixed_nonce_ctr(ciphertexts, bigrams, words, prefixes):
     frag = [""] * len(ciphertexts)   # alphabetic fragment of the current word
 
     for j in range(maxlen):
-        active = [i for i, c in enumerate(ciphertexts) if len(c) > j]
-        best_k, best_score = None, float("-inf")
-        for k in range(256):
-            score = 0.0
-            for i in active:
-                ch = ciphertexts[i][j] ^ k
-                c = chr(ch)
-                v = bigram_value(chr(prev[i]), c, bigrams)
-                if 65 <= ch <= 90:
-                    v += 1.5 if chr(prev[i]) in " .?!" else -5.0
-                if is_alpha(ch):
-                    nf = frag[i] + c.lower()
-                    v += 4.0 if nf in prefixes else -4.0
-                else:
-                    if frag[i]:
-                        v += 4.0 if frag[i] in words else -6.0
-                    if j == len(ciphertexts[i]) - 1 and c == ".":
-                        v += 1.0
-                score += v
-            if score > best_score:
-                best_score, best_k = score, k
+        active, scored = column_scores(ciphertexts, j, prev, frag, bigrams, words, prefixes)
+        best_k = scored[0][1]
         keystream.append(best_k)
         for i in active:
             ch = ciphertexts[i][j] ^ best_k
@@ -177,13 +190,27 @@ def recover(ciphertexts, bigrams, words, prefixes):
     return [bytes(b ^ ks[j] for j, b in enumerate(c)) for c in ciphertexts]
 
 
+def fresh_key(run: int) -> bytes:
+    """A key the attack never sees.
+
+    Default: 16 random bytes, as the challenge does. With S3C19_SEED set the key
+    is derived from that string instead, so a reader can compare the recovered
+    bytes line for line against the numbers a case file prints. The seed changes
+    which bytes come out of the three miss columns; it does not change the score.
+    """
+    seed = os.environ.get("S3C19_SEED")
+    if seed is None:
+        return os.urandom(16)
+    return hashlib.sha256(f"{seed}:{run}".encode()).digest()[:16]
+
+
 def main() -> None:
     known = [base64.b64decode(line) for line in B64_LINES]
     bigrams, words, prefixes = build_models()
 
     results = []
     for run in (1, 2):
-        key = os.urandom(16)  # random AES key, never shown to the attack
+        key = fresh_key(run)  # random AES key, never shown to the attack
         cts = [ctr_crypt(pt, key, nonce=0) for pt in known]
         recovered = recover(cts, bigrams, words, prefixes)
         exact = sum(p == r for p, r in zip(known, recovered))
