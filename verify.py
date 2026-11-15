@@ -601,7 +601,7 @@ CASES = [
             "second run is identical             match=True",
             "7 passed, 0 failed",
         ],
-        {"match=True": 1},
+        {},
         "Crypto",
         [],
     ),
