@@ -1,22 +1,28 @@
-# S4C27: CBC with the key as the IV, and an error message that prints the plaintext
+# S4C27: a server that prints the bytes it just decrypted
 
 ## What to do
 
-Take about 40 minutes. Run one solver, then check four claims in its output
-yourself instead of taking my word for them: the honest round trip, the wrong
-key the obvious modification hands you, the key the real modification hands
-you, and the server change that kills the attack. The solver is 168 lines,
-comments included, and the only thing you install is AES.
+Take about twenty-five minutes. Run one solver, then check four claims in its
+output yourself instead of taking my word for them: the honest round trip, the
+wrong key the obvious modification hands you, the key the real modification
+hands you, and the server change that kills the attack.
+
+You need `python3` and `pycryptodome` (`pip install pycryptodome`). Without the
+second one, every step below stops at the import and says so. No wordlists, no
+network, no data files. The solver is 168 lines, comments included.
+
+`$` starts a command you type. Unmarked lines under it are the machine's output.
+A `c`-tagged box is the target's source quoted. The picture is a drawing.
 
 ## What you have
 
-- `solvers/s4c27.py` -- the toy server *and* the attack, in one file, 168 lines. This is
-  what you run; it prints the key it used so you can check the break against
-  the truth.
+- `solvers/s4c27.py` -- the toy server *and* the attack, in one file, 168 lines.
+  This is what you run; it prints the key it used so you can check the break
+  against the truth.
 - `casefiles/cryptopals_s4c27_cbc_iv_key.md` -- this file. This is what you
   compare the run against.
-- `pycryptodome` -- the library that has AES in it. One `pip install`, line 1
-  below. Nothing else is needed: no wordlists, no network, no data files.
+- `pycryptodome` -- the library that has AES in it. One `pip install`. Nothing
+  else is needed: no wordlists, no network, no data files.
 - A terminal, if that word is not obvious yet: [GLOSSARY.md](../GLOSSARY.md),
   entry **Terminal**.
 
@@ -59,16 +65,14 @@ the arithmetic      P1' XOR P3'
 
 ## Steps
 
-### 1. Install AES and run the whole thing
+### 1. Run the whole thing
+
+Steps 2 to 7 pull single lines back out of this one output with `head` and
+`grep`, so each claim can be compared on its own. Running it once here is the
+whole install-and-run step.
 
 ```
-python3 -m pip install pycryptodome
-python3 solvers/s4c27.py
-```
-
-Expected output, pasted from a run and not retyped:
-
-```
+$ python3 solvers/s4c27.py
 server key (pinned, sha256 of a phrase) 80757f64a9dbf6e58cc51267c5ccd12e
 plaintext  61 bytes -> 4 blocks
 ciphertext b2ad1296d4f43d4226c731964a577941ff6ca11a43312d40dfab937a8fee1d6adf9994b04a9e70135479a15a162e18f37e660d7972d0fb36047b071a092d42c3
@@ -88,7 +92,15 @@ control, padding checked first    invalid padding, leaks 0 bytes
 9 passed, 0 failed
 ```
 
-### 2. Read the first two lines, because the break is only checkable against truth
+### 2. Read the first three lines, because the break is only checkable against truth
+
+```
+$ python3 solvers/s4c27.py | head -4
+server key (pinned, sha256 of a phrase) 80757f64a9dbf6e58cc51267c5ccd12e
+plaintext  61 bytes -> 4 blocks
+ciphertext b2ad1296d4f43d4226c731964a577941ff6ca11a43312d40dfab937a8fee1d6adf9994b04a9e70135479a15a162e18f37e660d7972d0fb36047b071a092d42c3
+honest decrypt round-trips       True
+```
 
 `server key (pinned, ...)` is the secret the toy server generated, printed on
 purpose. `plaintext 61 bytes -> 4 blocks` tells you the ciphertext has four
@@ -106,6 +118,7 @@ the end but leave the middle alone. It feels like it should work. Here is what
 it actually gives:
 
 ```
+$ python3 solvers/s4c27.py | grep -A2 "wrong move"
 wrong move, keep block 2          not ASCII, leaks 48 bytes
   first XOR last suggests key 7f19de7eeaeadba5536e811d4a22cc44
   that key re-encrypts the plaintext to the same ciphertext  False
@@ -130,6 +143,7 @@ Send `C1 | 00 00 .. 00 | C1` instead: the same thing with the middle block
 zeroed, which is the one change that removes the mask from block 3.
 
 ```
+$ python3 solvers/s4c27.py | grep -A4 "attack,"
 attack, middle block zeroed       not ASCII, leaks 48 bytes
   P1' 73656372657420706c616e3a20726169
   P3' f3101c16ccafd695e0a47c5de5beb047
@@ -145,7 +159,16 @@ made the server print anything at all. `P3'` is `D(C1)` with nothing on it.
 ### 5. Do the XOR by hand on the printed bytes, once
 
 Do not take `recovered key == server key  True` as the proof. That line is
-computed by the same file that computed the key. Do one byte yourself:
+computed by the same file that computed the key. Do the first two bytes
+yourself, with XOR done by the machine so only the arithmetic is yours:
+
+```
+$ python3 -c "print(hex(0x73 ^ 0xf3), hex(0x65 ^ 0x10))"
+0x80 0x75
+```
+
+Both match the first two bytes of `80757f64...`. Do it in nibbles if you want to
+see it without the computer:
 
 ```
 P1' 73 65 63 72 ...
@@ -160,10 +183,9 @@ P3' f3 10 1c 16 ...
             = 75
 ```
 
-Both match the first two bytes of `80757f64...`. The rule is the same one
-**XOR** gives in the glossary: same bit gives 0, different bit gives 1, and hex
-is two nibbles, so it is done one nibble at a time. Sixteen bytes, sixteen times
-the same sum.
+The rule is the same one **XOR** gives in the glossary: same bit gives 0,
+different bit gives 1, and hex is two nibbles, so it is done one nibble at a
+time. Sixteen bytes, sixteen times the same sum.
 
 ### 6. The key that works on something you did not break with
 
@@ -172,6 +194,7 @@ recovered key on a different message and getting the same bytes the real server
 would have produced:
 
 ```
+$ python3 solvers/s4c27.py | grep -E "same message|different message|real ciphertext"
   re-encrypt the same message     True
   encrypt a different message     True
   decrypt the real ciphertext     True
@@ -187,7 +210,9 @@ crypto being weak. Move the padding check in front of the print and the same
 tampered ciphertext tells you nothing:
 
 ```
+$ python3 solvers/s4c27.py | grep -E "^control|passed"
 control, padding checked first    invalid padding, leaks 0 bytes
+9 passed, 0 failed
 ```
 
 Zero bytes. That line is the precondition of the whole break, written down
@@ -195,6 +220,10 @@ instead of assumed: this attack works on servers that log the buffer they
 decrypted before deciding whether the padding was valid. The toy server is
 built that way on purpose, with a switch (`padding_first=True`) to show both
 sides.
+
+The `9 passed, 0 failed` line is the solver grading itself: the honest round
+trip, the wrong move staying wrong, the key matching, three re-encryption
+checks, and the control leaking nothing.
 
 ## Why it works
 
@@ -237,33 +266,3 @@ The question it would ask, written down before anyone answers it:
 > rather than a claim you are reading off my output? Concretely: from the
 > diagram, why does the middle block have to be sixteen zero bytes, and not
 > just any block that is not `C2`?
-
-## Reproduce this
-
-From the repo root. No data files, one dependency (`Crypto`, i.e.
-`pycryptodome`).
-
-```
-$ python3 solvers/s4c27.py
-server key (pinned, sha256 of a phrase) 80757f64a9dbf6e58cc51267c5ccd12e
-plaintext  61 bytes -> 4 blocks
-ciphertext b2ad1296d4f43d4226c731964a577941ff6ca11a43312d40dfab937a8fee1d6adf9994b04a9e70135479a15a162e18f37e660d7972d0fb36047b071a092d42c3
-honest decrypt round-trips       True
-wrong move, keep block 2          not ASCII, leaks 48 bytes
-  first XOR last suggests key 7f19de7eeaeadba5536e811d4a22cc44
-  that key re-encrypts the plaintext to the same ciphertext  False
-attack, middle block zeroed       not ASCII, leaks 48 bytes
-  P1' 73656372657420706c616e3a20726169
-  P3' f3101c16ccafd695e0a47c5de5beb047
-  recovered key 80757f64a9dbf6e58cc51267c5ccd12e
-  recovered key == server key     True
-  re-encrypt the same message     True
-  encrypt a different message     True
-  decrypt the real ciphertext     True
-control, padding checked first    invalid padding, leaks 0 bytes
-9 passed, 0 failed
-```
-
-Checked on 2026-10-30, two consecutive runs byte-identical. `python3 verify.py
-s4c27` compares the lines above against this block and goes red if either side
-moves.
