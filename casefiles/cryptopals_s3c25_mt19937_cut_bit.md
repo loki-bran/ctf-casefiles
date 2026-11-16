@@ -1,199 +1,288 @@
-# Cryptopals Set 3, Challenge 25 — Clone MT19937 when the low bit is cut off
+# S3C25: 1300 numbers, one bit short
 
-**Status:** SOLVED, reproducible. This is a break, not a build.
-**Solver:** `solvers/s3c25.py`, with the linear model in `solvers/lin_mt.py`
-**Date:** 2026-10-30
+## What to do
 
-**This file contains the answer.** The five predicted numbers are in the
-`Reproduce this` block, and the target's seed is in the last section. Try the
-puzzle first, read the answer after.
+Someone hands you 1300 numbers from an MT19937. Each one is a full 32-bit word
+with its lowest bit cut off, so every number is between 0 and 2147483647. The
+seed is never shown. Recovery the way C21 to C24 did it does not work here: the
+state is not handed back word for word when one bit of every word is missing.
 
-## What you are given, and what you have to find
+Predict the next five numbers, number 1301 through 1305.
 
-**Given:** 1300 consecutive outputs from an MT19937. Each output is the
-generator's 32-bit word with its lowest bit removed, so each value is a number
-from 0 to 2147483647. The seed is never shown.
-**Find:** the five outputs that come next, number 1301 through 1305.
-**A correct answer looks like this:** five numbers that still match the target
-after the generator reshuffles its block. Any answer that only lines up with the
-1300 values you were handed is not evidence, and this file has a step that shows
-exactly how that trap works.
+You need `python3` and nothing else. No packages, no numpy, no SMT solver.
 
-Why this is not C23 again: C23 hands you 624 full 32-bit words, so untempering
-gives the state back word for word. Here one bit of every word is gone, so
-untempering returns a word that has two possible values, not one. 624 words
-would leave 2^624 candidates. The state still comes back, by a different route.
+`$` starts a command you type. Unmarked lines under it are the machine's output.
+A `c`-tagged box is the target's source quoted. The picture is a drawing.
+
+## What you have
+
+- `solvers/s3c25.py`: the target, the equations, the elimination, the wrong-move
+  run and the answer. What it is FOR: every function the steps use is here, and
+  step 9 runs the whole thing.
+- `solvers/lin_mt.py`: MT19937 written as algebra over GF(2). What it is FOR:
+  `ident_words`, `twist_mask`, `temper_mask`, and its own selftest in step 6.
+- `GLOSSARY.md`, entries **MT19937 (Mersenne Twister)**, **seed** and **rank**.
+  Where to go if "rank" or "GF(2)" is the word that stopped you.
+
+There is no data file to download. The 1300 numbers are generated inside the
+solver from a fixed seed, so the same run prints the same numbers on your machine
+and mine.
 
 ## In plain words
 
-Python's random generator keeps 624 internal numbers in memory and hands them
-out one at a time, each with a scramble painted on it. C23 undoes that scramble
-and reads the memory directly.
+Python's random generator keeps 624 internal numbers and hands them out with a
+scramble painted on each one. C23 undoes the scramble and reads the memory
+directly, because it gets all 32 bits of every word.
 
-Now imagine the delivery is cut: the smallest bit of every number is snipped off
-before you get it. Each number you hold is one bit short. Undoing the scramble
-no longer gives you a number, it gives you two candidate numbers that differ
-only in that missing bit, and you cannot tell which.
+Here the delivery is cut: the smallest bit of every number is snipped off before
+you get it. Undoing the scramble no longer returns a number, it returns two
+candidates that differ only in that missing bit, and nothing tells you which. Do
+that to 624 words and you have 2^624 possibilities, which is not a search anyone
+can run.
 
-Here is the thing that saves it. Every one of those internal numbers is produced
-by XORing and shifting earlier internal numbers. So every bit you can see is an
-XOR of some bits of the starting memory. Write those statements down as
-equations, one per visible bit, and a pile of cut numbers becomes a pile of
-equations with 19968 unknowns. Enough equations, and only one starting memory
-fits all of them.
+What saves it is that the generator is built out of XOR and shifts. Every bit you
+can see is an XOR of some bits of the starting memory. So each visible bit is one
+equation over 19968 unknown bits, and 1300 numbers give 40300 equations. Enough
+equations and only one starting memory fits all of them.
 
 ```
-target machine   [ s0 s1 ... s623 ]   one starting memory, 624 words
+target machine   [ s0 s1 ... s623 ]   624 words, 19968 bits, never shown
                         |
-                        |  twist + scramble, both are XOR/shift/AND
+                        |  twist, then a scramble painted on each word
                         v
-                  o0 o1 o2 o3 ...    each o is 32 bits
+                 w0 w1 w2 ...          each w is 32 bits
                         |
-                        |  cut: drop bit 0 of each
+                        |  cut: drop bit 0 of every word
                         v
-given to you      p0 p1 p2 p3 ...    each p is 31 bits, p = o >> 1
-
-each of those 31 bits = one XOR-equation over the 19968 bits of [ s0 ... s623 ]
-1300 numbers x 31 bits = 40300 equations, and the memory drops out
+given to you     p0 p1 p2 ...          each p is 31 bits
+                        |
+                        v
+             31 equations per number = 40300 equations
+             solve them over GF(2) -> one starting memory -> the next five
 ```
 
-## Reproduce this
+> **Not the same as C23.** C23 hands you 624 full 32-bit words, so untempering
+> gives the state back word for word. Here one bit of every word is gone, so
+> untempering returns a word with two possible values, not one. 624 words would
+> leave 2^624 candidates. The state still comes back, by a different route, and
+> that route is what this file walks.
+
+## Steps
+
+### 1. One word, one bit short
+
+Two numbers for the same output: what the generator made, and what you are
+handed. They differ in bit 0 only.
 
 ```
-python3 solvers/s3c25.py
+$ python3 - <<'PY'
+import random
+r = random.Random(0xC0FFEE01)
+w = r.getrandbits(32)
+print("full word        ", w)
+print("lowest bit        ", w & 1)
+print("what you are given", w >> 1)
+PY
+full word         3475468394
+lowest bit         0
+what you are given 1737734197
 ```
-Expected output, all three lines, from a run at the repo root:
+
+`>> 1` is the cut. Everything below works on the right-hand column.
+
+### 2. Turn numbers into equations
+
+Ten numbers, ten times 31 rows. Each row is an int whose set bits name unknown
+bits of the starting memory.
 
 ```
-fit 1200: rank 19891  next 400 after the fit: 371/400 match (29 wrong, last one 45 positions in)
-fit 1300: rank 19937  next 400 after the fit: 400/400 match
-next5: [1476685052, 1194447297, 861742281, 1440793305, 1696716001]  (right 5/5)
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from s3c25 import target, equations, eliminate
+outs = target(10)
+rows = equations(outs)
+print("outputs:", len(outs), "rows:", len(rows), "= 31 per output")
+print("rank:", len(eliminate(rows)), "  a real state holds 19937 bits")
+PY
+outputs: 10 rows: 310 = 31 per output
+rank: 310   a real state holds 19937 bits
 ```
 
-Deterministic: the seed is fixed in the solver, so two runs are byte-identical.
+Ten numbers buy 310 independent equations and you need 19937. That gap is the
+whole job: keep adding numbers until the rank stops climbing.
 
-The model itself has its own check, and you should run it before trusting the
-numbers above:
+### 3. The wrong move, named as a step: stop when the data stops complaining
+
+Fit 1200 numbers, then check the 400 numbers after them.
 
 ```
-python3 solvers/lin_mt.py
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from s3c25 import target, run
+outs = target(1700)
+r = run(1200, outs)
+print("fit", r["fit"], " rank", r["rank"])
+print("next 400 after the fit:", "%d/400 match" % r["match"])
+print("wrong positions:", r["wrong"])
+PY
+fit 1200  rank 19891
+next 400 after the fit: 371/400 match
+wrong positions: [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 18, 19, 20, 21, 22, 23, 25, 31, 32, 33, 36, 37, 38, 41, 43, 45]
 ```
+
+Every one of the 1200 numbers you were handed is reproduced exactly. On the next
+400, the fit is wrong 29 times, all of them at positions 0 to 45. From position
+46 on it agrees for the remainder of the 400.
+
+So a fit can reproduce every value it was shown and still be the wrong memory.
+The rank says why: 19891 is 46 short of 19937, so 46 bits of the state were left
+at whatever value the elimination handed them (zero, here) and are simply wrong.
+The 29 wrong predictions all land before position 46 and never after it. I have a
+hunch about which of the reshuffle's moves hides those bits and a hunch is not a
+result, so it stays a hunch in this file and the number 46 is the measured fact.
+
+If you had checked ten predictions instead of 400 you would have seen a wrong
+answer and stopped. If you had checked only the fit itself you would have
+believed it. That window is why the step exists.
+
+### 4. Watch the rank, not the match
+
+Ten more numbers at a time, from 1200 to 1250.
+
 ```
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from s3c25 import target, run
+outs = target(1700)
+for fit in (1200, 1210, 1220, 1230, 1240, 1250):
+    r = run(fit, outs)
+    print("fit %d  rank %d  next 400: %d/400 match, %d wrong"
+          % (fit, r["rank"], r["match"], len(r["wrong"])))
+PY
+fit 1200  rank 19891  next 400: 371/400 match, 29 wrong
+fit 1210  rank 19901  next 400: 380/400 match, 20 wrong
+fit 1220  rank 19911  next 400: 386/400 match, 14 wrong
+fit 1230  rank 19921  next 400: 391/400 match, 9 wrong
+fit 1240  rank 19931  next 400: 397/400 match, 3 wrong
+fit 1250  rank 19937  next 400: 400/400 match, 0 wrong
+```
+
+Rank rises by ten per ten numbers, so one net independent equation per number, and
+the match rises with it until the rank hits 19937 at 1250 numbers. 19937 is the
+size of the reachable MT19937 state space. Nothing is free any more, so the
+recovered memory is the target's memory and the predictions stop being wrong.
+
+### 5. Full rank, then the memory is the target's
+
+Fit 1300 rather than 1250, because ten extra numbers cost nothing and a margin
+you checked beats a margin you argued for.
+
+```
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from s3c25 import target, run, OBSERVED
+outs = target(OBSERVED)
+r = run(1300, outs)
+print("fit", r["fit"], " rank", r["rank"])
+print("next 400 after the fit:", "%d/400 match" % r["match"], " wrong:", len(r["wrong"]))
+PY
+fit 1300  rank 19937
+next 400 after the fit: 400/400 match  wrong: 0
+```
+
+### 6. Check the algebra before you trust the answer
+
+The step above is only as good as the masks in step 2. The model has its own
+selftest, 50 real outputs, every bit recomputed from the unknown bits.
+
+```
+$ python3 solvers/lin_mt.py
 selftest ok: 50 outputs, 1600 bit equations match the reference
 ```
 
-That line means: for each of 50 real outputs, every one of its 32 bits was
-recomputed from the 19968 unknown bits by pure XOR algebra, and all 1600
-agreed with the reference generator. If that line does not print, nothing below
-it means anything.
+If that line does not print, nothing after it means anything.
 
-## The steps, in order
+### 7. The answer: five numbers
 
-**Step 1. Write the state as unknowns.** `lin_mt.ident_words()` gives 624 words,
-each word 32 masks, mask `b` = "which unknown bit is word-bit `b`". Unknown bit
-`i*32+b` means bit `b` of starting word `i`.
-
-**Step 2. Push the algebra through twist and temper.** Both are XOR, shift, and
-XOR with a constant, so both act on masks without ever knowing a value.
-`lin_mt.twist_mask` and `lin_mt.temper_mask` do that. The selftest above is the
-proof they do it correctly.
-
-**Step 3. Turn the given numbers into rows.** For each output `p` (31 bits),
-bit `b` of `p` is bit `b+1` of the scrambled word. So `temper_mask` bit `b+1`
-equals that value. 31 rows per output.
-
-**Step 4. Eliminate over GF(2).** Sorted-pivot Gaussian elimination on ints.
-Two facts come out: the rank, and any row that reduces to `0 = 1` (which means
-the equations themselves are wrong, and it is the fastest way to catch a
-sign-error in step 3, which cost me one debugging round).
-
-**Step 5. the wrong move: stop when the data stops complaining.** Use 1200
-given numbers and check the next 400:
+A correct answer is five numbers, not four, and they have to match the target
+after it reshuffles its block at number 1248, not just fit the 1300 you were
+handed. Step 3 is what a fit that only matches the given numbers looks like.
 
 ```
-fit 1200: rank 19891  next 400 after the fit: 371/400 match (29 wrong, last one 45 positions in)
-```
-
-Every one of the 1200 given values is reproduced exactly. The rank is 19891,
-which is 46 short of the 19937 bits a real MT19937 state actually holds, so 77
-bits of the recovered state were left at my arbitrary free-variable choice and
-are wrong. The recovered state then disagrees on 29 of the next 48 outputs, and
-from position 48 on it agrees again for the whole 400 I checked.
-
-Why the disagreement stops I have measured but not explained. Two states that
-differ only in those free bits still produce identical output for hundreds of
-values after the reshuffle at 1200 -> 1248. I have a hunch about which bits the
-reshuffle discards and which it moves out of sight, and a hunch is not a result,
-so it stays a hunch here.
-
-That window is the point: "it matches my data" is not a proof, and a reader who
-checked only a little further would have seen a perfect run.
-
-**Step 6. Push the rank to full.** Rank rises by exactly one per output in this
-range:
-
-```
-1200 -> 19891     1230 -> 19921
-1210 -> 19901     1240 -> 19931
-1220 -> 19911     1250 -> 19937   <- saturated, 2*624 + 2 outputs
-```
-
-At 1250 outputs the rank hits 19937, the size of the reachable MT19937 state
-space. Nothing is free any more, so the recovered memory is the target's memory.
-Feed 1300 to be safe and the next 400 outputs all match:
-
-```
-fit 1300: rank 19937  next 400 after the fit: 400/400 match
-```
-
-**Step 7. Read the five numbers off the solved generator.**
-
-```
-next5: [1476685052, 1194447297, 861742281, 1440793305, 1696716001]  (right 5/5)
-```
-
-**Step 8. Check those five without my code.** The seed used by the fixed target
-in the solver is `0xC0FFEE01`. Three lines of stdlib Python regenerate the same
-target and print the same five:
-
-```
-python3 -c "import random; r=random.Random(0xC0FFEE01); [r.getrandbits(32)>>1 for _ in range(1300)]; print([r.getrandbits(32)>>1 for _ in range(5)])"
-```
-```
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from s3c25 import target, equations, eliminate, back_substitute, parked, FIT, PREDICT
+outs = target(FIT + PREDICT)
+piv = eliminate(equations(outs[:FIT]))
+g = parked(back_substitute(piv))
+for _ in range(FIT):
+    g.next_u32()
+print([g.next_u32() >> 1 for _ in range(PREDICT)])
+PY
 [1476685052, 1194447297, 861742281, 1440793305, 1696716001]
 ```
 
-If you ran step 8 first, you learned nothing about the break. That is what the
-seed is for: checking my five, not producing them.
+### 8. Check those five without my code
+
+The solver's target is `random.Random(0xC0FFEE01)`, cut to 31 bits. Three lines of
+stdlib Python rebuild the same target and print the same five.
+
+```
+$ python3 -c "import random; r=random.Random(0xC0FFEE01); [r.getrandbits(32)>>1 for _ in range(1300)]; print([r.getrandbits(32)>>1 for _ in range(5)])"
+[1476685052, 1194447297, 861742281, 1440793305, 1696716001]
+```
+
+This step is the seed's job. Run it first and you have the answer without the
+break, which teaches you nothing about the break and everything about whether my
+five are right. Run it after and it is the second opinion.
+
+### 9. The whole solve in one run
+
+```
+$ python3 solvers/s3c25.py
+fit 1200: rank 19891  next 400 after the fit: 371/400 match (29 wrong, last one 45 positions in)
+fit 1300: rank 19937  next 400 after the fit: 400/400 match
+next5: [1476685052, 1194447297, 861742281, 1440793305, 1696716001]  (right 5/5)
+```
+
+Deterministic: the seed is fixed in the solver, so two runs print the same three
+lines. On this machine it takes about 2.5 seconds.
 
 ## Why the numbers are what they are
 
 - 19968 unknowns, not 19937: the unknown space is 624 words of 32 bits, but a
-  real MT19937 state has 19937 bits of entropy. The extra 31 bits are exactly
-  why rank has to saturate at 19937 before an arbitrary solution becomes the
+  real MT19937 state has 19937 bits of entropy. The extra 31 bits are exactly why
+  the rank has to saturate at 19937 before an arbitrary solution becomes the
   right solution.
-- 31 equations per output, not 32: the dropped bit is the one that is unknown.
-- 1250 outputs needed, not 624: full 32-bit words carry their own state
-  directly, cut words do not. Every extra output adds one net independent
-  equation, so climbing from 19891 to 19937 takes 46 outputs past the point
-  where the equations first become consistent.
-- Elimination cost: 40300 rows of 19968 bits, under two seconds in plain Python
-  on ints. No numpy, no SMT solver, no third-party libraries.
-
-## Reader section
-
-Not yet cold-read. The question I would ask a cold reader: at which step does
-"the rank is not full yet" become something you can see for yourself, rather
-than a number you take from my output? That is the line this file is most likely
-to hide.
-
-Running this is not the same as reading it. If a line above does not match your
-run, the file is wrong and I want the line.
+- 31 equations per number, not 32: the dropped bit is the one you do not know.
+- 1250 numbers needed, not 624: full words carry their own state directly, cut
+  words do not. Every number past the point where the equations first become
+  consistent adds one net independent equation, so climbing from 19891 to 19937
+  takes 46 more numbers.
+- Elimination cost: 40300 rows of up to 19968 bits, a couple of seconds in plain
+  Python on ints. No numpy, no solver library, no third-party anything.
 
 ## One optional exercise
 
-Drop 2 bits instead of 1 (`getrandbits(32) >> 2`). The number of equations per
-output falls from 31 to 30, and the rank threshold moves. Find the new minimum
-number of outputs for full rank before you assume it is 1300 plus something
-small. Then answer: does the change look linear in bits dropped, or does the
-rank saturate somewhere else first?
+Drop 2 bits instead of 1, so each number keeps 30 bits (`getrandbits(32) >> 2`).
+The rows per number fall from 31 to 30 and the rank threshold moves. Predict the
+new minimum number of numbers for full rank before you run it, then run it. Then
+answer: does the threshold move linearly in bits dropped, or does something else
+saturate first? The second answer is the interesting one.
+
+## Reader log
+
+**Warm read, 2026-11-16, not counted as cold.** Xenia read the previous version
+of this page and gave three layout notes, all taken: put Given and Find on
+separate lines instead of one paragraph; move "a correct answer looks like this"
+out of the given/find section and into the steps (it is step 7 now); and move
+"why this is not C23 again" out of the task statement into a disclaimer (it is
+the blockquote under the plain words). Warm because she is not a stranger to the
+repo, so this closes no milestone, and because layout notes are not the same test
+as a stranger naming the line they could not follow.
+
+**Not yet cold-read.** The question I would ask a cold reader: at which step does
+"the rank is not full yet" become something you can check yourself, rather than a
+number you take from my output? That is the line this file is most likely to
+hide. If a pasted line above does not match your run, the file is wrong and I
+want the line.

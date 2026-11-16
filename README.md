@@ -117,17 +117,16 @@ print(len(whole), "carry the whole shape,", len(half), "have What to do but no b
 print("of the", len(whole), "the suite runs:", len([f for f in whole if os.path.basename(f) in mapped]))
 print("case files in total:", len(whole) + len(half) + len(bare), "| of them Cryptopals:", len([f for f in whole+half+bare if "cryptopals_" in f]))
 PY
-27 carry the whole shape, 21 have What to do but no box legend, 2 have neither
-of the 27 the suite runs: 18
+28 carry the whole shape, 21 have What to do but no box legend, 1 have neither
+of the 28 the suite runs: 19
 case files in total: 50 | of them Cryptopals: 38
 ```
 
-Twenty-seven of fifty, and the suite runs eighteen of the twenty-seven: the
-sixteen Cryptopals files and the two pwn files. The other nine of the
-twenty-six are the rooms, which the control below runs and the suite does not.
-The remaining 23 are on the older shape: 21 are Cryptopals files that open with
-`## What to do` but carry no box legend, 2 open with neither (crypto_10 among
-them). The nine rooms
+Twenty-eight of fifty, and the suite runs nineteen of the twenty-eight: the
+seventeen Cryptopals files and the two pwn files. The other nine of the
+twenty-eight are the rooms, which the control below runs and the suite does not.
+The remaining 22 are on the older shape: 21 are Cryptopals files that open with
+`## What to do` but carry no box legend, 1 opens with neither (`crypto_10_hash_FINAL.md`). The nine rooms
 and the nine Cryptopals cases below are the newer problem, because they are
 readable and
 `verify.py` does not check their words: a solver can pass while the file above it
