@@ -6,7 +6,7 @@
 
 Scope today: the nine converted Crypto rooms (1, 2, 3, 4, 5, 6, 7, 8, 9) and
 Cryptopals S1C6, S2C12, S3C17, S3C18, S3C19, S3C20, S3C21, S3C22, S3C23, S3C24,
-S3C25, S4C25, S4C26, S4C27, S5C35, S5C40, S7C49 and S7C56. The suite
+S3C25, S4C25, S4C26, S4C27, S4C28, S5C35, S5C40, S7C49 and S7C56. The suite
 in verify.py runs solvers; this runs the case file itself, which is a different
 claim. A file can be green in the suite and still show output no command produces.
 
@@ -52,6 +52,7 @@ FILES = {
     "casefiles/cryptopals_s3c25_mt19937_cut_bit.md": 9,
     "casefiles/cryptopals_s4c26_ctr_bitflip.md": 5,
     "casefiles/cryptopals_s4c27_cbc_iv_key.md": 7,
+    "casefiles/cryptopals_s4c28_sha1_length_extension.md": 8,
     "casefiles/cryptopals_s4c25_ctr_edit.md": 8,
     "casefiles/cryptopals_s5c35_dh_bad_g.md": 10,
     "casefiles/cryptopals_s7c49_cbcmac_forgery.md": 8,
