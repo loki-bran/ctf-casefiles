@@ -46,10 +46,14 @@ def main():
     print("observed words              %d" % len(observed))
     print("clone == target, next 1000  match=%s" % (predicted == actual))
     print("predicted[0] %d  actual[0] %d" % (predicted[0], actual[0]))
-    # The clone twists on its first call, so word 625 is the first word of the
-    # second block: that is the point where a wrong state would show up.
-    print("second twist block, word 625 match=%s"
-          % (predicted[N] == actual[N]))
+    # predicted[0] is the 625th word of the real stream, the first one after the
+    # 624 we were handed. predicted[N] is one whole block later: the first word
+    # after the clone's second twist, overall word 1249. The twist mixes words
+    # 397 apart, so a damaged state does not fail late on one word: it fails at
+    # word 0 and keeps failing. Leave idx at 0 and the count is 0 of 1000,
+    # which is what step 3 shows.
+    print("overall word 625, predicted[0] match=%s" % (predicted[0] == actual[0]))
+    print("second twist, predicted[%d] match=%s" % (N, predicted[N] == actual[N]))
 
     # Second run, fresh target and fresh window, to show it is not a lucky seed.
     second = MT19937(1)

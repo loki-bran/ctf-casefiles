@@ -1,154 +1,220 @@
-# Cryptopals Set 3, Challenge 23 — Clone MT19937 from its output
+# S3C23: 624 numbers were the whole machine
 
-**Status:** SOLVED, reproducible. This is a break, not a build.
-**Solver:** `solvers/s3c23.py` (uses the generator from `solvers/mt19937.py`)
-**Date:** 2026-10-28
+## What to do
 
+Take about twenty minutes. Someone hands you 624 consecutive numbers off an
+MT19937 and keeps the seed. You do not have to guess the seed: those numbers are
+the machine. Rebuild the machine from them and predict what it says next, past the
+point where it reshuffles itself.
 
-## What you are given, and what you have to find
+You need Python 3 and nothing else. No packages, no network, no compiler.
 
-**Given:** 624 consecutive 32-bit outputs from an MT19937, and nothing else. The
-seed is never shown to you.
-**Find:** a copy of the generator that predicts the 625th output and everything
-after it, including across a twist boundary.
-**A correct answer looks like this:** next 1000 outputs identical to the target,
-and word 625, which is the first word of a fresh twist block, still identical.
-Getting 624 words to line up proves you recovered the current state. Predicting
-past the twist proves you recovered the generator, not a snapshot.
+`$` starts a command you type. Unmarked lines under it are the machine's output.
+A `c`-tagged box is the target's source quoted. The picture is a drawing.
 
-Why 624: the state is 624 words and tempering is a bijection, so 624 outputs
-unscramble back into the whole state exactly. One word fewer and the clone has
-nowhere to stand.
+## What you have
+
+- `solvers/s3c23.py`: the harvest, the rebuild and the checks. What it is for: step
+  6 runs it whole, and steps 2 to 5 import `Clone` out of it.
+- `solvers/mt19937.py`: the generator itself, plus `temper` and `untemper`. What it
+  is for: `untemper` is the one function the whole break hangs on.
+- `GLOSSARY.md`, entry **MT19937 (Mersenne Twister)**. Where to go if "state",
+  "temper" or "twist" is the word that stopped you.
 
 ## In plain words
 
-The same random machine as C22. Each call hands out one number, and every number
-it hands out is really one internal number with a scramble painted over it. That
-scramble can be undone, which means each output you see can be turned back into
-the raw internal number behind it.
+The machine holds 624 numbers in its belly and hands out one per call, each with a
+scramble painted over it. The scramble is reversible, so every number you see can
+be turned back into the raw number behind it. Hand it 624 numbers in a row and you
+are not holding 624 clues. You are holding the entire belly, one number per slot.
 
-The machine's internal memory holds 624 of those numbers and hands out all 624
-before it quietly reshuffles them all into a fresh block. So if you have seen 624
-numbers in a row, you are not holding 624 clues. You are holding the entire
-internal memory, one output per memory slot.
+So build your own copy, load that belly into it, and it keeps saying the same
+numbers. The seed never comes into it.
 
-Build your own copy of the machine, load that memory into it, and it will keep
-producing the same numbers as the original. You never have to know the seed.
-
-The catch is this: the 624 numbers you collected come from before a reshuffle.
-Your rebuilt machine has already handed out that whole block, so you have to tell
-it "this block is used up, reshuffle before you give me anything" or every number
-you predict comes out one reshuffle late.
+The one catch: your 624 numbers came from a belly that has already been handed
+out. Tell your copy the belly is spent, or it reshuffles before it speaks and every
+number it predicts arrives one reshuffle late.
 
 ```
-real machine    [ m0 m1 ... m623 ]  --hands out-->  n0 n1 ... n623  --> reshuffle --> more numbers
+real machine    [ m0 m1 ... m623 ]  --hands out-->  n0 n1 ... n623  --> reshuffle
                         \\
-                         \\  undo the scramble on each output, one at a time
+                         \\ undo the scramble, one output at a time
                           \\
-your machine    memory = [ m0 m1 ... m623 ]
-                position = 624            <- "block used up, reshuffle first"
+your machine    belly = [ m0 m1 ... m623 ]
+                cursor = 624            <- "spent, reshuffle before speaking"
 
-                predicts  n624 n625 ...   and matches the real machine
+                predicts  n624 n625 ...  and matches the real machine
 ```
 
-## Reproduce this
+## Steps
+
+### 1. Collect 624 numbers and nothing else
+
+The real generator is seeded with `0x5EEDCAFE`. That number never reaches you.
 
 ```
-python3 solvers/s3c23.py
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from mt19937 import MT19937, N
+target = MT19937(0x5EEDCAFE)
+observed = [target.next_u32() for _ in range(N)]
+print("words collected:", len(observed))
+print("first three:", observed[:3])
+PY
+words collected: 624
+first three: [3273693575, 2122604091, 1118133257]
 ```
-Expected output, all five lines, from a run from the repo root. Two consecutive
-runs byte-identical (same five lines; nothing here is random):
+
+624 is not a round number chosen for convenience. It is the size of the belly, and
+the generator gives out exactly one slot per call.
+
+### 2. Take the scramble off one number
+
+Start with one word so you can see the round trip. `untemper` inverts the four
+steps of `temper`, and `temper` applied again gives your input back.
+
 ```
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from mt19937 import MT19937, N, temper, untemper
+target = MT19937(0x5EEDCAFE)
+observed = [target.next_u32() for _ in range(N)]
+state = [untemper(o) for o in observed]
+print("observed[0]   ", observed[0])
+print("untempered    ", state[0])
+print("retempered    ", temper(state[0]))
+print("round trip:", temper(state[0]) == observed[0])
+print("state words recovered:", len(state))
+PY
+observed[0]    3273693575
+untempered     2257730952
+retempered     3273693575
+round trip: True
+state words recovered: 624
+```
+
+If that round trip fails for you, stop here and read the `untemper` entry in
+`GLOSSARY.md`. Everything after this step is built on it.
+
+### 3. The wrong move, named: leave the cursor at zero
+
+The belly you just built has all 624 slots full and none of them used. A fresh
+generator starts with `idx = 0`, and copying that habit is the mistake this case
+is really about. Watch both settings against the same 1000 real words:
+
+```
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from mt19937 import MT19937, N, untemper
+target = MT19937(0x5EEDCAFE)
+observed = [target.next_u32() for _ in range(N)]
+actual = [target.next_u32() for _ in range(1000)]
+state = [untemper(o) for o in observed]
+wrong = MT19937(0); wrong.mt = state[:]; wrong.idx = 0
+right = MT19937(0); right.mt = state[:]; right.idx = N
+w = [wrong.next_u32() for _ in range(1000)]
+r = [right.next_u32() for _ in range(1000)]
+print("idx = 0    matches:", sum(a == b for a, b in zip(w, actual)), "of 1000")
+print("idx = 624  matches:", sum(a == b for a, b in zip(r, actual)), "of 1000")
+PY
+idx = 0    matches: 0 of 1000
+idx = 624  matches: 1000 of 1000
+```
+
+Zero, not "a bit off". A reshuffle mixes words 397 apart, so one late twist does
+not spoil the tail of the output; it spoils all of it, from the first number.
+
+### 4. Predict a thousand words
+
+With the cursor set right, rebuild from the numbers alone and compare against the
+real machine word for word.
+
+```
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from mt19937 import MT19937, N
+from s3c23 import Clone
+target = MT19937(0x5EEDCAFE)
+observed = [target.next_u32() for _ in range(N)]
+clone = Clone.from_outputs(observed)
+predicted = [clone.next_u32() for _ in range(1000)]
+actual = [target.next_u32() for _ in range(1000)]
+print("next 1000 match:", predicted == actual)
+print("word 625:", predicted[0], actual[0])
+print("word 1248:", predicted[623], actual[623])
+PY
+next 1000 match: True
+word 625: 1733174375 1733174375
+word 1248: 2200189594 2200189594
+```
+
+### 5. Cross the second reshuffle
+
+Your 1000 predictions contain one reshuffle at index 624, which is overall word
+1249. That word is the boundary check: a copy that only memorised 624 numbers
+instead of rebuilding the machine cannot produce it.
+
+```
+$ python3 - <<'PY'
+import sys; sys.path.insert(0, "solvers")
+from mt19937 import MT19937, N
+from s3c23 import Clone
+target = MT19937(0x5EEDCAFE)
+observed = [target.next_u32() for _ in range(N)]
+clone = Clone.from_outputs(observed)
+predicted = [clone.next_u32() for _ in range(N + 1)]
+actual = [target.next_u32() for _ in range(N + 1)]
+print("overall word 625:  ", predicted[0], actual[0])
+print("overall word 1249: ", predicted[N], actual[N])
+print("both match:", predicted[0] == actual[0] and predicted[N] == actual[N])
+PY
+overall word 625:   1733174375 1733174375
+overall word 1249:  2792585597 2792585597
+both match: True
+```
+
+### 6. The whole thing, and a second seed
+
+```
+$ python3 solvers/s3c23.py
 observed words              624
 clone == target, next 1000  match=True
 predicted[0] 1733174375  actual[0] 1733174375
-second twist block, word 625 match=True
+overall word 625, predicted[0] match=True
+second twist, predicted[624] match=True
 second run, seed 1          match=True
 ```
-Needs nothing but Python 3. It imports `solvers/mt19937.py` from the same repo.
 
-## The steps
+Two consecutive runs print the same six lines; nothing here is random. The last
+line is the one that matters: a second target seeded with `1`, a second window of
+624 words, the same attack. One seed passing could be luck. Two is a method.
 
-1. **Get 624 outputs and nothing else.** In the solver the target is seeded with
-   `0x5EEDCAFE`, and that number is never handed to the clone.
-   ```
-   observed = [target.next_u32() for _ in range(624)]
-   ```
-   624 is not arbitrary: it is the whole state, and MT19937 hands out one state
-   word per call.
+## Why the seed never comes up
 
-2. **Strip the temper off each word.**
-   ```
-   state = [untemper(o) for o in observed]
-   ```
-   `untemper` is from C21: the output scramble is a bijection, so each word
-   comes back exactly.
+Brute-forcing `0x5EEDCAFE` over 2^32 seeds is the first thing I reached for, and
+it is the expensive way to answer a question the numbers already answer. 624
+outputs *are* the belly. After `untemper` the search space is one candidate.
 
-3. **Install that as the state, and start the cursor at the end.**
-   ```
-   clone.mt = state
-   clone.idx = 624
-   ```
-   The second line is the one people skip. Those 624 untempered words are the
-   state *before* a twist, so the generator has to twist once before it hands out
-   a word. Leave `idx` at 0 and every prediction is off by a whole block.
+The related trap is trusting the untempered words as output. They are the belly
+*before* a reshuffle. Printing them plainly gives numbers that look like MT19937
+output and are not, which is what step 3 catches.
 
-4. **Predict, and compare against the real thing.**
-   ```
-   predicted = [clone.next_u32() for _ in range(1000)]
-   actual    = [target.next_u32() for _ in range(1000)]
-   ```
-   All 1000 match.
+## Exercise (optional, one real one)
 
-5. **Check the boundary, not just the good start.** 625 words into that run the
-   generator twists again for the second time. That is where a state that is off
-   by one word shows itself, and it still matches.
+Shift the recovered belly by one slot before loading it: `state[1:] + [0]`,
+cursor 624, then count matches over 1000 words. Write down the number you get.
+It is not 999. Explain to yourself why the reshuffle makes a nearly-right belly
+fail exactly like a wrong one.
 
-6. **Run it a second time on a different seed** (`1`). If only the first seed
-   passed, that would be a coincidence, not an attack.
+## Reader log
 
-## The wrong move
-
-Brute-forcing the seed. C22 taught seed search, and it is the first thing I
-reached for: 2^32 seeds is a big but finite space, and it works when the seed is
-a timestamp.
-
-It is unnecessary here, and building it would have been the expensive way to
-answer a question the output already answers. 624 outputs *are* the state. Once
-you can untemper, the search space is one candidate.
-
-The related wrong move is trusting the untempered words as outputs. They are the
-*pre-twist* state; printing them without twisting gives numbers that look like
-MT19937 output and are not.
-
-## Walk it by hand on one real word
-
-Take one state word, and push it through the four temper steps. Real arithmetic,
-not notation.
-
-```
-x                 = 0x01234567
-x ^= x >> 11      = 0x0123610f
-x ^= (x<<7) & 0x9D2C5680   = 0x9003678f
-x ^= (x<<15) & 0xEFC60000  = 0x33c5678f
-x ^= x >> 18      = 0x33c56b7e      <- this is the output
-```
-
-Now undo it backwards. Last step was `x ^= x >> 18`, so feed the recovered word
-back through the same shift until it stops changing:
-
-```
-undo step 1: y = 0x33c56b7e,  y ^ (y>>18) = 0x33c5678f   (one pass is enough here)
-```
-That is the value before the last step, and it matches the hand temper above.
-Repeat for the other three and one output word is recovered. 624 of those and
-the state is rebuilt.
-
-## Reader section
-
-Not yet cold-read. The one question worth asking: at which step does the
-`clone.idx = 624` line stop being obvious? That is the line this case would
-otherwise hide.
-
-Reading this file is not the same as running it. If you run it and a line does
-not match, the file is wrong and I want the line.
+- 2026-10-28: built. 624 outputs, rebuild, 1000 words matched, second seed green.
+- 2026-11-16: converted to this shape. Six typed steps, every block run by
+  `controls/run_doc_commands.py`.
+- 2026-11-16: the solver's old check line said "second twist block, word 625".
+  That label was wrong by a whole block: `predicted[0]` is word 625 and
+  `predicted[624]` is word 1249. The check itself was always right, the name on it
+  was not, and a reader comparing labels would have gone hunting a bug that did
+  not exist. Now printed as two lines, `overall word 625` and `second twist`.
+- No outside reader yet. The question worth asking: at which step does the
+  `idx = 624` line stop being obvious?

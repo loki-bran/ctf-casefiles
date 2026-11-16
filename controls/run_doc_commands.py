@@ -47,6 +47,7 @@ FILES = {
     "casefiles/cryptopals_s3c20_fixed_nonce_ctr_crib_drag.md": 7,
     "casefiles/cryptopals_s3c21_mt19937.md": 6,
     "casefiles/cryptopals_s3c22_mt19937_timestamp_seed.md": 6,
+    "casefiles/cryptopals_s3c23_mt19937_clone.md": 6,
     "casefiles/cryptopals_s4c26_ctr_bitflip.md": 5,
     "casefiles/cryptopals_s4c25_ctr_edit.md": 8,
     "casefiles/cryptopals_s5c35_dh_bad_g.md": 10,
