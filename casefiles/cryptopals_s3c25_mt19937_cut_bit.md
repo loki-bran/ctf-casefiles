@@ -118,21 +118,27 @@ Fit 1200 numbers, then check the 400 numbers after them.
 ```
 $ python3 - <<'PY'
 import sys; sys.path.insert(0, "solvers")
-from s3c25 import target, run
+from s3c25 import target, run, equations, eliminate, back_substitute, parked
 outs = target(1700)
 r = run(1200, outs)
-print("fit", r["fit"], " rank", r["rank"])
+piv = eliminate(equations(outs[:1200]))
+g = parked(back_substitute(piv))
+given = [g.next_u32() >> 1 for _ in range(1200)]
+print("fit 1200  rank", r["rank"])
+print("given numbers reproduced:", "%d/1200" % sum(a == b for a, b in zip(given, outs)))
 print("next 400 after the fit:", "%d/400 match" % r["match"])
 print("wrong positions:", r["wrong"])
 PY
 fit 1200  rank 19891
+given numbers reproduced: 1200/1200
 next 400 after the fit: 371/400 match
 wrong positions: [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 18, 19, 20, 21, 22, 23, 25, 31, 32, 33, 36, 37, 38, 41, 43, 45]
 ```
 
-Every one of the 1200 numbers you were handed is reproduced exactly. On the next
-400, the fit is wrong 29 times, all of them at positions 0 to 45. From position
-46 on it agrees for the remainder of the 400.
+The first line after the rank is the one to sit with: 1200 of 1200, perfect on
+everything you were handed. The third line is what that perfection is worth. On
+the next 400 the fit is wrong 29 times, all of them at positions 0 to 45, and
+from position 46 on it agrees for the rest of the 400.
 
 So a fit can reproduce every value it was shown and still be the wrong memory.
 The rank says why: 19891 is 46 short of 19937, so 46 bits of the state were left
