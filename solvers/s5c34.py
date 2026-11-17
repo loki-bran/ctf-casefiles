@@ -29,7 +29,7 @@ P = int(P_HEX, 16)
 G = 2
 
 A_PRIV = 0x5EED_1234_ABCD_0001_5EED_1234_ABCD_0002  # Alice's exponent
-B_PRIV = 0x0BAD_C0DE_1111_2222_0BAD_C0DE_1111_2222  # Bob's exponent
+B_PRIV = 0x0BAD_C0DE_1111_2222_0BAD_C0DE_1111_2223  # Bob's exponent (odd on purpose)
 R_PRIV = 0x0FF1_CE00_D00D_1111_0FF1_CE00_D00D_2222  # the attacker's exponent
 
 MESSAGE = b"meet me at the usual place, bring the key exchange" * 1
@@ -128,17 +128,21 @@ def main():
     # (p-1)^b mod p is 1 when b is even and p-1 when b is odd. Two candidates,
     # both computable without any private key. Two tries beats zero.
     Pm = P - 1
-    s_pm = pow(Pm, A_PRIV, P)
-    blob4 = enc(s_pm, MESSAGE)
+    s_a7 = pow(Pm, A_PRIV, P)   # Alice's secret when she is handed p-1
+    s_b7 = pow(Pm, B_PRIV, P)   # Bob's secret when he is handed p-1
+    blob4 = enc(s_a7, MESSAGE)
     cands = [1, P - 1]
     hit = [c for c in cands if dec(c, blob4).startswith(b"meet me")]
-    print(f"mitm a'=p-1 : Bob's secret is {'1' if s_pm == 1 else 'p-1'}, Mallory tries both: {len(hit)}/2 hit")
-    print(f"mitm a'=p-1 : recovered: {dec(hit[0], blob4)[:24]!r}")
+    name = lambda v: '1' if v == 1 else ('p-1' if v == P - 1 else str(v))
+    print(f"mitm a'=p-1 : Alice's secret = {name(s_a7)}, Bob's secret = {name(s_b7)}, same: {s_a7 == s_b7}")
+    print(f"mitm a'=p-1 : Mallory tries both of {len(cands)}: {len(hit)}/2 hit on Alice's side")
+    print(f"mitm a'=p-1 : recovered from that key: {dec(hit[0], blob4)[:24]!r}")
 
     ok = (s_alice == s_bob and not passed and s_a1 == 1 and s_bp == 0
           and s_a3 != s_b3 and m_a3 == s_a3 and m_b3 == s_b3
           and dec(s_a1, blob1) == MESSAGE and dec(s_ap, blob2) == MESSAGE
-          and len(found) == 0 and len(hit) == 1)
+          and len(found) == 0 and len(hit) == 1
+          and s_a7 in cands and s_b7 in cands and s_a7 != s_b7)
     return 0 if ok else 1
 
 
