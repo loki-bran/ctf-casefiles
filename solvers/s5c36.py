@@ -205,16 +205,18 @@ def main():
           Kc == K_of(server_S(A, v_true, abs(B_EXP))))
     check("honest handshake accepted",
           server_verdict(A, B, M1, v_true) == "accepted")
-    check("wrong password rejected",
-          server_verdict(A, B, M1_of(A, B, Kc_wrong), v_true).startswith("rejected"))
+    check("wrong password rejected, and for the right reason",
+          server_verdict(A, B, M1_of(A, B, Kc_wrong), v_true)
+          == "rejected: proof mismatch")
     check("password absent from wire", not any(PW in w for w in wire))
     check("password absent from server", PW not in I2B(v_true))
-    check("no offline guess test exists", attempts == len(CANDIDATES))
+    check("each guess costs one handshake", attempts == len(CANDIDATES))
     check("stolen verifier falls", idx == len(CANDIDATES))
     check("guard off admits A=0",
           server_verdict(A0, B, M1_of(A0, B, K0), v_true, guard_A=False) == "accepted")
-    check("guard on rejects A=0",
-          server_verdict(A0, B, M1_of(A0, B, K0), v_true, guard_A=True).startswith("rejected"))
+    check("guard on rejects A=0, and names the guard",
+          server_verdict(A0, B, M1_of(A0, B, K0), v_true, guard_A=True)
+          == "rejected: A mod N == 0")
 
     print()
     print(f"{passed} passed, {failed} failed")

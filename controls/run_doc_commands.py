@@ -54,6 +54,7 @@ FILES = {
     "casefiles/cryptopals_s4c27_cbc_iv_key.md": 7,
     "casefiles/cryptopals_s4c28_sha1_length_extension.md": 8,
     "casefiles/cryptopals_s5c34_dh_mitm.md": 11,
+    "casefiles/cryptopals_s5c36_srp.md": 12,
     "casefiles/cryptopals_s4c25_ctr_edit.md": 8,
     "casefiles/cryptopals_s5c35_dh_bad_g.md": 10,
     "casefiles/cryptopals_s7c49_cbcmac_forgery.md": 8,
