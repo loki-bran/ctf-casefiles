@@ -347,7 +347,7 @@ that gap is exactly where the next challenge starts.
 
 ## Reader log
 
-**Not yet read cold in the current shape.** The question I would hand a reader
+**2026-11-17, no outside reader yet, current shape.** The question I would hand a reader
 first, in one line: *at step 5, does the line about "no comparison exists" read
 as something you could check, or as my word?* If a reader stalls somewhere else,
 that fact is more useful and goes here, quoted.
