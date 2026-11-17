@@ -87,9 +87,12 @@ the way a test hands them to you, and a file that opens with a parts list makes
 the reader build the task in their head.
 
 Converted so far: all nine Crypto rooms (1 through 9), both Exploitation
-cases, and twenty Cryptopals files (S1C6, S2C12, S3C17, S3C18, S3C19, S3C20,
-S3C21, S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C27, S4C28, S5C34, S5C35,
-S5C40, S7C49, S7C56), thirty-one files. Room 2 was the hold-out until 2026-11-13: it opened with
+cases, and twenty-three Cryptopals files (S1C6, S2C12, S3C17, S3C18, S3C19,
+S3C20, S3C21, S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C27, S4C28, S5C34,
+S5C35, S5C36, S5C37, S5C38, S5C40, S7C49, S7C56), thirty-four files. The
+earlier version of this sentence said "twenty Cryptopals files, thirty-one
+files" and left S5C36 and S5C37 out of its own list; the number is now printed
+by the snippet below rather than typed. Room 2 was the hold-out until 2026-11-13: it opened with
 `## What this is, and why`, had no `What to do` and no box legend. The first
 version of this paragraph said it was already on the newer shape, which was
 wrong, corrected 2026-11-12 and fixed in the file 2026-11-13.
@@ -118,15 +121,15 @@ print(len(whole), "carry the whole shape,", len(half), "have What to do but no b
 print("of the", len(whole), "the suite runs:", len([f for f in whole if os.path.basename(f) in mapped]))
 print("case files in total:", len(whole) + len(half) + len(bare), "| of them Cryptopals:", len([f for f in whole+half+bare if "cryptopals_" in f]))
 PY
-33 carry the whole shape, 16 have What to do but no box legend, 1 have neither
-of the 33 the suite runs: 24
+34 carry the whole shape, 15 have What to do but no box legend, 1 have neither
+of the 34 the suite runs: 25
 case files in total: 50 | of them Cryptopals: 38
 ```
 
-Thirty-three of fifty, and the suite runs twenty-four of the thirty-three: the
+Thirty-four of fifty, and the suite runs twenty-five of the thirty-four: the
 Cryptopals files whose solvers are in the case map, and the two pwn files. The
-other nine of the thirty-three are the rooms, which the control below runs and the
-suite does not. The remaining 16 are on the older shape, all Cryptopals files
+other nine of the thirty-four are the rooms, which the control below runs and the
+suite does not. The remaining 15 are on the older shape, all Cryptopals files
 that open with `## What to do` but carry no box legend; 1 opens with neither (`crypto_10_hash_FINAL.md`). The nine rooms
 and the nine Cryptopals cases below are the newer problem, because they are
 readable and
@@ -135,8 +138,9 @@ shows output no command produces. So the rooms got a control of their own,
 `controls/run_doc_commands.py`, and Cryptopals S1C6, S2C12, S3C17 and S4C26 joined
 it on 2026-11-13, S4C25, S5C35, S7C56 and S5C40 on 2026-11-14, S7C49,
 S3C19 and S3C20 on 2026-11-15, and S3C21 and S3C22 on 2026-11-16 and S3C23 later the same day, because they now
-open as sets of typed steps too, and S3C24 and S4C27 the same day.
-It reads every `$` block in the twenty-seven files, runs it, and compares
+open as sets of typed steps too, and S3C24 and S4C27 the same day, S5C36 and
+S5C37 on 2026-11-17, and S5C38 on 2026-11-18.
+It reads every `$` block in the thirty-two files, runs it, and compares
 the machine's lines to the
 file's lines line for line. It carries a declared count
 per file and refuses the receipt line when the number of blocks it parsed
@@ -148,7 +152,7 @@ has 4), which is the case that check exists to catch. On 2026-11-12 I ran it
 against a block whose expected `44` I had changed to `43`, and it printed `RED`
 with the command named.
 
-The twenty-seven files are run from the repo root, the way a reader types them, inside a
+The thirty-two files are run from the repo root, the way a reader types them, inside a
 throwaway directory that symlinks `solvers/` and `data/` and nothing else, so a
 block that writes still writes into the throwaway. Room 2 is what that needed: its
 first two steps are `ls -1 data/vigenere_room` and `cat data/vigenere_room/info.txt`,
@@ -297,7 +301,9 @@ are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day, S5C36 the same evening. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Latest, 2026-11-17e (S5C37 converted, and a check that compared a number to itself): `casefiles/cryptopals_s5c37_srp_zero_key.md` had `## What to do`, `## What you have` and `## In plain words` with a diagram, and still failed the newer standard three ways: no box legend, an H1 that named the break ("SRP with a zero key"), and a `## Reproduce this` block whose pasted run had lost its blank lines, followed by nine numbered paragraphs of prose that pointed back at it. It now opens with the job and the dependency list (Python 3, standard library only, no install step), carries the legend, is titled for the situation rather than the break ("the login that accepts one typed number in place of every password"), and has ten `$` blocks whose pasted lines came from the command above each one: the whole solver run, `grep -E "^setup|^honest"` for the honest baseline, `grep -E "A = 0 -> server S"` for the zero landing on both sides, `grep -E "server K =="` for the key rather than the secret, `grep -E "K is H\\(0\\)|what he gets"` for one key across both accounts and the honest limit beside it, `grep -E "^wrong mv"` for the guard written from memory, `grep -E "^fix"` for the guard that holds plus the loose-vs-exact check, the negative control (the attacker types `1` instead of `0`), the one line that shows the retired check staying green at any constant, and a two-run `diff` printing `identical`.
+Latest, 2026-11-18 (S5C38 converted, and two checks in it measured nothing): `casefiles/cryptopals_s5c38_srp_offline_dict.md` had `## What to do`, `## What you have` and `## In plain words` with a diagram, and still failed the newer standard three ways: no box legend, an H1 that named the break ("offline dictionary attack on simplified SRP"), and a `## Reproduce this` block followed by ten numbered paragraphs that pointed back at its lines instead of printing them. It now opens with the job and the dependency list (Python 3, standard library only, no install step), carries the legend, is titled for the situation rather than the break ("one login to a server of his own, twelve guesses, and the password falls out at home"), and has twelve `$` blocks whose pasted lines came from the command above each one: the whole solver run, `grep -E "^setup|^honest"` for the honest baseline, the two `B` function signatures with the check behind them, the split `B**(a+u*x) = A**b * B**(u*x)` worked by hand on `p = 23` so a wrong guess visibly moves the answer, `grep -E "^attack"` for the one tag the attacker ever gets, `grep -E "^crack"` for the hit and the real-salt run beside it, the `rebuilds the real v` check, the word-removed control, `u = 0` shown buying a login and naming no password, the same loop against SRP-6a coming up empty while the client's own tag still validates, the negative control (the attacker uses half his own exponent, which prints `8 passed, 3 failed`), and a two-run `diff` printing `identical`. Two findings, both in the solver's own checks. First, `setup : simplified B = g**b takes no password -> one B for every user: True` was a `True` typed straight into an f-string: nothing computed it, and on the page it looked exactly like a measurement. It is now `inspect.signature` on both `B` builders plus a check that fails if the simplified one ever grows a password argument. Second, `ok("the crack finishes with the server's v deleted", hits == [PASSWORD])` was the same predicate as the check above it under a different label, and it popped `v` out of a dict the crack function never read, so it proved nothing about `v`. It is now the run that matters: the same tag checked against the account's real salt returns `hits: 0`, which shows the capture plus the attacker's own salt is the whole input. `prog=` moves for those two checks (`5f9155b7f4c412f6` -> `c8eb08874dbd6f54`); `data=` does not. `verify.py`'s `wants` for this case moved in the same commit (three lines that no longer print replaced by three that do, and `10 passed` -> `11 passed`). The control's declaration went in at 12; the total went 201 -> 213 across thirty-two files, and a full run takes about 5m19s on this box. Cold anonymous clone of `7fc6b1a` (branch main, https, no credentials, clean tree; the control and the suite do not read `README.md`, so this prose cannot move those lines): `blocks: 213 declared, 213 parsed, 213 run, 213 matched, 0 bad` and `doccmd: files=32 declared=213 parsed=213 run=213 matched=213 output_sha=1cbcf73ba8c3c99f`; `python3 verify.py s5c38 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=7fc6b1a src=git prog=c8eb08874dbd6f54 data=f32786791e7e74bb prose=3fe020bc830c53a9 cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=b462fee98c3af3e2`. **No full 41-case run was done at this tree.** Shape counts, printed by the snippet above rather than remembered: 34 whole, 15 half, 1 bare; of the 34 the suite runs 25. One stale number fixed in the same commit: the "Converted so far" paragraph claimed twenty Cryptopals files and thirty-one files while its own list left out S5C36 and S5C37, and it is now twenty-three and thirty-four, which is what the snippet prints. No outside reader on this file in this shape; the question a cold reader would be handed is in its reader log, along with the two thin spots I know about.
+
+Earlier, 2026-11-17e (S5C37 converted, and a check that compared a number to itself): `casefiles/cryptopals_s5c37_srp_zero_key.md` had `## What to do`, `## What you have` and `## In plain words` with a diagram, and still failed the newer standard three ways: no box legend, an H1 that named the break ("SRP with a zero key"), and a `## Reproduce this` block whose pasted run had lost its blank lines, followed by nine numbered paragraphs of prose that pointed back at it. It now opens with the job and the dependency list (Python 3, standard library only, no install step), carries the legend, is titled for the situation rather than the break ("the login that accepts one typed number in place of every password"), and has ten `$` blocks whose pasted lines came from the command above each one: the whole solver run, `grep -E "^setup|^honest"` for the honest baseline, `grep -E "A = 0 -> server S"` for the zero landing on both sides, `grep -E "server K =="` for the key rather than the secret, `grep -E "K is H\\(0\\)|what he gets"` for one key across both accounts and the honest limit beside it, `grep -E "^wrong mv"` for the guard written from memory, `grep -E "^fix"` for the guard that holds plus the loose-vs-exact check, the negative control (the attacker types `1` instead of `0`), the one line that shows the retired check staying green at any constant, and a two-run `diff` printing `identical`.
 
 Two findings, both in the solver's own checks, and the second one is the same defect I fixed in S5C36 the day before. First, `check("one key opens both accounts", keys[0] == keys[1])` compared the attacker's key to the attacker's key. Both sides of that equality are `K_of(S)` with `S` the constant the attacker typed, so it prints `True` at `0`, at `1`, at anything: it measured nothing about the server. It is replaced by `check("server K equals attacker K on both accounts", ...)`, measured against the key the server derives for itself, and the `server K == attacker K` line is printed per account in the run. Step 8 is the run that shows the difference: set the attacker's constant to `1` and two checks go red (`server K equals attacker K on both accounts`, `both logins accepted with no password`) while the retired equality would have stayed green, which step 9 prints as `attacker key vs attacker key at any constant: True`. Second, `wrong guard admits A = N` and `correct guard blocks the attack` were both asserted with `.startswith("accepted")` / `.startswith("rejected")`, and `rejected: proof mismatch` satisfies `startswith("rejected")` exactly as well as `rejected: A mod N == 0` does, so the second check would have called the guard proven even if the guard had rejected for the wrong reason. Both now compare exact strings, and step 7 prints both reasons next to the same `startswith rejected: True`, so the blindness is on the page. `prog=` moves for both reasons; `data=` does not.
 
