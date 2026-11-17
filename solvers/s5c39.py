@@ -222,7 +222,45 @@ def main():
     print("  That difference is the whole defence against [3]: you cannot predict")
     print("  what dec(c*2) does, because the padding is unknown to you.")
 
-    head(5, "what the padding check catches, and what it blesses")
+    head(5, "the answer to [3], counted instead of asserted")
+    trials = 500
+    accepted_products = 0
+    started_0002 = 0
+    for _ in range(trials):
+        c1 = encrypt_padded(msg, pub)
+        c2 = encrypt_padded(b"pay 10", pub)
+        em_x = dec((c1 * c2) % n, priv).to_bytes(K, "big")
+        started_0002 += em_x[:2] == b"\x00\x02"
+        try:
+            pkcs1_unpad(em_x)
+            accepted_products += 1
+        except ValueError:
+            pass
+    check(f"{trials} products of two padded blocks, accepted as a message",
+          accepted_products, 0)
+    check(f"  of those {trials}, ones that started 0x00 0x02", started_0002, 0)
+    print("  ^ that is 0 out of 500. It is not 0 of everything, and the difference")
+    print("    is the whole point: the first test in the check is two bytes wide.")
+    rng2 = random.Random(0x5355)
+    hits, passes, killer = 0, 0, ""
+    for _ in range(65536):
+        block = rng2.getrandbits(8 * K).to_bytes(K, "big")
+        if block[:2] == b"\x00\x02":
+            hits += 1
+            try:
+                pkcs1_unpad(block)
+                passes += 1
+            except ValueError as exc:
+                killer = str(exc)
+    check("uniform blocks in 65536 that clear the first two-byte test", hits, 1)
+    check("  ...of those, blocks the whole check accepts", passes, 0)
+    print(f"  the one that got through the first test died on: {killer}")
+    print("  So padding moves the target, it does not remove it. Multiply often")
+    print("  enough and the receiver stops saying 'bad padding' and starts saying")
+    print("  'here is your message', in bytes nobody wrote. Narrowing the gap is not")
+    print("  closing it, and closing it needs integrity, which is not in this file.")
+
+    head(6, "what the padding check catches, and what it blesses")
     bad = {
         "first byte 0x01": b"\x01" + em[1:],
         "block type 0x01 (signature block)": b"\x00\x01" + em[2:],
@@ -250,7 +288,7 @@ def main():
           pkcs1_unpad(bytes(noisy_msg)) != msg)
     print("  No integrity. A valid padding check is not a valid proof of anything.")
 
-    head(6, "limits, stated rather than papered over")
+    head(7, "limits, stated rather than papered over")
     print("  - This proves nothing about the sender. It is encryption only.")
     print("  - v1.5 is broken in practice, but not by [3]: by the fact that a")
     print("    server which says 'bad padding' or 'bad length' answers one bit")
