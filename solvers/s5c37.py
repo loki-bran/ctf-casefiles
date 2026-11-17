@@ -152,7 +152,7 @@ def main():
     # 2. The attack. The attacker sends A = 0. He does not need v, the password,
     #    or a guess. He needs s and B, which the server hands to anybody.
     A = 0
-    keys, verdicts = [], []
+    keys, verdicts, server_Ks = [], [], []
     for a in server:
         S_server = server_S(A, a["v"], B_EXP)
         S_attacker = 0                      # what he computes, knowing nothing
@@ -162,8 +162,11 @@ def main():
         verdict = server_verdict(a["user"], a["salt"], a["v"], A, a["B"], M1,
                                  guard="off")
         verdicts.append(verdict)
+        server_Ks.append(K_of(S_server))
         print(f"attack   : {a['user'].decode():18s} A = 0 -> server S = {S_server}, "
               f"attacker S = {S_attacker}, same: {S_server == S_attacker}")
+        print(f"attack   : {a['user'].decode():18s} server K == attacker K: "
+              f"{K_of(S_server) == K}")
         print(f"attack   : {a['user'].decode():18s} no password, no verifier -> {verdict}")
     print(f"attack   : K is H(0) and identical on both accounts: {keys[0] == keys[1]}"
           f"  K = {keys[0].hex()}")
@@ -189,8 +192,15 @@ def main():
     zero_forms = [("0", 0), ("N", N), ("2N", 2 * N), ("N*N", N * N)]
     fixed = [f"{name}: {A % N == 0}" for name, A in zero_forms]
     print(f"fix      : guard A % N != 0 catches {'  '.join(fixed)}")
-    print(f"fix      : with that guard, A = N  -> "
-          f"{server_verdict(a['user'], a['salt'], a['v'], A_n, a['B'], M1_n, guard='mod')}")
+    mod_verdict = server_verdict(a["user"], a["salt"], a["v"], A_n, a["B"], M1_n,
+                                 guard="mod")
+    print(f"fix      : with that guard, A = N  -> {mod_verdict}")
+    loose = "startswith(\"rejected\")"
+    print(f"fix      : a {loose} test cannot tell the two reasons apart:")
+    for reason in (mod_verdict, "rejected: proof mismatch"):
+        print(f"fix      :   {reason!r} -> startswith rejected: "
+              f"{reason.startswith('rejected')}")
+    print(f"fix      : so the checks below compare the exact string {mod_verdict!r}")
     print(f"fix      : the client has the mirror check: B % N != 0 must also be "
           f"rejected, or the server can pin the key the same way")
     print()
@@ -201,18 +211,19 @@ def main():
     check("honest logins accepted", honest == ["accepted", "accepted"])
     check("A = 0 gives S = 0 on both accounts",
           all(server_S(0, s["v"], B_EXP) == 0 for s in server))
-    check("one key opens both accounts", keys[0] == keys[1])
+    check("server K equals attacker K on both accounts",
+          all(sk == k_a for sk, k_a in zip(server_Ks, keys)))
     check("both logins accepted with no password",
           verdicts == ["accepted", "accepted"])
     check("attack yields a session, not the password",
           not any(s["pw"] in keys[0] for s in server))
     check("wrong guard (A == 0) admits A = N",
           server_verdict(a["user"], a["salt"], a["v"], N, a["B"], M1_n,
-                         guard="zero").startswith("accepted"))
+                         guard="zero") == "accepted (guard was A == 0, not A % N)")
     check("correct guard rejects every multiple of N", all(fixed))
     check("correct guard blocks the attack",
           server_verdict(a["user"], a["salt"], a["v"], N, a["B"], M1_n,
-                         guard="mod").startswith("rejected"))
+                         guard="mod") == "rejected: A mod N == 0")
 
     print()
     print(f"{passed} passed, {failed} failed")
