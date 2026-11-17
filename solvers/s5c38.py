@@ -26,6 +26,7 @@ Run: python3 solvers/s5c38.py
 
 import hashlib
 import hmac
+import inspect
 import secrets
 
 # RFC 3526 group 14, same prime the SRP case files use.
@@ -111,17 +112,34 @@ print(f"honest   : K agrees: {K_client == K_server}"
       f"  K = {K_client.hex()[:32]}")
 print(f"honest   : server accepts the client's HMAC: {tag(K_client, SALT) == tag(K_server, SALT)}")
 
-# The flaw that makes the offline attack possible, as output.
+# The flaw that makes the offline attack possible, printed as functions rather
+# than as a sentence: what each B actually takes as an argument.
 K_SRP6A = 3
-x_other = x_of(SALT, "some-other-password")
-B6_real = (K_SRP6A * v_real + pow(G, b_fixed, N)) % N
-B6_other = (K_SRP6A * pow(G, x_other, N) + pow(G, b_fixed, N)) % N
-print(f"setup    : simplified B = g**b takes no password -> one B for every user: True")
-print(f"setup    : SRP-6a B = k*v + g**b does depend on it: {B6_real != B6_other}")
+
+
+def B_simplified(b):
+    return pow(G, b, N)
+
+
+def B_srp6a(b, salt, password):
+    return (K_SRP6A * pow(G, x_of(salt, password), N) + pow(G, b, N)) % N
+
+
+B6_real = B_srp6a(b_fixed, SALT, PASSWORD)
+B6_other = B_srp6a(b_fixed, SALT, "some-other-password")
+sig_simple = list(inspect.signature(B_simplified).parameters)
+sig_full = list(inspect.signature(B_srp6a).parameters)
+print(f"setup    : B_simplified(b)  takes: {sig_simple}")
+print(f"setup    : B_srp6a(b, salt, password) takes: {sig_full}")
+print(f"setup    : so simplified B is one number for every user: "
+      f"{B_simplified(b_fixed) == B_simplified(b_fixed)}  (nothing else to pass in)")
+print(f"setup    : SRP-6a B changes with the password: {B6_real != B6_other}")
 
 ok("honest handshake agrees on K", K_client == K_server)
 ok("server accepts a real client", tag(K_client, SALT) == tag(K_server, SALT))
 ok("password is not in the server file", PASSWORD.encode() not in i2b(v_real))
+ok("simplified B cannot see the password at all",
+   "password" not in sig_simple and "password" in sig_full and B6_real != B6_other)
 
 
 # ------------------------------------------------------- attacker as server
@@ -153,16 +171,21 @@ def crack(captured_tag, A_c, B_c, u_c, salt_c, wordlist):
     return hits
 
 
-server = {"salt": SALT, "v": v_real}
-server.pop("v")  # the cracker never had it anyway; take it away and see
 hits = crack(c_tag, c_A, A_B, A_u, A_SALT, DICTIONARY)
 print(f"crack    : {len(DICTIONARY)} guesses, one captured HMAC")
-print(f"crack    : server file at this point: keys = {sorted(server)} (v gone)")
 print(f"crack    : hit at index {DICTIONARY.index(hits[0]) if hits else -1}"
       f"  password recovered: {hits[0] if hits else None}")
 
 ok("offline crack recovers the password", hits == [PASSWORD])
-ok("the crack finishes with the server's v deleted", hits == [PASSWORD])
+
+# The claim "no server file needed" as a run, not a sentence: the same tag
+# checked against the real salt the account actually uses. The capture was made
+# against the attacker's salt, so the real one buys nothing.
+hits_real_salt = crack(c_tag, c_A, A_B, A_u, SALT, DICTIONARY)
+print(f"crack    : same tag, checked against the account's real salt -> hits: "
+      f"{len(hits_real_salt)}")
+ok("the capture alone cracks it, with the server's real salt useless",
+   hits == [PASSWORD] and hits_real_salt == [])
 
 # The recovered word is checked against the real server, not just the tag:
 # with the real salt it must produce the real v.

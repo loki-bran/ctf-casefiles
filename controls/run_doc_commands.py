@@ -6,9 +6,9 @@
 
 Scope today: the nine converted Crypto rooms (1, 2, 3, 4, 5, 6, 7, 8, 9) and
 Cryptopals S1C6, S2C12, S3C17, S3C18, S3C19, S3C20, S3C21, S3C22, S3C23, S3C24,
-S3C25, S4C25, S4C26, S4C27, S4C28, S5C34, S5C35, S5C36, S5C37, S5C40, S7C49 and S7C56. The suite
-in verify.py runs solvers; this runs the case file itself, which is a different
-claim. A file can be green in the suite and still show output no command produces.
+S3C25, S4C25, S4C26, S4C27, S4C28, S5C34, S5C35, S5C36, S5C37, S5C38, S5C40,
+S7C49 and S7C56. The suite in verify.py runs solvers; this runs the case file
+itself, which is a different claim. A file can be green in the suite and still show output no command produces.
 
 How a block is read:
   * a fence line starting with `$ ` opens a command, the rest of that line is it;
@@ -56,6 +56,7 @@ FILES = {
     "casefiles/cryptopals_s5c34_dh_mitm.md": 11,
     "casefiles/cryptopals_s5c36_srp.md": 12,
     "casefiles/cryptopals_s5c37_srp_zero_key.md": 10,
+    "casefiles/cryptopals_s5c38_srp_offline_dict.md": 12,
     "casefiles/cryptopals_s4c25_ctr_edit.md": 8,
     "casefiles/cryptopals_s5c35_dh_bad_g.md": 10,
     "casefiles/cryptopals_s7c49_cbcmac_forgery.md": 8,
