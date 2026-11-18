@@ -263,6 +263,36 @@ def main():
     print("  A padded ciphertext does not start with 00 02, so the request never")
     print("  reaches d. The oracle still exists; it just answers a narrower")
     print("  question, and the narrow question is not the one worth asking.")
+    # "never reaches d" is a claim about the order of the checks, so it is
+    # measured instead of asserted: swap d for None and a single pow() call
+    # would blow up. If the run finishes, the refusals never got that far.
+    dead = dict(key)
+    dead["d"] = None
+
+    def refused_without_d(block):
+        try:
+            return sign_strict(dead, block)[0] is None
+        except TypeError:
+            return False
+
+    touched = sum(1 for i in range(512) if not refused_without_d((c + i).to_bytes(K, "big")))
+    check("512 raw integers refused with d replaced by None (d never touched)",
+          touched, 0)
+    # And how wide is the door it leaves open? Count uniform blocks that pass
+    # the shape test, from a pinned stream so the number repeats.
+    rnd = random.Random(41041)
+    blocks = [rnd.getrandbits(8 * K).to_bytes(K, "big") for _ in range(65536)]
+    shaped = [b for b in blocks if b[0] == 0x00 and b[1] == 0x02]
+    reasons = {}
+    signed = 0
+    for b in shaped:
+        sig, why = sign_strict(key, b)
+        reasons[why] = reasons.get(why, 0) + 1
+        signed += sig is not None
+    print(f"  65536 uniform blocks: {len(shaped)} start with 00 02, {signed} of those signed")
+    for why, n in sorted(reasons.items()):
+        print(f"    {why}: {n}")
+    check("the shape test is a filter, not a message check", signed >= 1)
     # And the other shape of refusal: sign a digest, hand back the struct.
     h = hashlib.sha256(MESSAGE).digest()
     digest_block = pkcs1_encode(h, K)
