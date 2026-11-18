@@ -125,6 +125,13 @@ def recover(a, b):
     return k, x
 
 
+def verify(y, m, r, s):
+    """Standard DSA verify, public data only: u1 = H*w, u2 = r*w, v = (g^u1 * y^u2 mod p) mod q."""
+    w = pow(s, -1, Q)
+    v = (pow(G, m * w % Q, P) * pow(y, r * w % Q, P)) % P % Q
+    return v == r
+
+
 def main():
     global _FAIL
     if not DATA.exists():
@@ -145,9 +152,10 @@ def main():
         print(f"  r  {r:050d}")
         for sig in group:
             print(f"     {sig['msg'][:46]:46s} s={sig['s']}")
-    print()
-    print("  r depends only on k, so equal r means equal k. Three collisions.")
-    print("  Someone reused a nonce three separate times in this file.")
+    print(
+        f"  n    {len(recs)} records, {len(by_r)} distinct r, "
+        f"{len(shared)} r values carried by more than one record"
+    )
 
     print()
     print("[2] the wrong move: group by message instead of by r")
@@ -167,12 +175,10 @@ def main():
             pow(G, k_bad, P) % Q not in (a["r"], b["r"]),
         )
         check("and g^x mod p is not the published y", pow(G, x_bad, P) != Y)
-        print()
-        print("  This is the trap. Both records above start 'Listen for me', so")
-        print("  they look like a pair, and the subtraction runs without error.")
-        print("  It produces two numbers that are simply not the key. Two")
-        print("  signatures on the same message with different nonces leak")
-        print("  nothing. The repeat has to be in r.")
+        check(
+            "and that key does not verify the record it came from",
+            not verify(pow(G, x_bad, P), a["m"], a["r"], a["s"]),
+        )
 
     print()
     print("[3] the break: two inverses per colliding pair")
@@ -212,14 +218,31 @@ def main():
     k_new = int(hashlib.sha1(b"s6c44 control nonce").hexdigest(), 16) % Q
     r = pow(G, k_new, P) % Q
     s = pow(k_new, -1, Q) * (h + x * r) % Q
-    w = pow(s, -1, Q)
-    v = (pow(G, h * w % Q, P) * pow(Y, r * w % Q, P)) % P % Q
-    check("my signature verifies under the published y", v == r)
+    check("my signature verifies under the published y", verify(Y, h, r, s))
     print(f"  sig r {r:040x}")
     print(f"      s {s:040x}")
 
     print()
-    print("[6] determinism")
+    print("[6] control: honest nonces do not leak")
+    k1 = int(hashlib.sha1(b"s6c44 honest nonce one").hexdigest(), 16) % Q
+    k2 = int(hashlib.sha1(b"s6c44 honest nonce two").hexdigest(), 16) % Q
+    m1 = int(hashlib.sha1(b"honest message one").hexdigest(), 16)
+    m2 = int(hashlib.sha1(b"honest message two").hexdigest(), 16)
+    r1 = pow(G, k1, P) % Q
+    s1 = pow(k1, -1, Q) * (m1 + x * r1) % Q
+    r2 = pow(G, k2, P) % Q
+    s2 = pow(k2, -1, Q) * (m2 + x * r2) % Q
+    check(
+        "two honest signatures from the recovered key verify under y",
+        verify(Y, m1, r1, s1) and verify(Y, m2, r2, s2),
+    )
+    check("the two honest signatures carry different r", r1 != r2)
+    kh, xh = recover({"m": m1, "s": s1, "r": r1}, {"m": m2, "s": s2, "r": r2})
+    check("the same formula does not return the private key", xh != x)
+    check("the nonce it returns is neither real nonce", kh not in (k1, k2))
+
+    print()
+    print("[7] determinism")
     again = [recover(v0[0], v0[1]) for v0 in shared.values()]
     check("second recovery is the same integers", all(g[1] == e[2] for g, e in zip(again, results)))
     print(f"  x sha256 {hashlib.sha256(x_hex.encode()).hexdigest()[:16]}")
