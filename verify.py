@@ -448,7 +448,7 @@ CASES = [
             "  ok   lax verifier ACCEPTS the forgery: True",
             "  ok   strict verifier REJECTS it: False",
             "  ok   ceiling root: the cube keeps the body down to its last byte: True",
-            "  ok   floor root: the cube does not: False",
+            "  ok   floor root: the cube keeps the body down to its last byte: False",
             "  floor ends f1b5a943   (error has grown into the body's last byte)",
             "  sig sha256 8183086a9a223279",
             "21 passed, 0 failed",

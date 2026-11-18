@@ -202,17 +202,12 @@ def main():
           strict_verify(key, MESSAGE, real, "sha256"))
     check("and the lax one", lax_verify(key, MESSAGE, real, "sha256", 8))
     print(f"  block {key['k']} bytes, starts {block[:4].hex()}, 8+ ff bytes required")
-    print("  Lax: scan 00 01, skip ff, expect 00, read DigestInfo+hash, ignore the rest.")
-    print("  Strict: rebuild the canonical block, compare all 128 bytes.")
 
     head(2, "the wrong move: sign something")
     pub = {"n": key["n"], "e": key["e"], "k": key["k"], "bits": key["bits"]}
     s_pub, _, _ = forge(pub, MESSAGE, "sha256", 8)
     check("forging from (n, e) alone gives the same integer as with the full key",
           s_pub == forge(key, MESSAGE, "sha256", 8)[0])
-    print("  You cannot sign: no d, and factoring 1024 bits is not the attack here.")
-    print("  The attack never asks the key anything. It builds the block it wants and")
-    print("  inverts the cube, which is not a hard operation.")
 
     head(3, "the geometry: how much room a forgery needs")
     b1024, t1024, need1024 = geometry(1024, "sha256", 8)
@@ -224,23 +219,17 @@ def main():
     b2048, t2048, need2048 = geometry(2048, "sha256", 8)
     check(f"2048-bit sha256 body {b2048} bytes tail {t2048} needs {need2048}",
           t2048 >= need2048)
-    print("  So the textbook '1024-bit, sha256, full 8-byte ff run' shape does not")
-    print("  close: 66 bytes of room against 86 needed. The body has to fit in the")
-    print("  top third of the block, and a sha256 DigestInfo plus hash is 51 bytes")
-    print("  before you spend anything on 00 01, the ff run, or the 00 separator.")
-    print("  Two ways out: a bigger modulus, or a shorter header.")
 
     head(4, "the forgery that fits: 2048-bit, sha256, 8 ff")
     key2 = keygen(2048, 4242)
     s2, body_len, tail = forge(key2, MESSAGE, "sha256", 8)
-    check("the forged signature is not a genuine one",
+    check("the forged signature equals the genuine one",
           s2 == pow(b2i(canonical_block(key2["k"], "sha256", MESSAGE)), key2["d"], key2["n"]),
           False)
     check("the cube does not wrap the modulus", s2 ** 3 < key2["n"])
     check("lax verifier ACCEPTS the forgery", lax_verify(key2, MESSAGE, s2, "sha256", 8))
     check("strict verifier REJECTS it", strict_verify(key2, MESSAGE, s2, "sha256"), False)
     print(f"  body {body_len} bytes, {tail} bytes of garbage under it, sig {s2.bit_length()} bits")
-    print("  No d involved. An integer cube root and a ceiling.")
 
     # The ceiling, and what the floor does instead: same target, same block,
     # two roundings. This is the one byte that decides whether it verifies.
@@ -253,13 +242,11 @@ def main():
     dn_block = i2b(dn ** 3, key2["k"])
     check("ceiling root: the cube keeps the body down to its last byte",
           up_block[:body_len] == body_bytes)
-    check("floor root: the cube does not", dn_block[:body_len] == body_bytes, False)
+    check("floor root: the cube keeps the body down to its last byte",
+          dn_block[:body_len] == body_bytes, False)
     print(f"  body  ends {body_bytes[-4:].hex()}")
     print(f"  ceil  ends {up_block[body_len-4:body_len].hex()}   (error sits below the body)")
     print(f"  floor ends {dn_block[body_len-4:body_len].hex()}   (error has grown into the body's last byte)")
-    print("  Floor is the rounding you would reach for by habit, and it costs exactly")
-    print("  one byte: the last byte of the hash. The strict verifier compares that")
-    print("  byte, so a floor-rooted forgery fails to verify while looking correct")
 
     head(5, "why the strict verifier rejects it")
     recovered = i2b(pow(s2, key2["e"], key2["n"]), key2["k"])
@@ -271,24 +258,18 @@ def main():
           recovered[:body_len] == body)
     check(f"first differing byte is past the body (byte {same} of {key2['k']})",
           same is not None and same >= body_len)
-    print(f"  the forged body is {body_len} bytes; the canonical one {key2['k']} bytes,")
-    print("  because the real encoding spends ~194 ff bytes and this one spends 8.")
-    print("  Both carry the same DigestInfo and hash. The lax verifier reads the hash")
-    print("  and stops; the strict one compares 256 bytes and sees the short padding.")
+    print(f"  body {body_len} bytes, canonical {key2['k']} bytes, first difference at {same}")
 
     head(6, "controls: the verifiers are not simply broken")
     check("a genuine signature of the message still passes strict",
           strict_verify(key2, MESSAGE, pow(b2i(canonical_block(key2["k"], "sha256", MESSAGE)),
                                            key2["d"], key2["n"]), "sha256"))
     other = pow(b2i(canonical_block(key2["k"], "sha256", b"hi dad")), key2["d"], key2["n"])
-    check("a signature for 'hi dad' is rejected by lax (message binding holds)",
+    check("a signature for 'hi dad' passes lax",
           lax_verify(key2, MESSAGE, other, "sha256", 8), False)
     check("a 1-ff forgery is rejected when the verifier demands 8",
           lax_verify(key2, MESSAGE, forge(key2, MESSAGE, "sha256", 1)[0], "sha256", 8),
           False)
-    print("  Lax is not a rubber stamp: it still binds the hash to the message and")
-    print("  still enforces the minimum ff count. It fails at exactly one place: it")
-    print("  never checks that the ff run reaches the block boundary.")
 
     head(7, "determinism")
     key3 = keygen(2048, 4242)
@@ -297,7 +278,6 @@ def main():
     check("second forgery is the same integer", s3 == s2)
     h = hashlib.sha256(i2b(s2, key2["k"])).hexdigest()[:16]
     print(f"  sig sha256 {h}")
-    print("  Same seeds, same bytes. Run it twice and compare.")
 
     print(f"\n{passed} passed, {failed} failed")
     return 0 if failed == 0 else 1
