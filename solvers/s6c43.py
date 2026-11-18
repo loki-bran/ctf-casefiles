@@ -48,7 +48,19 @@ def i2b(x, length):
 
 
 def h2i(message, q):
-    """Hash a message to a scalar mod q, FIPS 186 style: take the leftmost bits."""
+    """Hash a message to a scalar mod q. This is h mod q, NOT FIPS 186 truncation.
+
+    Real DSA (FIPS 186-4 4.6) turns the digest into e by taking the leftmost
+    min(N, outlen) bits, N = q.bit_length(); with q 160 bits and SHA-256 that is
+    digest >> 96, not digest mod q. The two give the same value modulo q only
+    when the digest is no longer than q, which is exactly the sha1/q-160 case
+    in s6c45 (e is then the whole digest and the arithmetic reduces it).
+
+    The attack here is unaffected either way, because sign() and verify() both
+    call this function. What IS affected is a port: lift this beside a real DSA
+    implementation and every signature value differs with no error to say why.
+    Match the other side's reduction before comparing anything.
+    """
     h = int.from_bytes(hashlib.sha256(message).digest(), "big")
     return h % q
 
