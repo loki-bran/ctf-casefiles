@@ -87,9 +87,10 @@ the way a test hands them to you, and a file that opens with a parts list makes
 the reader build the task in their head.
 
 Converted so far: all nine Crypto rooms (1 through 9), both Exploitation
-cases, and twenty-four Cryptopals files (S1C6, S2C12, S3C17, S3C18, S3C19,
+cases, and twenty-five Cryptopals files (S1C6, S2C12, S3C17, S3C18, S3C19,
 S3C20, S3C21, S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C27, S4C28, S5C34,
-S5C35, S5C36, S5C37, S5C38, S5C40, S6C41, S7C49, S7C56), thirty-five files. The
+S5C35, S5C36, S5C37, S5C38, S5C40, S6C41, S6C42, S7C49, S7C56), thirty-six
+files. The
 earlier version of this sentence said "twenty Cryptopals files, thirty-one
 files" and left S5C36 and S5C37 out of its own list; the number is now printed
 by the snippet below rather than typed. Room 2 was the hold-out until 2026-11-13: it opened with
@@ -121,15 +122,15 @@ print(len(whole), "carry the whole shape,", len(half), "have What to do but no b
 print("of the", len(whole), "the suite runs:", len([f for f in whole if os.path.basename(f) in mapped]))
 print("case files in total:", len(whole) + len(half) + len(bare), "| of them Cryptopals:", len([f for f in whole+half+bare if "cryptopals_" in f]))
 PY
-36 carry the whole shape, 13 have What to do but no box legend, 1 have neither
-of the 36 the suite runs: 27
+37 carry the whole shape, 12 have What to do but no box legend, 1 have neither
+of the 37 the suite runs: 28
 case files in total: 50 | of them Cryptopals: 38
 ```
 
-Thirty-six of fifty, and the suite runs twenty-seven of the thirty-six: the
+Thirty-seven of fifty, and the suite runs twenty-eight of the thirty-seven: the
 Cryptopals files whose solvers are in the case map, and the two pwn files. The
-other nine of the thirty-six are the rooms, which the control below runs and the
-suite does not. The remaining 13 are on the older shape, all Cryptopals files
+other nine of the thirty-seven are the rooms, which the control below runs and the
+suite does not. The remaining 12 are on the older shape, all Cryptopals files
 that open with `## What to do` but carry no box legend; 1 opens with neither (`crypto_10_hash_FINAL.md`). The nine rooms
 and the nine Cryptopals cases below are the newer problem, because they are
 readable and
@@ -139,9 +140,9 @@ shows output no command produces. So the rooms got a control of their own,
 it on 2026-11-13, S4C25, S5C35, S7C56 and S5C40 on 2026-11-14, S7C49,
 S3C19 and S3C20 on 2026-11-15, and S3C21 and S3C22 on 2026-11-16 and S3C23 later the same day, because they now
 open as sets of typed steps too, and S3C24 and S4C27 the same day, S5C36 and
-S5C37 on 2026-11-17, S5C38 on 2026-11-18, S5C39 later the same day, and S6C41
-the day after.
-It reads every `$` block in the thirty-four files, runs it, and compares
+S5C37 on 2026-11-17, S5C38 on 2026-11-18, S5C39 later the same day, S6C41
+the day after, and S6C42 the same day as that one.
+It reads every `$` block in the thirty-five files, runs it, and compares
 the machine's lines to the
 file's lines line for line. It carries a declared count
 per file and refuses the receipt line when the number of blocks it parsed
@@ -153,7 +154,7 @@ has 4), which is the case that check exists to catch. On 2026-11-12 I ran it
 against a block whose expected `44` I had changed to `43`, and it printed `RED`
 with the command named.
 
-The thirty-three files are run from the repo root, the way a reader types them, inside a
+The thirty-five files are run from the repo root, the way a reader types them, inside a
 throwaway directory that symlinks `solvers/` and `data/` and nothing else, so a
 block that writes still writes into the throwaway. Room 2 is what that needed: its
 first two steps are `ls -1 data/vigenere_room` and `cat data/vigenere_room/info.txt`,
@@ -302,7 +303,11 @@ are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day, S5C36 the same evening. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Latest, 2026-11-18c (S6C41 converted, and a repair that was asserted turned out to be a filter): `casefiles/cryptopals_s6c41_rsa_recover_oracle.md` already had `## What to do`, `## What you have` and a picture, and still failed the newer standard three ways: no box legend, nine headings whose output was a hand-trimmed sample rather than a run (each step showed the `ok` lines and dropped the prose the solver prints between them), and a `## Reproduce this` section that repeated step 4 and the final tally for no reason. It now opens with the job and the dependency list (`python3` 3.8 or newer, standard library only, no install step), carries the legend, no longer names the break in its H1, and has nine `$` blocks whose pasted lines came from the command above each one: seven `sed` slices of the solver's own sections, the determinism section with the tally on its last line, and a two-run `diff` printing `identical`.
+Latest, 2026-11-18d (S6C42 converted, and the solver's explanation was wearing the machine's clothes): `casefiles/cryptopals_s6c42_rsa_e3_forgery.md` already had `## What to do`, `## What you have` and `## In plain words` with a picture, and still failed the newer standard three ways: no box legend, seven headings whose output was the solver's own narration printed where output goes (so "You cannot sign: no d", "So the textbook '1024-bit' shape does not close" and the three lines about the floor root read exactly like the machine's lines), and a `## Reproduce this` section repeating step 4 and the tally for no reason. It now opens with the job and the dependency list (Python 3.8 or newer, standard library only, no install step), carries the legend, keeps the H1 on the situation and the goal, and has eight `$` blocks whose pasted lines came from the command above each one: seven `sed` slices of the solver's own sections, and a two-run `diff` printing `identical`.
+The narration moved out of the boxes and into the paragraphs, which changed the solver: `prog=` moves for it (`228ed902e98ab2c0` -> `5eec380a3ba5017c`) and `rows=` moves with it (`e5a6d4993ad6fc6a` -> `ce29e34b3b42b837`), while `data=` does not (`f32786791e7e74bb` in both). Three check labels read backwards against their own values, and they were the kind that stays invisible: `the forged signature is not a genuine one: False` printed a False that meant "it is not", `a signature for 'hi dad' is rejected by lax (...): False` printed a False that meant *rejected*, and `floor root: the cube does not: False` was the same complaint. All three now state the comparison in the affirmative (`equals the genuine one`, `passes lax`, `keeps the body down to its last byte`) so the printed word and the printed value agree; `verify.py`'s `wants` for this case moved in the same commit because one of those lines is one it checks. The page also claimed "the run refuses to proceed on a configuration that does not fit", and nothing refused: step 3 prints `False` and the run continues. The prose now says what the run does. Step 5 gained the line the file had been asserting without: `body 62 bytes, canonical 256 bytes, first difference at 62`, so "the strict verifier sees the short padding" is a three-number comparison instead of a sentence.
+The control's declaration went in at 8 `$` blocks; the total went 230 -> 238 across thirty-five files, and a full run takes about 7m49s on this box. Cold anonymous clone of `f301391` (branch main, https, no credentials, clean tree; the control and the suite do not read `README.md`, so this prose cannot move those lines): `blocks: 238 declared, 238 parsed, 238 run, 238 matched, 0 bad` and `doccmd: files=35 declared=238 parsed=238 run=238 matched=238 output_sha=e7a1f620a988bb74`; `python3 verify.py s6c42 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=f301391 src=git prog=5eec380a3ba5017c data=f32786791e7e74bb prose=6a28df0cf837b0a0 cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=ce29e34b3b42b837`. **No full 41-case run was done at this tree.** Shape counts, printed by the snippet above rather than remembered: 37 whole, 12 half, 1 bare; of the 37 the suite runs 28. Lazarro's 2026-11-01 cold read is kept in the reader log, along with the heading fix it caused; the current shape has not been read cold by anyone, and the reader log says so.
+
+Earlier, 2026-11-18c (S6C41 converted, and a repair that was asserted turned out to be a filter): `casefiles/cryptopals_s6c41_rsa_recover_oracle.md` already had `## What to do`, `## What you have` and a picture, and still failed the newer standard three ways: no box legend, nine headings whose output was a hand-trimmed sample rather than a run (each step showed the `ok` lines and dropped the prose the solver prints between them), and a `## Reproduce this` section that repeated step 4 and the final tally for no reason. It now opens with the job and the dependency list (`python3` 3.8 or newer, standard library only, no install step), carries the legend, no longer names the break in its H1, and has nine `$` blocks whose pasted lines came from the command above each one: seven `sed` slices of the solver's own sections, the determinism section with the tally on its last line, and a two-run `diff` printing `identical`.
 The finding is in step 7, which is the repair, and it had two claims that nothing printed. "The request never reaches `d`" is now the order of the checks made executable: `d` is replaced by `None`, so any call that reached `pow()` would raise, and the run prints **0 of 512 refusals touched `d`**. The second claim, that a PKCS#1 v1.5 shape check ends the attack, is now counted rather than argued: of **65,536 uniform 128-byte blocks from a pinned stream, 2 start with `00 02` and 1 of those is signed**, and the other dies on `no 00 separator`. So the shape check is a filter at about 2^-16, not a decision about content, and a signer that only checks shape still hands a private-key operation to anybody who can shape a block. The page now says blocking this ciphertext is real and insufficient, and that the fix is the second half of the step: sign a digest you built.
 `prog=` moves for the added checks (`52181d96a4026ccf` -> `228ed902e98ab2c0`) and `prose=` moves for the rewritten page (`e9f73f83df6ce20c` -> `27c080883c850bf9`); `data=` and `rows=` do not, which is the row hash doing its job: one case, still passing. Both old values come from running `python3 verify.py s6c41 --receipt` on a worktree of `e2ce940`, not from memory. `verify.py`'s `wants` for this case moved in the same commit (three prints added, `26 passed` -> `28 passed`). The control's declaration went in at 9 `$` blocks; the total went 221 -> 230 across thirty-four files, and a full run takes about 5m35s on this box. Cold anonymous clone of `b852d99` (branch main, https, no credentials, clean tree; the control and the suite do not read `README.md`, so this prose cannot move those lines): `blocks: 230 declared, 230 parsed, 230 run, 230 matched, 0 bad` and `doccmd: files=34 declared=230 parsed=230 run=230 matched=230 output_sha=14d3e63222397abd`; `python3 verify.py s6c41 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=b852d99 src=git prog=228ed902e98ab2c0 data=f32786791e7e74bb prose=27c080883c850bf9 cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=e5a6d4993ad6fc6a`. **No full 41-case run was done at this tree.** Shape counts, printed by the snippet above rather than remembered: 36 whole, 13 half, 1 bare; of the 36 the suite runs 27. One correction to the milestone that named this work: it was opened as "S5C40 to the newer shape", but S5C40 was converted on 2026-11-14 at `8f47d2e` and is one of the files the control already ran, so the named job was delivered and the count behind it was stale. The next real half-shape file is this one. No outside reader on S6C41 in this shape; the question a cold reader would be handed is in its reader log.
 
