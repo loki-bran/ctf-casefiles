@@ -65,6 +65,7 @@ FILES = {
     "casefiles/cryptopals_s7c56_rc4_bias.md": 8,
     "casefiles/cryptopals_s6c41_rsa_recover_oracle.md": 9,
     "casefiles/cryptopals_s6c42_rsa_e3_forgery.md": 8,
+    "casefiles/cryptopals_s6c43_dsa_repeated_nonce.md": 7,
 }
 
 # One file compiles and runs a C rebuild, which is minutes rather than seconds on a

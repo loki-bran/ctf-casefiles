@@ -1,49 +1,56 @@
-# S6C43: DSA. Two signatures, one nonce, no private key needed
+# S6C43: DSA. Two signatures from one signer, no private key
 
 ## What to do
 
 Take about 25 minutes. A DSA signer is handed two different messages and signs
-both. Its nonce generator repeated itself. Recover the signing key from the two
-signatures alone, then prove the key is real by signing a message of your own
-that the public key accepts.
+both. Recover the signing key from the two signatures alone, then prove the key
+is real by signing a message of your own that the public key accepts.
 
-Run one solver and read it in order. Step 1 shows you the tell before any maths:
-two signatures with the same `r`. Step 2 is the dead end, labelled as the wrong
-move: you do not get the nonce back by searching. Step 3 is the break, two
-modular inverses. Step 4 is the proof, and step 5 is the controls, because a
-key that came out of a formula proves nothing until a signature made with it
-verifies and the same trick fails on honest signatures.
+You need Python 3.8 or newer, standard library only. Nothing to install, no
+build step. Run every command from the repo root.
 
-Standard library only. Nothing to install. Runs in about a second.
+`$` starts a command you type. Unmarked lines under it are the machine's
+output. A `c`-tagged box is the target's source quoted. The picture is a
+drawing.
 
-The sentence to hold in your head: with one signature you have one equation and
-two unknowns; with two signatures that reused the nonce, subtracting them
-removes the private key instead of the nonce.
+Three things to hold while you read. Step 2 is the method that does not scale:
+it is run on a deliberately small group so you can watch the search work, then
+the same arithmetic prints what it costs at the real size. Step 3 is the break.
+Step 5 is the controls, because a key that came out of a formula proves nothing
+until the same formula fails on honest signatures.
+
+The sentence to keep in your head: with one signature you have one equation and
+two unknowns, and pinning it down means searching a space the size of the
+nonce; with two signatures that reused the nonce, subtracting them removes the
+private key instead of the nonce, and the search becomes a division.
 
 ## What you have
 
-- `solvers/s6c43.py` -- real DSA parameters generated from seed strings on every
+- `solvers/s6c43.py`: real DSA parameters rebuilt from seed strings on every
   run (p 1024 bits, q 160 bits), a signer with a deliberately broken nonce
-  source, the recovery, a signature made with the recovered key, and the
-  controls that make it a break rather than a claim. This is what you run.
-- `casefiles/cryptopals_s6c43_dsa_repeated_nonce.md` -- this file. This is what
+  source, a small q 20-bit group where the nonce search actually finishes, the
+  recovery, a signature made with the recovered key, and the controls. Every
+  number it claims, it prints. This is what you run.
+- `casefiles/cryptopals_s6c43_dsa_repeated_nonce.md`: this file. This is what
   you compare the run against.
-- Python 3 and a terminal. If "terminal" is the word that stopped you:
-  [GLOSSARY.md](../GLOSSARY.md), entry **Terminal**.
-- Four glossary entries, if any of these are new: **DSA**, **Nonce (in signing)**,
-  **Modular inverse**, **Generator (g), order, and a group**.
+- `GLOSSARY.md`, entries **Terminal**, **DSA**, **Nonce (in signing)**,
+  **Modular inverse**, **Generator (g), order, and a group**. This is where to
+  go if one of those words is the thing that stopped you.
 
 ## In plain words
 
 A DSA signature is two numbers, `r` and `s`.
 
-`r` comes from a secret random number `k` that the signer picks fresh for each
+`r` comes from a secret random number `k` that the signer picks for each
 signature: `r = (g^k mod p) mod q`. `s` mixes the message hash, the private key
 `x`, and that same `k`: `s = k^-1 * (H(m) + x*r) mod q`.
 
-Different messages, same `k`, so both signatures get the same `r`. That is
-visible on sight. Then subtract the two `s` equations one from the other and `x`
-cancels out, leaving `k` alone:
+Two unknowns, `k` and `x`, in one equation. One signature alone cannot solve
+for `x` except by guessing `k` and testing each guess, and `k` lives in a space
+of size `q`, which is 160 bits wide. That search is real, it is just enormous.
+
+Two signatures, same `k`, so both get the same `r`. That is visible on sight.
+Then subtract the two `s` equations and `x` cancels out, leaving `k` alone:
 
 ```
    signer (broken nonce)                 attacker (public data only)
@@ -60,19 +67,16 @@ cancels out, leaving `k` alone:
 
 Undo `k^-1` by multiplying both sides by `k`. One subtraction, then invert
 `s1 - s2` modulo q. Two modular inverses in total: no factoring, no search, no
-oracle, no key file.
+oracle, no key file. The search does not disappear because it is impossible; it
+disappears because the subtraction hands you the answer.
 
 ## Steps
 
-Each step is a heading in the solver's output. Run:
+### 1. The system, and a signer whose nonce repeats
 
 ```
-python3 solvers/s6c43.py
-```
-
-**[1] the system, and a signer whose nonce repeats**
-
-```
+$ python3 solvers/s6c43.py | sed -n '/^\[1\]/,/^\[2\]/{/^\[2\]/!p}'
+[1] the system, and a signer whose nonce repeats
   ok   q is 160 bits: 160
   ok   p is 1024 bits, and q divides p-1: True
   ok   g has order exactly q: True
@@ -86,33 +90,46 @@ python3 solvers/s6c43.py
 
 Both signatures verify under the public key before any attack runs, so nothing
 is broken yet. Look at `r`: one value, both signatures. `r` depends only on `k`,
-so equal `r` means equal `k`. That single line is the whole vulnerability, and
-you can spot it without doing any arithmetic.
+so equal `r` means equal `k`. That single line is the whole tell, and you can
+spot it without doing any arithmetic.
 
-**[2] the wrong move: get k back by guessing it**
-
-```
-  ok   guessing the first 5000 nonces finds the real one: False
-  ok   one signature alone: 0 of 200 sampled nonces reproduce the key: 0
-```
-
-If your instinct is "the nonce is a number, so count until you find it", this is
-the step that kills it. `k` is uniform in `[1, q)` and `q` is 160 bits, so the
-average guess count is `2^160`. The solver samples 200 candidate nonces,
-derives a key from each, and tests `g^x == y`: none of them is the key, and at
-that rate finding it takes about `2^152` more tries.
-
-Worth being precise here, because the usual phrasing of this step is wrong. One
-signature is not "one equation with two unknowns and no way to test". It does
-pin `k` down. It pins it down by search, and that search is the size of the key
-space. The pair does not add information so much as it replaces the search with
-a division.
-
-**[3] the break: one subtraction removes x, not k**
+### 2. The wrong move: guess the nonce, on a size where guessing finishes
 
 ```
+$ python3 solvers/s6c43.py | sed -n '/^\[2\]/,/^\[3\]/{/^\[3\]/!p}'
+[2] the wrong move: guess the nonce, on a size where guessing finishes
+  ok   small group: q is 20 bits and g has order exactly q: True
+  ok   small group: one signature alone, the search reaches the nonce: True
+  ok   small group: the key built from that nonce reproduces y: True
+  small group: 34299 candidates tried of 678228, this draw sat 5.1% in
+  average over draws: half the space, about 2^159 for the 160-bit q
+  ok   the real run: 0 of 200 sampled nonces reproduce the key: 0
+```
+
+If your instinct is "the nonce is a number, so count until you find it", this
+step is where that instinct gets measured instead of dismissed. The solver
+builds a second, deliberately tiny DSA system (q 20 bits, p 40) and runs your
+instinct on one signature: guess `k`, derive `x = (s*k - H)*r^-1`, test
+`g^x == y`. It works. It prints the candidate count it took.
+
+Then it does the part that matters: this draw landed 5.1% into the space, which
+was luck. Average over draws is half the space, and half of a 160-bit `q` is
+about `2^159` candidates. The last line samples 200 random nonces in the real
+group and finds that none of them reproduce the key, which is what 200 out of
+`2^159` should look like.
+
+So one signature does pin `k`. It pins it by search, and the search is the size
+of the key space. The pair of signatures does not add information so much as it
+replaces the search with one subtraction.
+
+### 3. The break: one subtraction removes x, not k
+
+```
+$ python3 solvers/s6c43.py | sed -n '/^\[3\]/,/^\[4\]/{/^\[4\]/!p}'
+[3] the break: one subtraction removes x, not k
   ok   recovered k equals the signer's nonce: True
   ok   recovered x equals the private key: True
+  ok   modular inverses used by the recovery: 2
   k  633ac02cd9a46ef54aacb44960f5a257b382b4ae
   x  838ebcf4a4ae3f43c13c3b2d3e5127dee5f397fb
 ```
@@ -130,13 +147,17 @@ Then feed `k` into either signature:
 x = (s1*k - H(m1)) * r^-1   mod q
 ```
 
-Both lines are `pow(a, -1, q)`, which is Python 3.8 and later. If that inverse
-raises, it means `s1 == s2`, which is not an attack, it is the same signature
-twice.
+The third line counts the inverses the recovery actually called: 2, one for
+`s1 - s2` and one for `r`. That number is a counter in the solver, not a claim
+in this paragraph. Both are `pow(a, -1, q)`, Python 3.8 and later. If that
+inverse raises, it means `s1 == s2`, which is not an attack, it is the same
+signature twice.
 
-**[4] proof: sign a message of my own with the recovered key**
+### 4. Proof: sign a message of my own with the recovered key
 
 ```
+$ python3 solvers/s6c43.py | sed -n '/^\[4\]/,/^\[5\]/{/^\[5\]/!p}'
+[4] proof: sign a message of my own with the recovered key
   ok   the recovered x reproduces the public key: True
   ok   my signature verifies under the real public key: True
   ok   byte-identical to what the real key makes with the same nonce: True
@@ -150,42 +171,50 @@ over a message the signer never saw. And the third line is the harder test: give
 the recovered key the same nonce and the same message, and it produces the same
 two numbers, byte for byte, as the real key. A wrong key cannot do that.
 
-**[5] controls: what does not leak**
+### 5. Controls: what does not leak
 
 ```
-  ok   with distinct nonces the formula returns the wrong k: False
-  ok   and the key it yields does not verify the second signature: False
-  ok   that same signature fails on the original message: False
-  ok   a tampered message is rejected: False
+$ python3 solvers/s6c43.py | sed -n '/^\[5\]/,/^\[6\]/{/^\[6\]/!p}'
+[5] controls: what does not leak
+  ok   with distinct nonces the formula still gives the reused k: False
+  ok   the key it yields verifies the second signature: False
+  ok   my signature also verifies the signer's own message: False
+  ok   my signature verifies a tampered message: False
 ```
 
-Run the same formula on two signatures made with honest, distinct nonces and it
-hands back a number that is not `k`, and a "key" that verifies nothing. Without
-these four lines, "I recovered the key" could just mean "I computed something".
-The break needs the repeat. Recovered key still signs only what it signs.
+Read every label as "does the claim hold". Run the same recovery formula on two
+signatures made with honest, distinct nonces and it does not hand back the
+reused `k`, and the "key" it yields verifies nothing. The last two lines are the
+one that a forgery-style defect would fail: the signature made with the
+recovered key does not also pass for a message the signer never signed, and it
+does not pass for a tampered one. Without these four lines, "I recovered the
+key" could just mean "I computed something". The break needs the repeat.
 
-**[6] determinism**
+### 6. Determinism
 
 ```
+$ python3 solvers/s6c43.py | sed -n '/^\[6\]/,$p'
+[6] determinism
   ok   second parameter run gives the same p and q: True
   ok   second recovery is the same integer: True
   x sha256 aede8862ee3c4796
+
+22 passed, 0 failed
 ```
 
 Same seeds, same domain parameters, same nonce, same recovered key, same hash.
-Two runs are byte-identical. A break you cannot repeat is a story.
+The tally on the last line is the solver's own count, not a number typed here.
 
-## Reproduce this
+### 7. Same bytes twice, shown by diff
 
 ```
-  ok   the two signatures share r (same nonce): True
-  ok   recovered k equals the signer's nonce: True
-  ok   recovered x equals the private key: True
-  ok   byte-identical to what the real key makes with the same nonce: True
-  ok   with distinct nonces the formula returns the wrong k: False
-  x sha256 aede8862ee3c4796
-19 passed, 0 failed
+$ python3 solvers/s6c43.py > a.txt && python3 solvers/s6c43.py > b.txt && diff a.txt b.txt && echo identical
+identical
 ```
+
+Two runs, diffed. Nothing printed by `diff` plus the word it echoes means the
+bytes are identical, and that is a claim about your machine and mine at once. A
+break you cannot repeat is a story, not a break.
 
 ## What this does not prove
 
@@ -201,14 +230,36 @@ Two runs are byte-identical. A break you cannot repeat is a story.
   public key. Step 4 is the arithmetic version of that, inside one process.
 - Parameters are 1024-bit `p` and 160-bit `q` because that is what DSA was
   deployed with. The arithmetic does not change at 2048 and 256; only the
-  numbers get longer.
+  numbers get longer. The small group in step 2 is a demonstration of the
+  search, not a claim that a 20-bit DSA key is worth having.
 - The keys come from seed strings so your run and mine print the same lines. A
   real keygen draws `x` and every `k` from the operating system's random source,
   which is exactly the part that fails in the wild.
 
+## Exercise
+
+Step 2 builds the small group at `SMALL_Q_BITS = 20`. Change that number to 24
+and rerun the file. The candidate count will differ on every draw, and the last
+printed line moves with it. Say what changes and what does not: which of the
+printed numbers is a fact about the nonce, which is a fact about the space, and
+which is a fact about luck.
+
 ## Reader log
 
-No outside read yet. If you got stuck, send me the line you read twice, not a
+**2026-11-18, converted to the typed shape and run by the control.** The
+solver used to narrate: its own sentences sat inside the run's output, so a
+reader comparing the file to the run had to check two kinds of thing in one
+block. Those sentences now live in the paragraphs and every box holds commands
+and numbers. Step 2 changed the most. It used to say "the search costs 2^160"
+and print an exponent derived by dividing the key space by the sample size,
+which is not how a search costs out; the small group replaces that with a
+search that finishes and prints. Step 3's "two modular inverses" is now a
+counter. Step 5's labels were inverted: each line read `... : False` for a
+claim whose truth was what the reader had to work out, so the labels now name
+the claim and `False` means the claim is false. That is the control's evidence,
+not a reader's: nobody has read this version cold yet.
+
+If you got stuck, the line you read twice is the useful thing to send, not a
 summary. The question I want back from a cold reader: at which step did the
 recovery stop being something you could check yourself and become something you
 had to take on my word?

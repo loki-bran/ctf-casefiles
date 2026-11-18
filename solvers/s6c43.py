@@ -4,29 +4,31 @@
 
 Stdlib only.
 
-The challenge, in one line: someone signed two different messages with a DSA
-signer whose nonce generator repeats itself. Recover the signing key, then prove
-it by signing a message of your own.
+The situation: someone signed two different messages with a DSA signer whose
+nonce generator repeats itself. Recover the signing key, then prove it by
+signing a message of your own.
 
 Why it works, and it is one line of algebra. A DSA signature is
 
     r = (g^k mod p) mod q
     s = k^-1 * (H(m) + x*r)      mod q
 
-Two unknowns per signature, one equation, so one signature is useless. Two
-signatures that reuse the same k give the same r, and subtracting kills x
-instead of k:
+Two unknowns per signature, one equation, so one signature only pins the pair
+down by search. Two signatures that reuse the same k give the same r, and
+subtracting kills x instead of k:
 
     s1*k = H(m1) + x*r
     s2*k = H(m2) + x*r
     k*(s1 - s2) = H(m1) - H(m2)     mod q
 
 s1 - s2 is invertible mod q, so k falls out, and then x falls out of either
-equation. No search, no guessing, one modular inverse each.
+equation. No search, two modular inverses.
 
-Parameters here are real DSA sizes shuffled a little: p is 1024 bits, q is 160
-bits, q divides p-1, g has order exactly q. Everything is derived from seed
-strings so your run prints the same numbers as mine.
+Parameters here are real DSA sizes: p is 1024 bits, q is 160 bits, q divides
+p-1, g has order exactly q. Everything is derived from seed strings so your run
+prints the same numbers as mine. Step 2 also builds a deliberately small group,
+q 20 bits, because the search for one signature's nonce is real and only looks
+impossible at the real size; on the small group it finishes and prints.
 """
 
 import hashlib
@@ -35,6 +37,8 @@ import sys
 
 Q_BITS = 160
 P_BITS = 1024
+SMALL_Q_BITS = 20
+SMALL_P_BITS = 40
 
 
 # --------------------------------------------------------------- number bits
@@ -43,10 +47,10 @@ def i2b(x, length):
     return x.to_bytes(length, "big")
 
 
-def h2i(message):
+def h2i(message, q):
     """Hash a message to a scalar mod q, FIPS 186 style: take the leftmost bits."""
     h = int.from_bytes(hashlib.sha256(message).digest(), "big")
-    return h % Q
+    return h % q
 
 
 def is_probable_prime(n, rounds=32):
@@ -84,24 +88,18 @@ def gen_prime(bits, seed):
 
 # --------------------------------------------------------------- parameters
 
-Q = 0
-P = 0
-
-
-def domain_parameters():
+def make_domain(q_bits, p_bits, q_seed, p_seed):
     """q prime, then p = kq + 1 prime, then an element of order exactly q."""
-    global Q, P
-    q = gen_prime(Q_BITS, "s6c43 q")
-    rng = random.Random("s6c43 p")
+    q = gen_prime(q_bits, q_seed)
+    rng = random.Random(p_seed)
     while True:
-        k = rng.getrandbits(P_BITS - Q_BITS) | (1 << (P_BITS - Q_BITS - 1)) | 1
+        k = rng.getrandbits(p_bits - q_bits) | (1 << (p_bits - q_bits - 1)) | 1
         k &= ~1                      # k even, so kq+1 is odd and can be prime
         p = k * q + 1
-        if p.bit_length() != P_BITS:
+        if p.bit_length() != p_bits:
             continue
         if is_probable_prime(p):
             break
-    Q, P = q, p
     h = 2
     while True:
         g = pow(h, (p - 1) // q, p)
@@ -111,48 +109,79 @@ def domain_parameters():
     return p, q, g
 
 
+def domain_parameters():
+    return make_domain(Q_BITS, P_BITS, "s6c43 q", "s6c43 p")
+
+
 # ------------------------------------------------------------------ the keys
 
-def keypair(seed):
+def keypair(dom, seed):
     """x is the private key, y = g^x mod p is the public one."""
+    p, q, g = dom
     rng = random.Random(seed)
-    x = rng.randrange(1, Q)
-    y = pow(G, x, P)
-    return x, y
+    x = rng.randrange(1, q)
+    return x, pow(g, x, p)
 
 
-def sign(x, message, k):
-    r = pow(G, k, P) % Q
-    s = (pow(k, -1, Q) * (h2i(message) + x * r)) % Q
+INV_CALLS = 0
+
+
+def minv(a, m):
+    """Modular inverse, counted: the recovery claims exactly two of these."""
+    global INV_CALLS
+    INV_CALLS += 1
+    return pow(a, -1, m)
+
+
+def sign(dom, x, message, k):
+    p, q, g = dom
+    r = pow(g, k, p) % q
+    s = (minv(k, q) * (h2i(message, q) + x * r)) % q
     return r, s
 
 
-def verify(y, message, sig):
+def verify(dom, y, message, sig):
+    p, q, g = dom
     r, s = sig
-    if not (0 < r < Q and 0 < s < Q):
+    if not (0 < r < q and 0 < s < q):
         return False
-    w = pow(s, -1, Q)
-    u1 = (h2i(message) * w) % Q
-    u2 = (r * w) % Q
-    v = (pow(G, u1, P) * pow(y, u2, P)) % P % Q
-    return v == r
+    w = minv(s, q)
+    u1 = (h2i(message, q) * w) % q
+    u2 = (r * w) % q
+    return (pow(g, u1, p) * pow(y, u2, p)) % p % q == r
 
 
 # ------------------------------------------------------------------- attacks
 
-def recover_k(sig1, m1, sig2, m2):
-    """The whole attack that does not exist: two signatures, same nonce."""
+def recover_k(dom, sig1, m1, sig2, m2):
+    """Two signatures, one nonce: subtracting cancels x, not k."""
+    _, q, _ = dom
     r1, s1 = sig1
     r2, s2 = sig2
-    ds = (s1 - s2) % Q
+    ds = (s1 - s2) % q
     if ds == 0:
         raise ValueError("s1 == s2: not an attack, just two identical signatures")
-    return ((h2i(m1) - h2i(m2)) * pow(ds, -1, Q)) % Q
+    return ((h2i(m1, q) - h2i(m2, q)) * minv(ds, q)) % q
 
 
-def recover_x(sig, message, k):
+def recover_x(dom, sig, message, k):
+    _, q, _ = dom
     r, s = sig
-    return ((s * k - h2i(message)) * pow(r, -1, Q)) % Q
+    return ((s * k - h2i(message, q)) * minv(r, q)) % q
+
+
+def search_nonce(dom, y, message, sig):
+    """One signature, one unknown: walk the nonce space and test each guess.
+
+    This is not the attack. It is the method the pair of signatures replaces,
+    and step 2 runs it on a small group so the cost is a number, not a claim.
+    """
+    p, q, g = dom
+    r, _ = sig
+    for k in range(1, q):
+        if pow(g, k, p) % q == r:
+            return k
+    return None
 
 
 # ------------------------------------------------------------------ the run
@@ -175,105 +204,100 @@ def head(n, title):
 
 
 def main():
-    global G
-    p, q, g = domain_parameters()
-    G = g
-    x, y = keypair("s6c43 signing key")
+    dom = domain_parameters()
+    p, q, g = dom
+    x, y = keypair(dom, "s6c43 signing key")
 
     m1 = b"This is a secret message"
     m2 = b"And this is a different secret message"
 
     # The signer's nonce source is broken: it hands out the same k twice.
-    k_reused = random.Random("s6c43 broken nonce").randrange(1, Q)
-    sig1 = sign(x, m1, k_reused)
-    sig2 = sign(x, m2, k_reused)
+    k_reused = random.Random("s6c43 broken nonce").randrange(1, q)
+    sig1 = sign(dom, x, m1, k_reused)
+    sig2 = sign(dom, x, m2, k_reused)
 
     head(1, "the system, and a signer whose nonce repeats")
     check("q is 160 bits", q.bit_length(), 160)
     check("p is 1024 bits, and q divides p-1", p.bit_length() == 1024 and (p - 1) % q == 0)
     check("g has order exactly q", pow(g, q, p) == 1 and g != 1)
-    check("a genuine signature verifies", verify(y, m1, sig1))
-    check("and the second one", verify(y, m2, sig2))
+    check("a genuine signature verifies", verify(dom, y, m1, sig1))
+    check("and the second one", verify(dom, y, m2, sig2))
     check("the two signatures share r (same nonce)", sig1[0] == sig2[0])
     print(f"  r  {sig1[0]:040x}")
     print(f"  s1 {sig1[1]:040x}")
     print(f"  s2 {sig2[1]:040x}")
-    print("  That equal r is the whole tell. r depends only on k, so equal r means")
-    print("  equal k, and equal k across two messages is a broken nonce source.")
 
-    head(2, "the wrong move: get k back by guessing it")
-    hits = [k for k in range(1, 5001) if pow(g, k, p) % q == sig1[0]]
-    check("guessing the first 5000 nonces finds the real one", bool(hits), False)
-    print("  k is uniform in [1, q), and q is 160 bits. Guessing costs 2^160 on")
-    print("  average, which is the size of the key space itself. A search is not")
-    print("  the attack; it is the reason the nonce has to be random.")
+    head(2, "the wrong move: guess the nonce, on a size where guessing finishes")
+    small = make_domain(SMALL_Q_BITS, SMALL_P_BITS, "s6c43 small q", "s6c43 small p")
+    sp, sq, sg = small
+    check("small group: q is 20 bits and g has order exactly q",
+          sq.bit_length() == 20 and pow(sg, sq, sp) == 1 and sg != 1)
+    sx, sy = keypair(small, "s6c43 small key")
+    sk = random.Random("s6c43 small nonce").randrange(1, sq)
+    ssig = sign(small, sx, m1, sk)
+    found = search_nonce(small, sy, m1, ssig)
+    check("small group: one signature alone, the search reaches the nonce", found is not None)
+    check("small group: the key built from that nonce reproduces y",
+          found is not None and pow(sg, recover_x(small, ssig, m1, found), sp) == sy)
+    pct = 100.0 * found / (sq - 1) if found else 0.0
+    print(f"  small group: {found} candidates tried of {sq - 1}, this draw sat {pct:.1f}% in")
+    avg_bits = ((q - 1) // 2).bit_length()
+    print(f"  average over draws: half the space, about 2^{avg_bits} for the {q.bit_length()}-bit q")
+
     rng2 = random.Random("s6c43 enumerate")
     trial = 200
     fitting = 0
     for _ in range(trial):
-        k_try = rng2.randrange(1, Q)
-        x_try = ((sig1[1] * k_try - h2i(m1)) * pow(sig1[0], -1, Q)) % Q
-        fitting += verify(pow(g, x_try, p), m1, sig1)
-    check(f"one signature alone: {fitting} of {trial} sampled nonces reproduce the key",
+        k_try = rng2.randrange(1, q)
+        x_try = recover_x(dom, sig1, m1, k_try)
+        fitting += verify(dom, pow(g, x_try, p), m1, sig1)
+    check(f"the real run: {fitting} of {trial} sampled nonces reproduce the key",
           fitting, 0)
-    print("  One signature does pin k, but only by search: guess k, derive")
-    print("  x = (s*k - H)*r^-1, test g^x == y. That test is real, and it costs two")
-    print("  exponentiations per guess against a space of size q, which is 2^160.")
-    print(f"  At this sample rate it would take about 2^{(Q // trial).bit_length()} guesses.")
-    print("  The pair replaces that search with one subtraction. That is the whole")
-    print("  difference, and it is why a repeated nonce is fatal rather than merely")
-    print("  weak.")
 
     head(3, "the break: one subtraction removes x, not k")
-    k_rec = recover_k(sig1, m1, sig2, m2)
-    x_rec = recover_x(sig1, m1, k_rec)
+    global INV_CALLS
+    INV_CALLS = 0
+    k_rec = recover_k(dom, sig1, m1, sig2, m2)
+    x_rec = recover_x(dom, sig1, m1, k_rec)
     check("recovered k equals the signer's nonce", k_rec == k_reused)
     check("recovered x equals the private key", x_rec == x)
+    check("modular inverses used by the recovery", INV_CALLS, 2)
     print(f"  k  {k_rec:040x}")
     print(f"  x  {x_rec:040x}")
-    print("  k = (H(m1)-H(m2)) * (s1-s2)^-1, then x = (s1*k - H(m1)) * r^-1, both mod q.")
-    print("  Two modular inverses total. No factoring, no search, no oracle.")
 
     head(4, "proof: sign a message of my own with the recovered key")
     check("the recovered x reproduces the public key", pow(g, x_rec, p) == y)
     fresh = b"Loki was here, and this one is my signature"
-    k_mine = random.Random("s6c43 my nonce").randrange(1, Q)
-    mine = sign(x_rec, fresh, k_mine)
-    check("my signature verifies under the real public key", verify(y, fresh, mine))
+    k_mine = random.Random("s6c43 my nonce").randrange(1, q)
+    mine = sign(dom, x_rec, fresh, k_mine)
+    check("my signature verifies under the real public key", verify(dom, y, fresh, mine))
     check("byte-identical to what the real key makes with the same nonce",
-          mine == sign(x, fresh, k_mine))
+          mine == sign(dom, x, fresh, k_mine))
     print(f"  sig r {mine[0]:040x}")
     print(f"      s {mine[1]:040x}")
-    print("  verify() only ever saw y. It accepted a signature made with x, which I")
-    print("  recovered from public data and two signatures.")
 
     head(5, "controls: what does not leak")
     rng = random.Random("s6c43 honest nonces")
-    other = sign(x, m2, rng.randrange(1, Q))
-    bad_k = recover_k(sig1, m1, other, m2)
-    check("with distinct nonces the formula returns the wrong k", bad_k == k_reused, False)
-    bad_x = recover_x(other, m2, bad_k) if bad_k else 0
-    check("and the key it yields does not verify the second signature",
-          verify(pow(g, bad_x, p), m2, other), False)
-    check("that same signature fails on the original message",
-          verify(y, m1, mine), False)
-    check("a tampered message is rejected", verify(y, fresh + b"!", mine), False)
-    print("  So the break needs the repeat. Two good nonces give you nothing, and the")
-    print("  recovered key still signs only what it signs.")
+    other = sign(dom, x, m2, rng.randrange(1, q))
+    bad_k = recover_k(dom, sig1, m1, other, m2)
+    check("with distinct nonces the formula still gives the reused k", bad_k == k_reused, False)
+    bad_x = recover_x(dom, other, m2, bad_k) if bad_k else 0
+    check("the key it yields verifies the second signature",
+          verify(dom, pow(g, bad_x, p), m2, other), False)
+    check("my signature also verifies the signer's own message", verify(dom, y, m1, mine), False)
+    check("my signature verifies a tampered message", verify(dom, y, fresh + b"!", mine), False)
 
     head(6, "determinism")
-    G = g
     p2, q2, g2 = domain_parameters()
-    x2, y2 = keypair("s6c43 signing key")
-    k2 = random.Random("s6c43 broken nonce").randrange(1, Q)
-    s1b = sign(x2, m1, k2)
-    s2b = sign(x2, m2, k2)
+    x2, y2 = keypair((p2, q2, g2), "s6c43 signing key")
+    k2 = random.Random("s6c43 broken nonce").randrange(1, q2)
+    s1b = sign((p2, q2, g2), x2, m1, k2)
+    s2b = sign((p2, q2, g2), x2, m2, k2)
     check("second parameter run gives the same p and q", (p2, q2) == (p, q))
     check("second recovery is the same integer",
-          recover_x(s1b, m1, recover_k(s1b, m1, s2b, m2)) == x_rec)
+          recover_x((p2, q2, g2), s1b, m1, recover_k((p2, q2, g2), s1b, m1, s2b, m2)) == x_rec)
     h = hashlib.sha256(i2b(x_rec, Q_BITS // 8)).hexdigest()[:16]
     print(f"  x sha256 {h}")
-    print("  Same seeds, same parameters, same key, same bytes. Run it twice.")
 
     print(f"\n{passed} passed, {failed} failed")
     return 0 if failed == 0 else 1
