@@ -17,6 +17,8 @@ Checks, all of them printed:
   - the recovered bytes equal the base64 string, decoded
   - flipping every oracle answer makes the attack fail, so the bit is doing work
   - the key is built from a fixed seed, so two runs print identical bytes
+  - a coin-flip oracle is run against the same checks, so the answer to
+    "would a fake oracle pass this?" is printed instead of argued
 
 Stdlib only. ~1 second.
 """
@@ -177,6 +179,37 @@ def main():
     print()
     print(f"modulus bytes {len(to_bytes(n, n))}, ciphertext bytes {len(to_bytes(ct, n))}, oracle calls {CALLS[0]}")
     print(f"{sum(CHECKS)} passed, {len(CHECKS) - sum(CHECKS)} failed")
+
+    # The question in "What to do": if the oracle answered from a coin flip
+    # instead of the private key, which of these lines would still read True?
+    # Answered by running it. The coin is seeded so the numbers repeat, and a
+    # coin attack costs no modular exponentiation, so this is cheap.
+    print()
+    print("coin-flip oracle (seeded 20261120), same checks, run not reasoned:")
+
+    def show(label, result, note=""):
+        pad = " " * max(1, 38 - len(label))
+        print(f"  {label}{pad}{result}" + (f"   ({note})" if note else ""))
+
+    coin = random.Random(20261120)
+    def coin_oracle(c):
+        return bool(coin.getrandbits(1))
+
+    trials = 1000
+    agree = sum(coin_oracle(None) == bool(m & 1) for _ in range(trials))
+    show("step 2 parity check, 1000 tries", f"agrees {agree}/{trials}", "a coin, not a key")
+
+    coin_hi = int(attack(n, E, ct, coin_oracle, bits))
+    coin_flipped = int(attack(n, E, ct, lambda c: not coin_oracle(c), bits))
+    coin_short = to_bytes(int(attack(n, E, ct, coin_oracle, bits // 2)), n).lstrip(b"\x00")
+    ok_flip = coin_flipped != coin_hi
+    ok_short = coin_short != plain
+    ok_round = pow(coin_hi, E, n) == ct
+    show("step 6 flipped control, differs", f"match={ok_flip}", "control")
+    show("step 7 half iterations, falls short", f"match={ok_short}", "control")
+    show("step 4 re-encrypts to the ciphertext", f"match={ok_round}", "what a fake oracle cannot pass")
+    ok_bytes = to_bytes(coin_hi, n).lstrip(b"\x00") == plain
+    show("step 5 bytes equal the plaintext", f"match={ok_bytes}", "the other check that leaves the oracle out")
 
 
 if __name__ == "__main__":

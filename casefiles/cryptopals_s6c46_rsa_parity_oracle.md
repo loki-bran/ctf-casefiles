@@ -13,7 +13,8 @@
   broken run, not a clever one.
 - The question that is yours, not the program's: if the oracle answered from a
   coin flip instead of the private key, which of these lines would still read
-  `True`? The shape of the answer is at the end of step 7.
+  `True`? Step 7 runs that coin against the same checks and prints which lines
+  survive, so you can answer it and then check yourself.
 
 You need Python 3.8 or newer, standard library only. Nothing to install, no data
 files. Run every command from the repo root.
@@ -29,7 +30,7 @@ each answer is a comparison against half the modulus.
 ## What you have
 
 - `solvers/s6c46.py`, one file, stdlib only. **For:** running the attack and
-  printing every check on one screen. It prints 20 lines, about 10 seconds a
+  printing every check on one screen. It prints 27 lines, about 10 seconds a
   run; each step below slices out the lines it is about, so the same run is
   repeated once per step rather than one step showing everything.
 - A 1024-bit key pair, built from the fixed seed `20261031` inside the solver.
@@ -168,11 +169,32 @@ The second line of the box above. The bit budget is the whole price of this
 attack: halting at 512 iterations must leave a wrong number, not a shortened
 one. `True` again means the short run missed.
 
-Take those two controls together with step 2 and you can answer the question
-from "What to do". A coin-flip oracle passes step 2 half the time, both controls
-every time (they never compare a real answer to a coin), and fails step 4. So
-the lines that would still read `True` are the controls and nothing else: the
-proof that the oracle was real is step 4, which uses no oracle.
+The question from "What to do" gets asked here, of a coin instead of a key: an
+oracle that ignores the ciphertext and answers `random.getrandbits(1)`. Five
+lines, the same checks as above and in the same order.
+
+```
+$ python3 solvers/s6c46.py | sed -n '22,27p'
+coin-flip oracle (seeded 20261120), same checks, run not reasoned:
+  step 2 parity check, 1000 tries       agrees 476/1000   (a coin, not a key)
+  step 6 flipped control, differs       match=True   (control)
+  step 7 half iterations, falls short   match=True   (control)
+  step 4 re-encrypts to the ciphertext  match=False   (what a fake oracle cannot pass)
+  step 5 bytes equal the plaintext      match=False   (the other check that leaves the oracle out)
+```
+
+Read the columns in order. Step 2 is a single question, so a coin lands on the
+answer about half the time: 476 of 1,000 here, and that is a coin's number, not a
+key's. Both controls read `True`. Neither of them asks whether a number is the
+plaintext, only whether two runs differ and whether 512 bits is enough, and a
+coin satisfies both. The two `False` lines are steps 4 and 5, the only two
+checks in the file that leave the oracle out and compare the recovered number
+against something already known.
+
+So the answer to the question in "What to do" is: with a fake oracle, the three
+lines that would still read `True` are step 2 and the two controls, and the two
+that would go `False` are steps 4 and 5. A coin passes the checks that watch the
+attack do something. It fails the checks that ask whether the answer is right.
 
 ### 8. What the run cost, counted
 ```
