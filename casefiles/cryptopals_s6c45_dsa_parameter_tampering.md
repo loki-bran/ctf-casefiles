@@ -117,8 +117,11 @@ $ python3 solvers/s6c45.py | sed -n '/^\[3\]/,/^\[4\]/{/^\[4\]/!p}'
   p mod p = 0
 ```
 The last line is the whole difference: `p mod p` is `0`, so this is `g = 0` in a
-costume. A verifier that only checks `g < p` waves it through. The arithmetic
-never reduces `g` itself, it only exponentiates it, and zero stays zero.
+costume, and the exponentiation never reduces `g` itself, so zero stays zero.
+Whether it is a hole depends on how tightly the verifier bounds `g`: a bound of
+`g < p + 1` passes it, and so does a check that only enforces `g > 0`, which is
+the same pair that lets `g = 0` through. Step 7 prints the bound that catches
+both.
 
 ### 4. g = p + 1: the message leaves the equation
 ```

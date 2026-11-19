@@ -87,13 +87,16 @@ the way a test hands them to you, and a file that opens with a parts list makes
 the reader build the task in their head.
 
 Converted so far: all nine Crypto rooms (1 through 9), both Exploitation
-cases, and twenty-six Cryptopals files (S1C6, S2C12, S3C17, S3C18, S3C19,
+cases, and twenty-nine Cryptopals files (S1C6, S2C12, S3C17, S3C18, S3C19,
 S3C20, S3C21, S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C27, S4C28, S5C34,
-S5C35, S5C36, S5C37, S5C38, S5C40, S6C41, S6C42, S6C43, S7C49, S7C56),
-thirty-seven files. The
-earlier version of this sentence said "twenty Cryptopals files, thirty-one
-files" and left S5C36 and S5C37 out of its own list; the number is now printed
-by the snippet below rather than typed. Room 2 was the hold-out until 2026-11-13: it opened with
+S5C35, S5C36, S5C37, S5C38, S5C39, S5C40, S6C41, S6C42, S6C43, S6C44, S6C45,
+S7C49, S7C56),
+forty files. This sentence has now gone stale three times: the first version
+said "twenty Cryptopals files, thirty-one files" and left S5C36 and S5C37 out of
+its own list, and the version before this one named twenty-six Cryptopals files
+while the count had reached forty (S5C39, S6C44 and S6C45 were missing from the
+list). The count is printed by the snippet below rather than typed; if the list
+and the snippet disagree again, the snippet is the one to believe. Room 2 was the hold-out until 2026-11-13: it opened with
 `## What this is, and why`, had no `What to do` and no box legend. The first
 version of this paragraph said it was already on the newer shape, which was
 wrong, corrected 2026-11-12 and fixed in the file 2026-11-13.
@@ -122,15 +125,15 @@ print(len(whole), "carry the whole shape,", len(half), "have What to do but no b
 print("of the", len(whole), "the suite runs:", len([f for f in whole if os.path.basename(f) in mapped]))
 print("case files in total:", len(whole) + len(half) + len(bare), "| of them Cryptopals:", len([f for f in whole+half+bare if "cryptopals_" in f]))
 PY
-39 carry the whole shape, 10 have What to do but no box legend, 1 have neither
-of the 39 the suite runs: 30
+40 carry the whole shape, 9 have What to do but no box legend, 1 have neither
+of the 40 the suite runs: 31
 case files in total: 50 | of them Cryptopals: 38
 ```
 
-Thirty-nine of fifty, and the suite runs thirty of the thirty-nine: the
+Forty of fifty, and the suite runs thirty-one of the forty: the
 Cryptopals files whose solvers are in the case map, and the two pwn files. The
-other nine of the thirty-nine are the rooms, which the control below runs and the
-suite does not. The remaining 10 are on the older shape, all Cryptopals files
+other nine of the forty are the rooms, which the control below runs and the
+suite does not. The remaining 9 are on the older shape, all Cryptopals files
 that open with `## What to do` but carry no box legend; 1 opens with neither (`crypto_10_hash_FINAL.md`). The nine rooms
 and the nine Cryptopals cases below are the newer problem, because they are
 readable and
@@ -141,8 +144,9 @@ it on 2026-11-13, S4C25, S5C35, S7C56 and S5C40 on 2026-11-14, S7C49,
 S3C19 and S3C20 on 2026-11-15, and S3C21 and S3C22 on 2026-11-16 and S3C23 later the same day, because they now
 open as sets of typed steps too, and S3C24 and S4C27 the same day, S5C36 and
 S5C37 on 2026-11-17, S5C38 on 2026-11-18, S5C39 later the same day, S6C41
-the day after, S6C42 the same day as that one, and S6C43 the day after that.
-It reads every `$` block in the thirty-six files, runs it, and compares
+the day after, S6C42 the same day as that one, S6C43 the day after that, and
+S6C44 and S6C45 on 2026-11-19.
+It reads every `$` block in the thirty-eight files, runs it, and compares
 the machine's lines to the
 file's lines line for line. It carries a declared count
 per file and refuses the receipt line when the number of blocks it parsed
@@ -154,7 +158,7 @@ has 4), which is the case that check exists to catch. On 2026-11-12 I ran it
 against a block whose expected `44` I had changed to `43`, and it printed `RED`
 with the command named.
 
-The thirty-six files are run from the repo root, the way a reader types them, inside a
+The thirty-eight files are run from the repo root, the way a reader types them, inside a
 throwaway directory that symlinks `solvers/` and `data/` and nothing else, so a
 block that writes still writes into the throwaway. Room 2 is what that needed: its
 first two steps are `ls -1 data/vigenere_room` and `cat data/vigenere_room/info.txt`,
@@ -303,7 +307,9 @@ are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day, S5C36 the same evening. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Latest, 2026-11-19 (S6C44 converted, and a sentence of mine was sitting where the machine's lines go): `casefiles/cryptopals_s6c44_dsa_real_file.md` already had `## What to do`, `## What you have`, `## In plain words` with a picture and a reader log, and still failed the newer standard four ways: no box legend, a solver that narrated inside its own output (a paragraph of my prose printed after the `ok` lines in the same monospace, telling the reader "this is the trap" and "someone reused a nonce three separate times"), an H1 that named the break ("the one nonce used three times"), and a `## Reproduce this` block repeating the whole run. It now opens with the job and the dependency list (Python 3.8 or newer, standard library only, no install step, `data/44.txt` committed), carries the legend, is titled for the situation rather than the break, and has eight `$` blocks whose pasted lines came from the command above each one: seven `sed` slices of the solver's own sections, and a two-run `diff` printing `identical`.
+Latest, 2026-11-19b (S6C45 converted, and the sentence about validation is now a step): `casefiles/cryptopals_s6c45_dsa_parameter_tampering.md` had `## What to do`, `## What you have`, `## In plain words` with a picture and a reader log, and still failed the newer standard the same four ways S6C44 did: no box legend, a solver that narrated inside its own output ("with a real g, a signature is tied to the message it was made for" and five more paragraphs of my prose printed in the same monospace as the `ok` lines), an H1 that named the break ("DSA parameter tampering"), and a `## Reproduce this` block repeating the run. It now opens with the job and the dependency list (Python 3.8 or newer, standard library only, no install step, no `data/`), carries the legend, is titled for the situation ("a signer that takes its parameters from the other side"), and has eight `$` blocks whose pasted lines came from the command above each one: seven `sed` slices of the solver's sections and a two-run `diff` whose last line is the run's own tally. The finding is the last step, and it was a sentence nobody could check: the old page said domain-parameter validation "kills all three of these before a signature is ever made". Step 7 now runs the checks that sentence stood in for and prints the four candidates against three tests: `g^q mod p == 1` answers `0` for `g = 0` and `g = p`, and `1` for `g = p + 1`, because `p + 1` is `1` mod `p`. So the shortcut that most ports implement lets the interesting generator through, and the range guard from step 4 does not help it, because the magic signature passes that. What catches all three is the range check `2 <= g <= p - 2`, and the order test does too: `q` is prime (ten Miller-Rabin bases, printed), so `g^q == 1` leaves order `1` or `q`, and order `1` is `g == 1` mod `p`. The page's "what this does not prove" now says that instead of the flat claim. `prog=` moves for the six added checks and the removed narration (`8532627c3e4631e6` -> `8c5df92e6c400543`), `prose=` moves for the rewritten page (`a52534729d4253d9` -> `1347afa209140cb2`), `data=` does not, and `verify.py`'s `wants` for this case moved in the same commit (twenty-five lines to thirty-one, `31 passed, 0 failed`). The control's declaration went in at 8 `$` blocks; the total went 253 -> 261 across thirty-eight files, and a full run takes 9m29s on this box. Cold anonymous clone of `d46094f` (branch main, https, no credentials, clean tree; the control and the suite do not read `README.md`, so this prose cannot move those lines): `blocks: 261 declared, 261 parsed, 261 run, 261 matched, 0 bad` and `doccmd: files=38 declared=261 parsed=261 run=261 matched=261 output_sha=a81a0c8664374ce4`, 9m29s on the clone; `python3 verify.py s6c45 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=d46094f src=git prog=8c5df92e6c400543 data=f32786791e7e74bb prose=1347afa209140cb2 cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=bcd942fa6362b5c8`. **No full 41-case run was done at this tree**, so the `prog=` refresh above replaces the one in the S6C44 entry, which was taken at `23afb3e` and has been tree-stale since `e126055` touched `solvers/s6c43.py`. Shape counts, printed by the snippet above rather than remembered: 40 whole, 9 half, 1 bare; of the 40 the suite runs 31. No outside reader on this file in this shape; the reader log asks the one question a cold reader would be handed.
+
+Earlier, 2026-11-19 (S6C44 converted, and a sentence of mine was sitting where the machine's lines go): `casefiles/cryptopals_s6c44_dsa_real_file.md` already had `## What to do`, `## What you have`, `## In plain words` with a picture and a reader log, and still failed the newer standard four ways: no box legend, a solver that narrated inside its own output (a paragraph of my prose printed after the `ok` lines in the same monospace, telling the reader "this is the trap" and "someone reused a nonce three separate times"), an H1 that named the break ("the one nonce used three times"), and a `## Reproduce this` block repeating the whole run. It now opens with the job and the dependency list (Python 3.8 or newer, standard library only, no install step, `data/44.txt` committed), carries the legend, is titled for the situation rather than the break, and has eight `$` blocks whose pasted lines came from the command above each one: seven `sed` slices of the solver's own sections, and a two-run `diff` printing `identical`.
 
 Two findings, both in the solver. First, the property the whole case rests on, "eight distinct `r` values and three pairs sharing one", was in the page's prose and in no line: the output showed the three colliding groups and the reader was asked to count to eight from a file that had never been sorted. Step 1 now prints `n 11 records, 8 distinct r, 3 r values carried by more than one record`, counted from the file on every run. Second, step 2 checked that the wrong pair's key "does not reproduce either `r`", which every wrong number satisfies; it now also builds `y` from that key and asks whether it verifies the record it came from, so the trap is a failed verification instead of a number that merely is not the other number. And the claim in "What this does not prove" that a fresh nonce returns nothing usable had no run behind it either, so step 6 was added: the recovered key signs two messages with honest nonces, both verify, and the same formula returns neither the key nor either nonce. `prog=` moves for those checks (`63aca377dbde568a` -> `8532627c3e4631e6`) and `prose=` for the rewritten page (`230345c8e7b56b37` -> `a52534729d4253d9`); `data=` does not (`f32786791e7e74bb` in both), and `rows=` moves too (`db2722e7732ede79` -> `79924321937b66d0`), because that hash is taken over the `STATUS:name` rows themselves and this run's row set is a different case. `verify.py`'s `wants` for this case moved in the same commit (five check lines added plus the count line, `19 passed` -> `24 passed`). The header sentence quoting the wrong-move case as "the one nonce used three times" was the leak: it now says what the file is and leaves the tell in step 1.
 
