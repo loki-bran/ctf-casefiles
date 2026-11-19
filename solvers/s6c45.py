@@ -77,6 +77,30 @@ def h_of(msg):
     return int(hashlib.sha1(msg).hexdigest(), 16)
 
 
+def is_probable_prime(n, bases=(2, 3, 5, 7, 11, 13, 17, 19, 23, 29)):
+    """Miller-Rabin. Ten fixed bases, so this is a strong test, not a proof."""
+    if n < 2:
+        return False
+    for b in bases:
+        if n % b == 0:
+            return n == b
+    d, s = n - 1, 0
+    while d % 2 == 0:
+        d //= 2
+        s += 1
+    for a in bases:
+        x = pow(a, d, n)
+        if x in (1, n - 1):
+            continue
+        for _ in range(s - 1):
+            x = x * x % n
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+
 def sign(h, g, x, k, p=P, q=Q):
     r = pow(g, k, p) % q
     s = pow(k, -1, q) * (h + x * r) % q
@@ -124,7 +148,6 @@ def main():
         "and the Hello signature does not verify on Goodbye",
         not verify(hg, sig_h, G, Y),
     )
-    print("  With a real g, a signature is tied to the message it was made for.")
 
     print()
     print("[2] g = 0: every signature is r = 0, and any r = 0 passes an unguarded verifier")
@@ -143,13 +166,6 @@ def main():
     check("and every made-up one as well", not (verify(hh, forged, bad, Y) or verify(hg, other, bad, Y)))
     check("honest g still passes the guarded verifier", verify(hh, sig_h, G, Y))
     print(f"  r = 0 for every nonce: {pow(bad, k1, P) % Q == 0} and {pow(bad, k2, P) % Q == 0}")
-    print("  g^k mod p is 0 for every k > 0, so r is 0 no matter what was signed.")
-    print("  Verify computes u2 = r*w = 0, so y is raised to 0 and the u1 side")
-    print("  is 0 as well. What is left is 0 == 0.")
-    print("  Read the two lines above: the guard is what saves this. With it, the")
-    print("  signer cannot produce a signature that verifies at all. Without it,")
-    print("  every (0, s) on every message passes. Both are bad; they are")
-    print("  different kinds of bad.")
 
     print()
     print("[3] g = p: the same failure, disguised as a big number")
@@ -159,12 +175,7 @@ def main():
     check("signing under g = p also produces r = 0", sigp[0] == 0)
     check("a made-up r = 0 signature verifies under the naked verifier", verify_naked(hg, forged, bad_p, Y))
     check("and the guard rejects it, same as g = 0", not verify(hg, forged, bad_p, Y))
-    print(f"  p mod p = {P % P}. The verifier never reduces g itself, it only")
-    print("  exponentiates it, and 0 stays 0. Same hole, one line of disguise.")
-
-    print()
-    print("  g = p + 1 is 1 mod p, not 0. That is the next hole, and the range")
-    print("  guard does not touch it.")
+    print(f"  p mod p = {P % P}")
 
     print()
     print("[4] g = p + 1: the message leaves the equation")
@@ -201,8 +212,6 @@ def main():
     print(f"  r      {r:040x}")
     print(f"  s      {s:040x}")
     print(f"  verify computes v = {virt:040x}")
-    print("  ...which is r. u1 still exists, but g^u1 == 1, so the hash")
-    print("  contributes nothing. Only r and s were ever used to build it.")
 
     print()
     print("[5] the control: same signature, honest g")
@@ -210,9 +219,6 @@ def main():
         "the magic signature fails under the honest generator",
         not verify(hh, magic, G, Y),
     )
-    print("  So the signature is not a break of DSA. It is a break of a DSA")
-    print("  verifier that will accept a g it should have rejected. (p+1)^u mod p")
-    print("  is 1 only because p+1 is 1 mod p; the real g is not.")
 
     print()
     print("[6] determinism")
@@ -220,6 +226,34 @@ def main():
     s2 = r2 * pow(z, -1, Q) % Q
     check("second construction gives the same integers", (r2, s2) == magic)
     print(f"  magic sha256 {hashlib.sha256(f'{r}{s}'.encode()).hexdigest()[:16]}")
+
+    print()
+    print("[7] the wrong defence: g^q mod p == 1 on its own, and the check that misses")
+    # q is prime, so g^q mod p == 1 leaves only two orders: 1 and q. Order 1
+    # is exactly g == 1 mod p. So the cheap test plus one comparison is a real
+    # order test; the cheap test on its own is not.
+    check("q is prime under ten Miller-Rabin bases", is_probable_prime(Q))
+
+    def checks(g):
+        rng = 2 <= g <= P - 2
+        exp = pow(g, Q, P) == 1
+        order = exp and g % P != 1
+        return rng, exp, order
+
+    tried = [("g = 0", 0), ("g = p", P), ("g = p + 1", P + 1), ("honest g", G)]
+    rows = [(name, checks(g)) for name, g in tried]
+    for name, g in tried:
+        c = checks(g)
+        print("  %-10s g^q mod p %-12d range %s  exp %s  order %s"
+              % (name, pow(g, Q, P), "y" if c[0] else "n",
+                 "y" if c[1] else "n", "y" if c[2] else "n"))
+    check("range check 2 <= g <= p-2 rejects g = 0, g = p and g = p + 1",
+          all(not c[0] for name, c in rows if name != "honest g"))
+    check("the exponent test g^q mod p == 1 rejects g = 0 and g = p",
+          not rows[0][1][1] and not rows[1][1][1])
+    check("the exponent test alone lets g = p + 1 through", rows[2][1][1])
+    check("the order test rejects all three bad g", all(not c[2] for name, c in rows if name != "honest g"))
+    check("the honest g passes every check", rows[3][1] == (True, True, True))
 
     print()
     print(f"{_PASS} passed, {_FAIL} failed")
