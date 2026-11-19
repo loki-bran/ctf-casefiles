@@ -10,15 +10,24 @@
 python3 solvers/s6c46.py
 ```
 
-That is the whole task: one command, about 8 seconds, no dependencies. Then read
-the five lines under `iteration` and the five `match=` lines after them, and
-decide for yourself which of those lines would still be true if the oracle had
-returned random bits.
+One command, about 8 seconds, standard library only, from the repo root.
 
-Budget: 1,024 oracle questions for the real decrypt, 2,561 in the whole run
-(the two controls are in that number). Ten seconds of your attention for the
-checkpoint block, because that is the part that shows the attack working instead
-of telling you it did.
+What to check once it prints:
+
+- the five `iteration` lines: the interval's upper bound as bytes, at iterations
+  1, 256, 512, 768 and 1024
+- the five `match=` lines after them: five checks, two of which are negative
+  controls
+- the last line: `5 passed, 0 failed`
+
+The question that is yours, not the program's:
+
+- which of those lines would still read true if the oracle returned random bits?
+
+What you need: Python 3.8 or newer. Nothing to install, no data files.
+
+Budget: 1,024 oracle questions for the real decrypt, 2,561 for the whole run,
+both controls included.
 
 ## What you have
 
