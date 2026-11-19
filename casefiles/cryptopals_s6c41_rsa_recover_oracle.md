@@ -214,6 +214,9 @@ $ python3 solvers/s6c41.py | sed -n '/^\[7\]/,/^\[8\]/{/^\[8\]/!p}'
     no 00 separator: 1
     signed: 1
   ok   the shape test is a filter, not a message check: True
+  4096 blocks forced to start 00 02: 1509 signed = 36.8% (+- 0.8% at one sigma)
+  door width = 0.368 x 2^-16 = 1 signable block in 177,890
+  ok   the uniform sample counted the prefix, not the door: True
   ok   a hash-signature also survives the fix: True
   ok   its plaintext is a digest struct, not the message: True
   So the rule that closes it is not 'sign nothing'. It is: sign only
@@ -228,11 +231,27 @@ for `None`, any call that reached `pow()` would raise. The run finishes, so all
 512 refusals stopped before the key. That is "it is refused before `d` is
 touched" turned into something a machine prints.
 
-The two lines after it say how wide the door is. Of 65,536 uniform 128-byte
-blocks, 2 start with `00 02`, and one of those is signed. So the shape check is
-a filter at about 2^-16, not a decision about content: a block that looks like a
-padding structure gets signed whatever is inside it. The other one died on the
-separator rule, which is why the filter is narrower than the two-byte prefix.
+Then there are two measurements of the door, and they are different questions.
+Of 65,536 uniform 128-byte blocks, 2 start with `00 02`, and one of those is
+signed. That is the **joint** rate: it mixes "how often a random block starts
+with the prefix" (about 2^-16) with "how often a prefixed block survives the
+rest of the shape". Two blocks cannot tell a door one percent wide from one
+ninety-nine percent wide, and the first version of this page read the joint as
+if it were the door.
+
+So the second line samples the second question on its own. Force 4,096 blocks to
+start `00 02` and count the passes: **1,509 signed, 36.8%**. Multiply by the
+prefix rate and the door is about `0.368 x 2^-16`, one signable uniform block in
+**177,890**, not one in 65,536. The `+- 0.8%` is the binomial spread at that
+sample size, printed so the percentage is not read as exact. The check beside it
+is the plain version of the same point: the conditioned sample found far more
+signable blocks than the uniform one, so the uniform count was a count of
+prefixes, not of the door.
+
+What that means in one line: a block that looks like a padding structure gets
+signed whatever is inside it. The filter is real, it is narrower than the
+two-byte prefix because of the separator and the minimum padding length, and it
+is nowhere near narrow enough to be a message check.
 
 That is the half people get wrong. Blocking this ciphertext is real and it
 works: the request never reaches `d`. It is not the fix on its own, because
@@ -252,7 +271,7 @@ $ python3 solvers/s6c41.py | sed -n '/^\[8\]/,$p'
   Same seeds, same key, same bytes. A break you cannot repeat is a
   story, not a break.
 
-28 passed, 0 failed
+29 passed, 0 failed
 ```
 
 Same seeds, same key, same bytes. The tally on the last line is the solver's

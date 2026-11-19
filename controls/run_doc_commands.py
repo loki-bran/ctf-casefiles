@@ -8,7 +8,7 @@ Scope today: the nine converted Crypto rooms (1, 2, 3, 4, 5, 6, 7, 8, 9) and
 Cryptopals S1C6, S2C12, S3C17, S3C18, S3C19, S3C20, S3C21, S3C22, S3C23, S3C24,
 S3C25, S4C25, S4C26, S4C27, S4C28, S5C34, S5C35, S5C36, S5C37, S5C38, S5C40,
 S6C41, S6C42, S6C43, S6C44,
-S6C45, S7C49 and S7C56. The suite in verify.py runs solvers; this runs the case file
+S6C45, S6C46, S7C49 and S7C56. The suite in verify.py runs solvers; this runs the case file
 itself, which is a different claim. A file can be green in the suite and still show output no command produces.
 
 How a block is read:
@@ -69,6 +69,7 @@ FILES = {
     "casefiles/cryptopals_s6c43_dsa_repeated_nonce.md": 7,
     "casefiles/cryptopals_s6c44_dsa_real_file.md": 8,
     "casefiles/cryptopals_s6c45_dsa_parameter_tampering.md": 8,
+    "casefiles/cryptopals_s6c46_rsa_parity_oracle.md": 7,
 }
 
 # One file compiles and runs a C rebuild, which is minutes rather than seconds on a

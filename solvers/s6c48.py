@@ -18,7 +18,8 @@ Checks, all of them printed:
   - an oracle that always says yes never recovers the message (control)
   - a second run over the same key prints the same result (determinism)
 
-Stdlib only. About a minute.
+Stdlib only. About ten minutes on a quiet machine here (594.7s measured);
+a contended one takes longer, 691s on a reader's box.
 """
 
 import random

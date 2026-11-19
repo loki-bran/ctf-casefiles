@@ -229,31 +229,41 @@ def main():
 
     print()
     print("[7] the wrong defence: g^q mod p == 1 on its own, and the check that misses")
-    # q is prime, so g^q mod p == 1 leaves only two orders: 1 and q. Order 1
-    # is exactly g == 1 mod p. So the cheap test plus one comparison is a real
-    # order test; the cheap test on its own is not.
+    # q is prime and divides p-1, so g^q mod p == 1 leaves only two possible
+    # multiplicative orders: 1 and q. That is what lets the order column below
+    # be the order itself and not a flag: order 1 is exactly g == 1 mod p.
     check("q is prime under ten Miller-Rabin bases", is_probable_prime(Q))
+
+    def order_of(g):
+        m = g % P
+        if m == 0:
+            return None          # 0 has no multiplicative order
+        if m == 1:
+            return 1
+        return Q if pow(m, Q, P) == 1 else None
 
     def checks(g):
         rng = 2 <= g <= P - 2
         exp = pow(g, Q, P) == 1
-        order = exp and g % P != 1
+        order = order_of(g)
         return rng, exp, order
 
     tried = [("g = 0", 0), ("g = p", P), ("g = p + 1", P + 1), ("honest g", G)]
     rows = [(name, checks(g)) for name, g in tried]
     for name, g in tried:
         c = checks(g)
-        print("  %-10s g^q mod p %-12d range %s  exp %s  order %s"
+        olabel = "q" if c[2] == Q else ("1" if c[2] == 1 else "none")
+        print("  %-10s g^q mod p %-12d range %s  exp %s  order %-4s"
               % (name, pow(g, Q, P), "y" if c[0] else "n",
-                 "y" if c[1] else "n", "y" if c[2] else "n"))
+                 "y" if c[1] else "n", olabel))
     check("range check 2 <= g <= p-2 rejects g = 0, g = p and g = p + 1",
           all(not c[0] for name, c in rows if name != "honest g"))
     check("the exponent test g^q mod p == 1 rejects g = 0 and g = p",
           not rows[0][1][1] and not rows[1][1][1])
     check("the exponent test alone lets g = p + 1 through", rows[2][1][1])
-    check("the order test rejects all three bad g", all(not c[2] for name, c in rows if name != "honest g"))
-    check("the honest g passes every check", rows[3][1] == (True, True, True))
+    check("the order test (order == q) rejects all three bad g",
+          all(c[2] != Q for name, c in rows if name != "honest g"))
+    check("the honest g passes every check", rows[3][1] == (True, True, Q))
 
     print()
     print(f"{_PASS} passed, {_FAIL} failed")

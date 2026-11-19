@@ -1,6 +1,8 @@
 # Cryptopals Set 6, Challenge 48 — Bleichenbacher's PKCS#1 v1.5 padding oracle, complete case
 
-**Status:** SOLVED, reproducible.
+**Status:** SOLVED. The run below is reproduced byte for byte on a
+second run of this file; the *choice of seed* is not reproduced by
+the run and stays testimony, see step 4.
 **Solver:** `solvers/s6c48.py`
 **Date:** 2026-10-31
 
@@ -164,6 +166,13 @@ bytes, and the same tail appears in both: `00` (the padding separator) then
    rather not take my word, `SEED` is one visible constant: change it, re-run,
    and watch the count move. That costs about ten minutes per seed, which is
    why the file ships one seed instead of a table.
+
+   I am not going to give you a count of how many seeds I tried, because I did
+   not record it and a number typed from memory is a guess wearing a receipt. A
+   reader flagged the mismatch directly: the page said "reproducible" while one
+   of its key numbers came from a search that only happened on my side. What the
+   run does prove is stated above and nothing more: this seed gives two
+   intervals, and two runs of this file print identical bytes.
 
 5. **Narrow the list with every yes.** For each interval `[a, b]` in the list,
    the count of wraps `r` sits in a small range and gives a small range of `s`

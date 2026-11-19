@@ -186,14 +186,14 @@ No randomness in any of it. Same `z`, same `(r, s)`, same hash, every run.
 $ python3 solvers/s6c45.py | sed -n '/^\[7\]/,/^$/{/^$/!p}'
 [7] the wrong defence: g^q mod p == 1 on its own, and the check that misses
   ok   q is prime under ten Miller-Rabin bases: True
-  g = 0      g^q mod p 0            range n  exp n  order n
-  g = p      g^q mod p 0            range n  exp n  order n
-  g = p + 1  g^q mod p 1            range n  exp y  order n
-  honest g   g^q mod p 1            range y  exp y  order y
+  g = 0      g^q mod p 0            range n  exp n  order none
+  g = p      g^q mod p 0            range n  exp n  order none
+  g = p + 1  g^q mod p 1            range n  exp y  order 1
+  honest g   g^q mod p 1            range y  exp y  order q
   ok   range check 2 <= g <= p-2 rejects g = 0, g = p and g = p + 1: True
   ok   the exponent test g^q mod p == 1 rejects g = 0 and g = p: True
   ok   the exponent test alone lets g = p + 1 through: True
-  ok   the order test rejects all three bad g: True
+  ok   the order test (order == q) rejects all three bad g: True
   ok   the honest g passes every check: True
 ```
 This is the step the old page asserted in prose and never ran. Real
@@ -213,6 +213,14 @@ bad values are outside it), and the order test does too: `q` is prime, so
 `g^q == 1` leaves order `1` or order `q`, and order `1` is exactly `g == 1` mod
 `p`, which is `g = p + 1`. The range-check and order-test `ok` lines are that
 arithmetic done by the machine.
+
+The `order` column prints the order itself, not a flag that stands for one:
+`none` for a `g` of `0` mod `p`, `1` for `g = p + 1`, `q` for the honest one. The
+check beside it is `order == q`. An earlier version of this line printed
+`order y/n`, the value of `g^q == 1 and g % p != 1`, and a reader flagged it:
+a column named an order that was never computed, so a port written from this
+page would have to guess what to compare. Computing the order costs one
+exponentiation per row, which the run already pays.
 
 ### 8. Two runs, byte for byte
 ```

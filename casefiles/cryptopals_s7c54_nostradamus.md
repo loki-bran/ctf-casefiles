@@ -266,10 +266,27 @@ this is a check on bytes I read and not on my retelling.
 
 More of the afternoon moved than that one hour. The first reply, fetched at
 17:31 on 11-03, read 0.7 at 16:00 and 0.0 at 17:00. The second reply, fetched
-on 11-08, reads 0.2 at 16:00 and 0.1 at 17:00. A whole block of hours shifted
-by a tenth of a millimetre, which is reanalysis replacing forecast output
-served through the archive host. That is exactly the substitution the
-paragraph below warned about, noticed after the fact instead of before.
+on 11-08, reads 0.2 at 16:00 and 0.1 at 17:00. A whole block of hours shifted by
+a tenth of a millimetre.
+
+Where that tenth comes from, as far as a document can say it. Open-meteo's own
+docs for the host I called
+(`https://open-meteo.com/en/docs/historical-weather-api`) put three different
+product pages behind it: **Historical Weather**, which is the reanalysis
+datasets (ECMWF IFS, ERA5 and the like), **Historical Forecast**, which is
+forecast output kept as it was issued, and **Previous Model Runs**. The
+`archive-api` endpoint this file uses is the Historical Weather one. The same
+page also states that precipitation is stored at 0.1 mm precision, so a move
+from 0.0 to 0.1 is one stored step, the smallest move this number can make.
+
+What that does **not** give me, and what I claimed in an earlier version of this
+paragraph: proof that reanalysis *replaced* a stored forecast for that hour on
+that host. I cannot show that. The reply does not name the dataset that produced
+any single hour, I did not pass a dataset selector, and so the most I can say is
+that the endpoint I used is documented as the reanalysis one. A reader flagged
+exactly this line, correctly: the split is documented, the replacement is my
+inference. The inference is marked as one now, and the fixable part is that both
+replies are committed, so the movement itself is checkable without me.
 
 What survives: the payload bytes and their hash are unchanged, and the number
 0.0 mm was fixed before the hour existed. The seal did its job. My bet lost.

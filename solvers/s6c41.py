@@ -293,6 +293,23 @@ def main():
     for why, n in sorted(reasons.items()):
         print(f"    {why}: {n}")
     check("the shape test is a filter, not a message check", signed >= 1)
+    # How wide is that door, really? The count above mixes two questions: how
+    # often a random block starts 00 02, and how often a block that starts 00 02
+    # survives the rest of the shape. Two blocks cannot separate a door one
+    # percent wide from one 99 percent wide. So sample the second question on its
+    # own: force the prefix, count the passes, and print the rate beside it.
+    # The joint number is the product: prefix rate x this rate.
+    rnd2 = random.Random(41042)
+    SAMPLE = 4096
+    forced = [b"\x00\x02" + rnd2.getrandbits(8 * (K - 2)).to_bytes(K - 2, "big")
+              for _ in range(SAMPLE)]
+    forced_signed = sum(1 for b in forced if sign_strict(key, b)[0] is not None)
+    rate = forced_signed / SAMPLE
+    sigma = (rate * (1 - rate) / SAMPLE) ** 0.5
+    print(f"  {SAMPLE} blocks forced to start 00 02: {forced_signed} signed = {rate:.1%} (+- {sigma:.1%} at one sigma)")
+    if forced_signed:
+        print(f"  door width = {rate:.3f} x 2^-16 = 1 signable block in {round(65536 * SAMPLE / forced_signed):,}")
+    check("the uniform sample counted the prefix, not the door", forced_signed > len(shaped))
     # And the other shape of refusal: sign a digest, hand back the struct.
     h = hashlib.sha256(MESSAGE).digest()
     digest_block = pkcs1_encode(h, K)

@@ -472,7 +472,7 @@ CASES = [
             "  ok   512 raw integers refused with d replaced by None (d never touched): 0",
             "  65536 uniform blocks: 2 start with 00 02, 1 of those signed",
             "  ok   the shape test is a filter, not a message check: True",
-            "28 passed, 0 failed",
+            "29 passed, 0 failed",
         ],
         {},
         None,
@@ -566,7 +566,10 @@ CASES = [
             "half iterations fall short       match=True   (control)",
             "5 passed, 0 failed",
         ],
-        {"match=True": 5},
+        # {} since 2026-11-20: the conversion removed `## Reproduce this`, and a
+        # count can only be read off that section's slice. The same five lines
+        # are still published, in the step boxes; each is checked by `wants`.
+        {},
         None,
         [],
     ),
