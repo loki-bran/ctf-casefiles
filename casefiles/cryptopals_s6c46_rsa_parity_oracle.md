@@ -221,13 +221,20 @@ the message.
 
 ## Exercise (optional, one real one)
 
+Guess first, before the next paragraph: how many questions does that oracle
+need? Write the number down. Everything that follows is the work, and the guess
+is the only part of it a run cannot fix for you afterwards.
+
 Swap the parity oracle for an oracle that answers the interesting question
 directly: is the plaintext above `n/2`? That is the top bit of the plaintext, and
-it is exactly the bit this attack spends a doubling to manufacture.
+it is exactly the bit this attack spends a doubling to manufacture. Build it,
+then count the calls it makes.
 
-Predict first: how many questions does that oracle need? Then write it and check
-your prediction. The answer is not quite "1024 and done", and working out why is
-the exercise.
+To check whether your prediction was right or wrong, put your count beside the
+integer you recovered. The count alone settles nothing: my first version of this
+oracle stepped once per bit and landed on the wrong integer at 64, 128 and 256
+bits, and the number of steps looked exactly right every time. Why the count and
+the integer come apart is the exercise.
 
 ## What this does not prove
 
@@ -257,6 +264,13 @@ paragraph where a list would do, and that a reader deciding whether to spend
 fifteen minutes wants the pieces before the prose. Fixed the same night in
 `d1f7ed1`. That is a door defect, not an arithmetic one, and it is the first
 structural flag she has caught in one pass.
+
+Cold read, 2026-11-20 11:14 local (Xenia): the exercise put the instruction before
+the prediction, so a reader does the work first and writes a guess afterwards,
+which is not a guess. The section now opens with the question, the work is in the
+middle, and the check closes it. Also dropped "the answer is not quite 1024 and
+done", which was a hint I could not show: the replacement is what my own run
+found. Second read, second structural flag, same kind of defect.
 
 If you got stuck, send me the line you read twice, not a summary. The question I
 want back from a cold reader: step 3's five checkpoints are the only place the
