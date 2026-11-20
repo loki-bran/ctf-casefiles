@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""check_shape.py - does a case file open and read the way it is supposed to?
+
+Usage:
+    python3 check_shape.py path/to/casefile.md [more.md ...]
+
+Exit 0 only if every file passes every check. On a failure it prints the thing
+it looked for and the thing it found, so red reads as "moved", not "check
+broken".
+
+What it checks (and nothing else):
+  1. an H1 title
+  2. a `## What to do` section
+  3. a `## What you have` section
+  4. the box legend: three markers, whitespace-insensitive so a wrapped legend
+     still counts
+  5. no unprefixed commands: a fenced box whose first content line is a bare
+     `python3 ...` instead of `$ python3 ...` breaks the legend's promise
+  6. every command box has output, either in the same box or in a box after it
+     before the next `## ` heading
+
+It does not check whether the output is correct, whether the prose is any good,
+or whether the file is solvable. Those are for a reader.
+"""
+
+import re
+import sys
+
+LEGEND_MARKERS = [
+    "starts a command you type",
+    "tagged box is the target's source",
+    "the picture is a drawing",
+]
+
+FENCE = "```"
+
+# a bare shell command at the top of a box, without the `$` the legend promises
+BARE_CMD = re.compile(
+    r"^(?:python3?|pip3?|bash|sh|node|curl|wget|git|openssl|\./|cd\s|ls\s|cat\s|"
+    r"xxd\s|nmap\s|gcc\s|make\b)"
+)
+
+
+def squash(text):
+    return re.sub(r"\s+", " ", text).lower()
+
+
+def split_blocks(text):
+    """Return (plain_lines, blocks). A block is (tag, body_lines, start_line_no).
+    plain_lines keeps a placeholder per block so headings can still separate
+    them by position."""
+    lines = text.splitlines()
+    blocks, plain = [], []
+    i = 0
+    while i < len(lines):
+        if lines[i].startswith(FENCE):
+            tag = lines[i][len(FENCE):].strip()
+            start = i + 1
+            body = []
+            i += 1
+            while i < len(lines) and not lines[i].startswith(FENCE):
+                body.append(lines[i])
+                i += 1
+            blocks.append((tag, body, start))
+            plain.append("[box %d]" % (len(blocks) - 1))
+            i += 1
+            continue
+        plain.append(lines[i])
+        i += 1
+    return plain, blocks
+
+
+def classify(tag, body):
+    nonempty = [ln for ln in body if ln.strip()]
+    if not nonempty:
+        return "empty"
+    first = nonempty[0].lstrip()
+    if tag == "c":
+        return "source"
+    if first.startswith("$"):
+        return "command"
+    if BARE_CMD.match(first):
+        return "unprefixed"
+    return "output"
+
+
+def has_output_after_command(body):
+    seen_cmd = False
+    for ln in body:
+        if not ln.strip():
+            continue
+        if ln.lstrip().startswith("$"):
+            seen_cmd = True
+            continue
+        if seen_cmd:
+            return True
+    return False
+
+
+def check_file(path):
+    with open(path, "r", encoding="utf-8") as fh:
+        text = fh.read()
+
+    failures, notes = [], []
+    plain, blocks = split_blocks(text)
+    kinds = [classify(tag, body) for tag, body, _ in blocks]
+
+    title = re.search(r"^# (.+)$", text, re.M)
+    if title:
+        notes.append("h1 ok: %s" % title.group(1).strip())
+    else:
+        failures.append("h1: expected a '# Title' line, found none")
+
+    for heading in ("What to do", "What you have"):
+        if re.search(r"^##\s+%s\s*$" % re.escape(heading), text, re.M):
+            notes.append("section '%s' ok" % heading)
+        else:
+            have = [h.strip() for h in re.findall(r"^##\s+(.+)$", text, re.M)]
+            failures.append(
+                "section '%s': expected '## %s', headings found: %s"
+                % (heading, heading, have or "none")
+            )
+
+    missing = [m for m in LEGEND_MARKERS if m not in squash(text)]
+    if missing:
+        failures.append("legend: missing marker(s): %s" % "; ".join(missing))
+    else:
+        notes.append("legend ok: 3/3 markers")
+
+    for idx, (tag, body, start) in enumerate(blocks):
+        if kinds[idx] != "unprefixed":
+            continue
+        cmd = next((ln.strip() for ln in body if ln.strip()), "")
+        failures.append(
+            "box at line %d starts a command without '$': %s" % (start, cmd)
+        )
+
+    combined = split = 0
+    for idx, (tag, body, start) in enumerate(blocks):
+        if kinds[idx] != "command":
+            continue
+        cmd = next((ln.strip() for ln in body if ln.strip()), "")
+        if has_output_after_command(body):
+            combined += 1
+            continue
+        followed = False
+        for j in range(idx + 1, len(blocks)):
+            between = "\n".join(plain[start:blocks[j][2] - 1])
+            if re.search(r"^##\s+\S", between, re.M):
+                break
+            if kinds[j] == "output":
+                followed = True
+                break
+            if kinds[j] in ("command", "unprefixed"):
+                break
+        if followed:
+            split += 1
+            continue
+        failures.append("command box at line %d has no output: %s" % (start, cmd))
+
+    summary = (
+        "boxes: %d command (%d command+output in one box, %d split) / "
+        "%d unprefixed / %d output / %d source"
+        % (
+            kinds.count("command"),
+            combined,
+            split,
+            kinds.count("unprefixed"),
+            kinds.count("output"),
+            kinds.count("source"),
+        )
+    )
+    return failures, notes, summary
+
+
+def main(argv):
+    if len(argv) < 2:
+        print("usage: python3 check_shape.py file.md [file.md ...]")
+        return 2
+
+    bad = 0
+    for path in argv[1:]:
+        print("== %s" % path)
+        try:
+            failures, notes, summary = check_file(path)
+        except OSError as exc:
+            print("FAIL could not read: %s" % exc)
+            bad += 1
+            continue
+        for n in notes:
+            print("ok   %s" % n)
+        print("     %s" % summary)
+        for f in failures:
+            print("FAIL %s" % f)
+        if failures:
+            bad += 1
+            print("RED  %d problem(s)" % len(failures))
+        else:
+            print("GREEN")
+
+    print()
+    print("%d file(s), %d red" % (len(argv) - 1, bad))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
