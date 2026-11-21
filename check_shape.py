@@ -104,6 +104,18 @@ def check_file(path):
     failures, notes = [], []
     plain, blocks = split_blocks(text)
     kinds = [classify(tag, body) for tag, body, _ in blocks]
+    # index of each block's placeholder inside `plain`. Slicing `plain` with the
+    # raw file line number is wrong: one block is one entry there, so the slice
+    # lands somewhere else entirely and a heading from elsewhere looks like a
+    # heading between two boxes. That bug read as a missing output for a file
+    # whose output was one box away, and no file ever passed this branch.
+    pos = [i for i, ln in enumerate(plain)
+           if ln.startswith("[box ") and ln.endswith("]")]
+    # if a box's own content ever contains a line that looks like a placeholder,
+    # pos would be longer than blocks and every index after it would be off by
+    # one. Refuse to guess instead.
+    assert len(pos) == len(blocks), "placeholder count %d != block count %d" % (
+        len(pos), len(blocks))
 
     title = re.search(r"^# (.+)$", text, re.M)
     if title:
@@ -145,7 +157,7 @@ def check_file(path):
             continue
         followed = False
         for j in range(idx + 1, len(blocks)):
-            between = "\n".join(plain[start:blocks[j][2] - 1])
+            between = "\n".join(plain[pos[idx] + 1:pos[j]])
             if re.search(r"^##\s+\S", between, re.M):
                 break
             if kinds[j] == "output":

@@ -8,12 +8,11 @@ the run and stays testimony, see step 4.
 
 ## What to do
 
-```
-python3 solvers/s6c48.py
-```
+- Run `python3 solvers/s6c48.py` from the repo root. One file, stdlib only, about
+  ten minutes.
 
-One command, stdlib only, about ten minutes. The number is not a guess: the run
-prints its own seconds, and on a quiet one-core box on 2026-11-08 it printed
+The run prints its own seconds, so the time is not a guess: on a quiet one-core
+box on 2026-11-08 it printed
 `[PASS] S6C48 ... (594.7s)`. Budget a quarter of an hour if your box is busy,
 because the same case has taken 2281.0s on mine while something else was
 compiling; `verify.py`'s own cap for a case is 3600s for that reason. Most of the
@@ -30,6 +29,9 @@ sense, because this one exists for the part S6C47 got to skip.
 
 Budget: 768-bit modulus, 96,884 oracle questions, 736 rounds, about eight
 minutes of wall clock.
+
+`$` starts a command you type. Unmarked lines under it are the machine's output.
+A `c`-tagged box is the target's source quoted. The picture is a drawing.
 
 ## What you have
 
@@ -85,7 +87,7 @@ paper calls that step 2b. It is the difference between ten minutes and never.
 ## Reproduce this
 
 ```
-python3 solvers/s6c48.py
+$ python3 solvers/s6c48.py
 ```
 
 Expected output, all lines, from a run on 2026-10-31:
