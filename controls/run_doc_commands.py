@@ -16,7 +16,14 @@ How a block is read:
   * the command continues while a heredoc delimiter has not appeared, or while
     the double-quote count is odd (a `python3 -c "` that spans lines);
   * the lines after it until the next `$ ` or the fence end are the expected
-    output, compared line for line after trailing whitespace is stripped.
+    output, compared line for line after trailing whitespace is stripped;
+  * each `$ ` line is its own process, so a box whose later lines need an
+    earlier `cd` to persist (a shell session, not one command) is outside what
+    this runner can cover. Measured 2026-11-21: `$ cd /tmp` then `$ pwd` prints
+    the scratch dir, not /tmp, so the second line fails. No file in FILES is
+    shaped that way, and a bare `cd` line would already show up red because an
+    empty expected output never matches. The pwn repo's two case files are
+    shaped that way, which is why they are not in this list.
 
 Declaration before rows: EXPECTED names how many blocks each file must contain.
 A block dropped from a file therefore lowers the parsed count and the run goes
