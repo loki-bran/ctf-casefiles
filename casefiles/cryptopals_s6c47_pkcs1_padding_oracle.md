@@ -1,4 +1,4 @@
-# Cryptopals Set 6, Challenge 47 — Bleichenbacher's PKCS#1 v1.5 padding oracle
+# S6C47: a server that answers one yes/no about any ciphertext you hand it
 
 **Status:** SOLVED, reproducible.
 **Solver:** `solvers/s6c47.py`
@@ -6,19 +6,25 @@
 
 ## What to do
 
-```
-python3 solvers/s6c47.py
-```
+- Run `python3 solvers/s6c47.py` from the repo root. Stdlib only, about a
+  minute a run, and most of that minute is the early search for the first
+  accepted ciphertext.
+- Then read the two printed hex blocks, the three question-count lines, and the
+  seven `match=` lines, and decide for yourself which line would still be true
+  if the oracle had answered at random.
 
-One command, stdlib only, about 40 seconds (the early search for the first
-`good` ciphertext is most of it). Then read the two printed hex blocks and the
-seven `match=` lines, and decide for yourself which line would still be true if
-the oracle had answered at random.
+Budget: a 256-bit modulus, 193,948 oracle questions, about a minute of wall
+clock. That total splits in two, and the solver prints the split: the first
+accepted ciphertext costs 162,525 of the questions, and the exact recovery costs
+the other 31,423, spread over 223 rounds. The old page called the first search
+~193,000, which is the whole run, not the first search; step 3 is where the split
+is read.
 
-Budget: 256-bit modulus, ~194,000 oracle questions, 40 seconds of wall clock.
-The first accepted ciphertext costs ~193,000 of those questions and the exact
-recovery costs 223 rounds. That split is the thing to notice, and step 2 explains
-why it exists.
+You need Python 3.8 or newer, standard library only. Nothing to install, no data
+files. Run every command from the repo root.
+
+`$` starts a command you type. Unmarked lines under it are the machine's output.
+A `c`-tagged box is the target's source quoted. The picture is a drawing.
 
 ## What you have
 
@@ -71,13 +77,11 @@ before you ever ask the server.
 
 ## Reproduce this
 
-```
-python3 solvers/s6c47.py
-```
+Expected output, all lines, from two consecutive runs that diffed identical
+(`2026-11-21` re-run, with the three question-count lines the solver now prints):
 
-Expected output, all lines, from two consecutive runs on 2026-10-31 that
-diffed identical:
 ```
+$ python3 solvers/s6c47.py
 modulus bit length                 256
 public exponent                    3
 padded block                       00020c31567ba0c5ea10355a7fa4c9ee14395e83006b69636b2069742c204343
@@ -86,6 +90,9 @@ oracle says the real ciphertext is padded match=True
 recovered block                    00020c31567ba0c5ea10355a7fa4c9ee14395e83006b69636b2069742c204343
 rounds                             223
 oracle calls                       193948
+first accepted s                   183386
+first search questions             162525
+recovery questions                 31423
 
 attack converged on one integer     match=True
 recovered block is byte-exact       match=True
@@ -97,8 +104,9 @@ second run is identical             match=True
 7 passed, 0 failed
 ```
 
-The first run took 37 seconds on the machine I measured it on. Almost all of
-that is the initial `s` search; the other 223 rounds are seconds.
+The run took 55 seconds on the machine I measured it on. The split lines say
+where it goes: 162,525 questions in the first search, 31,423 in the 223 rounds
+after it.
 
 The `padded block` and `recovered block` lines are the whole result: same 32
 bytes, and the same tail appears in both: `00` (the padding separator) then
@@ -135,13 +143,16 @@ the result, and a reader should be able to point at the one they do not trust.
    `r` is not zero. Feed the answer through steps 3 and 4 (the `narrow` function
    in the solver) instead of clamping it, and the interval survives.
 
-3. **Why that first search is so expensive and the rest is not.** For a random
-   `s` in the right range the chance the server says "padded" is about 1 in
-   65,536, so the first hit arrives after tens of thousands of questions. That is
-   the 193,948 above. After it, you have one interval and every later `s` is
-   computed to be worth asking (step 2b of Bleichenbacher's paper), so the
-   *exact* recovery costs 223 rounds. Random guessing is expensive; informed
-   guessing is nearly free.
+3. **Why that first search is so expensive and the rest is not.** The padding
+   window `[2B, 3B−1]` is `B = 2^240` wide against a 256-bit modulus, so a random
+   `s` lands the scaled plaintext inside it with probability `B/n = 2^-16`, about
+   1 in 65,536. One draw above took 162,525 questions, above that average but
+   inside the spread of a hit that rare. After it you have one interval, and
+   every later `s` is computed to be worth asking (step 2b of Bleichenbacher's
+   paper), so the *exact* recovery costs only the other 31,423 questions, spread
+   over 223 rounds. Random guessing is expensive; informed guessing is nearly
+   free. Those two numbers are the `first search questions` and `recovery
+   questions` lines printed under `oracle calls`, and they sum to it.
 
 4. **Turn each yes into an interval set.** `m·s ∈ [a·s, b·s]` (from the interval
    you already have) and `m·s ∈ [2B + r·n, 3B−1 + r·n]` (from the yes). Their
@@ -224,9 +235,10 @@ shrinks per round?
   error as above, named twice because it is the one that costs a reader the most
   time: the interval is `[(2B + r·n)/s, (3B−1 + r·n)/s]`, and `r` is usually not
   0.
-- **A 36-second run is the honest cost, not a bug.** The first accepted
-  ciphertext is most of it. I left it in rather than cheat by starting `s` near
-  the answer, because the expensive part is the lesson.
+- **A ~55-second run is the honest cost, not a bug.** The first accepted
+  ciphertext is most of it (162,525 questions of 193,948). I left it in rather
+  than cheat by starting `s` near the answer, because the expensive part is the
+  lesson.
 
 ## Reader log
 

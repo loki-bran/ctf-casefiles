@@ -140,17 +140,33 @@ def narrow(M, s, n, lo0, hi0):
 
 
 def attack(n, e, ct, oracle, max_rounds=20000):
-    """Bleichenbacher's algorithm. Returns (m, rounds, ok)."""
+    """Bleichenbacher's algorithm.
+
+    Returns (m, rounds, ok, first_s, first_calls, total_calls). The calls are
+    counted inside this function, not read from the oracle, so the split is the
+    attack's own arithmetic: how many questions it spent finding the first
+    accepted ciphertext, and how many it spent turning that into the message.
+    The page used to state that split without printing it.
+    """
+    calls = 0
+
+    def ask(c):
+        nonlocal calls
+        calls += 1
+        return oracle(c)
+
     k = (n.bit_length() + 7) // 8
     B = 1 << (8 * (k - 2))
     lo0, hi0 = 2 * B, 3 * B - 1
 
     # Step 2a: first s that makes the ciphertext look padded.
     s = ceil_div(n, 3 * B)
-    while not oracle((pow(s, e, n) * ct) % n):
+    while not ask((pow(s, e, n) * ct) % n):
         s += 1
         if s > hi0:
-            return None, 0, False
+            return None, 0, False, None, calls, calls
+    first_s = s
+    first_calls = calls
     # Step 3/4 with that s. Do NOT clamp the answer to [2B, 3B-1] here: the
     # window the accepted s proves is m*s in [2B + r*n, 3B-1 + r*n], and for
     # these s the useful r is not 0. My first version intersected with the
@@ -161,7 +177,7 @@ def attack(n, e, ct, oracle, max_rounds=20000):
         if len(M) > 1:
             # Step 2c: several intervals left, walk s up one at a time.
             s += 1
-            while not oracle((pow(s, e, n) * ct) % n):
+            while not ask((pow(s, e, n) * ct) % n):
                 s += 1
         else:
             # Step 2b: one interval, compute the smallest s worth asking about.
@@ -173,21 +189,21 @@ def attack(n, e, ct, oracle, max_rounds=20000):
                 s_high = (hi0 + r * n) // a
                 s = s_low
                 while s <= s_high:
-                    if oracle((pow(s, e, n) * ct) % n):
+                    if ask((pow(s, e, n) * ct) % n):
                         found = True
                         break
                     s += 1
                 if not found:
                     r += 1
                 if s > hi0 * 1000:
-                    return None, round_no, False
+                    return None, round_no, False, first_s, first_calls, calls
 
         M = narrow(M, s, n, lo0, hi0)
         if not M:
-            return None, round_no, False
+            return None, round_no, False, first_s, first_calls, calls
         if len(M) == 1 and M[0][0] == M[0][1]:
-            return M[0][0], round_no + 1, True
-    return None, max_rounds, False
+            return M[0][0], round_no + 1, True, first_s, first_calls, calls
+    return None, max_rounds, False, first_s, first_calls, calls
 
 
 CHECKS = []
@@ -200,9 +216,7 @@ def check(label, ok, note=""):
 
 
 def run(n, d, ct, k):
-    CALLS[0] = 0
-    m, rounds, ok = attack(n, E, ct, lambda c: make_oracle(n, d, k)(c))
-    return m, rounds, ok, CALLS[0]
+    return attack(n, E, ct, make_oracle(n, d, k))
 
 
 def main():
@@ -219,12 +233,15 @@ def main():
 
     oracle = make_oracle(n, d, k)
     check("oracle says the real ciphertext is padded", oracle(ct))
-    recovered, rounds, ok, calls = run(n, d, ct, k)
+    recovered, rounds, ok, first_s, first_calls, calls = run(n, d, ct, k)
 
     got = b"" if recovered is None else recovered.to_bytes(k, "big")
     print(f"recovered block                    {got.hex()}")
     print(f"rounds                             {rounds}")
     print(f"oracle calls                       {calls}")
+    print(f"first accepted s                   {first_s}")
+    print(f"first search questions             {first_calls}")
+    print(f"recovery questions                 {calls - first_calls}")
     print()
 
     check("attack converged on one integer", ok)
@@ -239,7 +256,7 @@ def main():
     # proves nothing about the attack. The control has to land inside the legal
     # window and still be wrong. Both halves are printed, and the full hex.
     B = 1 << (8 * (k - 2))
-    naive, nrounds, nok = attack(n, E, ct, lambda c: True, max_rounds=400)
+    naive, nrounds, nok, _, _, _ = attack(n, E, ct, lambda c: True, max_rounds=400)
     naive_bytes = b"" if naive is None else naive.to_bytes(k, "big")
     check("always-yes oracle does not recover it", naive_bytes != block,
           f"returned {naive_bytes.hex()} after {nrounds} rounds")
@@ -248,7 +265,7 @@ def main():
           f"2B <= x < 3B on {k} bytes")
 
     # Control 2: determinism. Same key, same run, same bytes.
-    again, a_rounds, a_ok, a_calls = run(n, d, ct, k)
+    again, a_rounds, a_ok, _, _, _ = run(n, d, ct, k)
     check("second run is identical", again == recovered and a_rounds == rounds)
 
     print()
