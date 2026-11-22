@@ -27,8 +27,9 @@ first (`solvers/s6c47.py`, about 40 seconds). Same attack, 256-bit modulus, and
 it finishes before you can find your coffee. Come back here when the shape makes
 sense, because this one exists for the part S6C47 got to skip.
 
-Budget: 768-bit modulus, 96,884 oracle questions, 736 rounds, about eight
-minutes of wall clock.
+Budget: 768-bit modulus, 96,884 oracle questions, 736 rounds, about ten
+minutes of wall clock (11m30s on 2026-11-22, 594.7s on a quieter box; the
+seconds move with the machine, the printed bytes do not).
 
 `$` starts a command you type. Unmarked lines under it are the machine's output.
 A `c`-tagged box is the target's source quoted. The picture is a drawing.
@@ -90,7 +91,8 @@ paper calls that step 2b. It is the difference between ten minutes and never.
 $ python3 solvers/s6c48.py
 ```
 
-Expected output, all lines, from a run on 2026-10-31:
+Expected output, all lines, from a run on 2026-10-31 and reproduced byte for
+byte on 2026-11-22:
 ```
 modulus bit length                 768
 modulus bytes                      96
@@ -276,8 +278,10 @@ one pass, and say what property of the input that line is relying on.
   `interval set emptied at round None` because the loop ran out of rounds
   instead of emptying. Fixed to say which of the two happened, since those are
   different failures.
-- **Eight minutes is the honest cost.** The first accepted `s` is ~96,000 of the
-  96,884 questions. I left it in rather than cheat by starting `s` near the
+- **Ten minutes is the honest cost.** Measured 11m30s on 2026-11-22 and 594.7s
+  on a quieter box; the printed bytes were identical in both runs, so the cost
+  is the machine's and the result is not. The first accepted `s` is ~96,000 of
+  the 96,884 questions. I left it in rather than cheat by starting `s` near the
   answer.
 
 ## Reader log

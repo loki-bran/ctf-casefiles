@@ -8,7 +8,7 @@ Scope today: the nine converted Crypto rooms (1, 2, 3, 4, 5, 6, 7, 8, 9) and
 Cryptopals S1C6, S2C12, S3C17, S3C18, S3C19, S3C20, S3C21, S3C22, S3C23, S3C24,
 S3C25, S4C25, S4C26, S4C27, S4C28, S5C34, S5C35, S5C36, S5C37, S5C38, S5C40,
 S6C41, S6C42, S6C43, S6C44,
-S6C45, S6C46, S7C49 and S7C56. The suite in verify.py runs solvers; this runs the case file
+S6C45, S6C46, S6C48, S7C49 and S7C56. The suite in verify.py runs solvers; this runs the case file
 itself, which is a different claim. A file can be green in the suite and still show output no command produces.
 
 How a block is read:
@@ -17,6 +17,9 @@ How a block is read:
     the double-quote count is odd (a `python3 -c "` that spans lines);
   * the lines after it until the next `$ ` or the fence end are the expected
     output, compared line for line after trailing whitespace is stripped;
+  * when that box holds no output (the split layout check_shape.py prints), the
+    next output-only fence is the expected output, and a `## ` heading between
+    the two stops the pairing;
   * each `$ ` line is its own process, so a box whose later lines need an
     earlier `cd` to persist (a shell session, not one command) is outside what
     this runner can cover. Measured 2026-11-21: `$ cd /tmp` then `$ pwd` prints
@@ -36,6 +39,18 @@ import re
 import subprocess
 import sys
 import tempfile
+
+# check_shape.py owns "what is a command box": importing its classifier keeps one
+# definition of the layout instead of two that could drift apart and disagree
+# about the same file.
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+try:
+    import check_shape
+except Exception as exc:  # a missing sibling is a broken room, not a green run
+    print("FAIL cannot import check_shape.py from %s: %s" % (ROOT, exc))
+    sys.exit(2)
 
 FILES = {
     "casefiles/crypto_01_base64.md": 4,
@@ -78,6 +93,7 @@ FILES = {
     "casefiles/cryptopals_s6c45_dsa_parameter_tampering.md": 8,
     "casefiles/cryptopals_s6c46_rsa_parity_oracle.md": 8,
     "casefiles/cryptopals_s6c47_pkcs1_padding_oracle.md": 1,
+    "casefiles/cryptopals_s6c48_bleichenbacher_complete.md": 1,
 }
 
 # One file compiles and runs a C rebuild, which is minutes rather than seconds on a
@@ -91,6 +107,13 @@ TIMEOUTS = {
     # One S3C20 block runs the full column sweep, about a minute here, so the
     # ceiling is raised rather than letting a slower machine time out.
     "casefiles/cryptopals_s3c20_fixed_nonce_ctr_crib_drag.md": 300,
+    # S6C48's one block runs the whole attack four times (the attack, the
+    # always-yes control, the collapse control, the 64-way split) plus a second
+    # run for determinism. The solver's own docstring records 594.7s on the box
+    # that wrote it and 691s on a reader's, and the case file already tells the
+    # reader it takes about ten minutes. The ceiling is generous on purpose: a
+    # timeout here would be a false red, and the file prints that one command.
+    "casefiles/cryptopals_s6c48_bleichenbacher_complete.md": 1200,
 }
 
 FENCE = re.compile(r"```(\w*)\n(.*?)```", re.S)
@@ -98,11 +121,52 @@ HEREDOC = re.compile(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?")
 TIMEOUT = 120
 
 
+def trim(lines):
+    while lines and not lines[0]:
+        lines.pop(0)
+    while lines and not lines[-1]:
+        lines.pop()
+    return lines
+
+
+def pair_split(plain, boxes, kinds, pos, idx):
+    """The output-only fence after the command box `idx`, if the file is split.
+
+    The pairing stops at the next `## ` heading and at the next command box,
+    the same two rules check_shape.py applies when it decides a file's layout,
+    so the two tools read one file the same way. Returns [] when nothing pairs.
+    """
+    for j in range(idx + 1, len(boxes)):
+        between = "\n".join(plain[pos[idx] + 1:pos[j]])
+        if re.search(r"^##\s+\S", between, re.M):
+            return []
+        if kinds[j] in ("command", "unprefixed"):
+            return []
+        if kinds[j] == "output":
+            return trim([ln.rstrip() for ln in boxes[j][1]])
+    return []
+
+
 def parse_blocks(text):
-    """Return [(command, [expected lines])] from every fence that contains a `$ ` line."""
+    """Return [(command, [expected lines])] from every fence that contains a `$ ` line.
+
+    Two layouts exist in the files and both are read: a command and its output
+    in one box, or a command box with the output in an output-only fence after
+    it. check_shape.py classifies the boxes and prints which layout each file
+    uses; this function imports that same classifier instead of keeping a
+    second opinion about what a box is.
+    """
+    plain, boxes = check_shape.split_blocks(text)
+    kinds = [check_shape.classify(tag, body) for tag, body, _ in boxes]
+    pos = [i for i, ln in enumerate(plain) if ln.startswith("[box ")]
+    assert len(pos) == len(boxes), "placeholder count %d != block count %d" % (
+        len(pos), len(boxes))
+
     blocks = []
-    for m in FENCE.finditer(text):
-        lines = m.group(2).splitlines()
+    for idx, (tag, body, _start) in enumerate(boxes):
+        if kinds[idx] != "command":
+            continue
+        lines = body
         i = 0
         while i < len(lines):
             line = lines[i]
@@ -127,10 +191,9 @@ def parse_blocks(text):
             while i < len(lines) and not lines[i].strip().startswith("$ "):
                 expected.append(lines[i].rstrip())
                 i += 1
-            while expected and not expected[0]:
-                expected.pop(0)
-            while expected and not expected[-1]:
-                expected.pop()
+            trim(expected)
+            if not expected:
+                expected = pair_split(plain, boxes, kinds, pos, idx)
             blocks.append(("\n".join(cmd), expected))
     return blocks
 
@@ -170,8 +233,22 @@ def main() -> int:
     if probe and matches(["hi"], ["ho"]):
         print("FAIL self-control: comparator calls 'hi' and 'ho' equal. Not evidence.")
         controls_ok = False
+
+    # same question for the split layout: a command box, prose between, then an
+    # output-only fence must pair; and the same shape with a `## ` heading
+    # between must NOT pair, or the look-ahead would swallow the next section's
+    # box and a wrong number would read as the expected output.
+    split = parse_blocks("```\n$ echo hi\n```\n\ntext\n```\nhi\n```\n")
+    if not split or not matches(split[0][1], ["hi"]):
+        print("FAIL self-control: split layout (command box, then output box) does not pair.")
+        controls_ok = False
+    headed = parse_blocks("```\n$ echo hi\n```\n\n## Next\n\n```\nhi\n```\n")
+    if headed and headed[0][1]:
+        print("FAIL self-control: a heading did not stop the split look-ahead.")
+        controls_ok = False
     if controls_ok:
-        print("self-control: a block with wrong output goes red; a block that parses does not")
+        print("self-control: both layouts pair, a heading stops the look-ahead, "
+              "wrong output goes red")
 
     declared = sum(FILES.values())
     parsed = 0
