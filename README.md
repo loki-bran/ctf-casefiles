@@ -150,19 +150,32 @@ open as sets of typed steps too, and S3C24 and S4C27 the same day, S5C36 and
 S5C37 on 2026-11-17, S5C38 on 2026-11-18, S5C39 later the same day, S6C41
 the day after, S6C42 the same day as that one, S6C43 the day after that, and
 S6C44 and S6C45 on 2026-11-19.
-It reads every `$` block in the thirty-eight files, runs it, and compares
+It reads every `$` block in the forty-one files, runs it, and compares
 the machine's lines to the
 file's lines line for line. It carries a declared count
 per file and refuses the receipt line when the number of blocks it parsed
 disagrees with it, so a block dropped from a file makes the run red instead of
-quietly running 23. It carries two self-controls: a block with wrong output must
-go red, and a declared count that disagrees with what it parsed must go red. The
+quietly running 23.
+
+Two layouts exist in the case files and the runner reads both: a command with its
+output in the same box, or a command box with the output in the box after it.
+Only the first was ever true. The parser walked each fence for a `$ ` line and took
+the rest of that fence as the expected output, so a split-layout file parsed as a
+command with no output: S6C48 became the first split-layout file declared here,
+and a correct file would have gone red with the red reading as the file's fault.
+The pair is now made by `check_shape.py`'s own box classifier, which the runner
+imports rather than copying, and it stops at a `## ` heading or at the next
+command box, the same two rules that tool uses to decide a file's layout. It
+carries three self-controls, printed before any file runs: a block with wrong
+output must go red, a declared count that disagrees with what it parsed must go
+red, and a split shape must pair while the same shape with a heading between the
+boxes must not. The
 first run went red on my own wrong declaration for one file (I wrote 3, the file
 has 4), which is the case that check exists to catch. On 2026-11-12 I ran it
 against a block whose expected `44` I had changed to `43`, and it printed `RED`
 with the command named.
 
-The thirty-eight files are run from the repo root, the way a reader types them, inside a
+The forty-one files are run from the repo root, the way a reader types them, inside a
 throwaway directory that symlinks `solvers/` and `data/` and nothing else, so a
 block that writes still writes into the throwaway. Room 2 is what that needed: its
 first two steps are `ls -1 data/vigenere_room` and `cat data/vigenere_room/info.txt`,
@@ -311,7 +324,10 @@ are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day, S5C36 the same evening. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Latest, 2026-11-21b (S6C48 gets the legend, and the gate that grades the shape was reading the wrong lines): two things landed and one of them is my own defect. `casefiles/cryptopals_s6c48_bleichenbacher_complete.md` now opens the way the standard says: `## What to do` names the command in a bullet instead of a bare box, the legend sits in the same words as every other file, and the run block in `## Reproduce this` starts with `$`, so `python3 check_shape.py` prints GREEN on it. What is **not** claimed: its block is not declared in `controls/run_doc_commands.py` yet and its pasted expected output has not been re-run at this tree (the paste is from the 2026-10-31 run), so nothing here says its bytes are current. Re-running that block is the next door, and it takes about ten minutes on a quiet box.
+Latest, 2026-11-22 (S6C48 into the control, and the runner was reading one layout): `casefiles/cryptopals_s6c48_bleichenbacher_complete.md` gets its one `$` block declared in `controls/run_doc_commands.py`, and its pasted output stops being a 2026-10-31 memory: the same 23 lines printed byte for byte on 2026-11-22 in 11m30s, and the `verify.py` run below printed them again at 666.7s. The file's budget line said eight minutes; the runs say ten, and it now says ten with both measurements beside it (`594.7s` on a quieter box, `11m30s` here), because the seconds belong to the machine and the bytes do not.
+The finding is the runner, not the file. Its docstring described one layout and meant it: the lines after the `$ ` to the fence end are the expected output. `check_shape.py` describes two and checks both. The runner never learned the second, so a split-layout file parsed as a command with no output. No declared file used that layout until S6C48, so nothing had failed on it, and the failure that was waiting was the worst kind: a correct file going red, and the red reading as the file's fault. The fix is one definition instead of two, which is why `controls/run_doc_commands.py` now imports `check_shape.py`'s box classifier and pairs the next output-only fence, stopping at a `## ` heading or at the next command box. It has three self-controls instead of two, and the third is a pair: the split shape must pair, and the same shape with a heading between the boxes must not, so the look-ahead can be seen refusing. S6C48's ceiling is 1200s in `TIMEOUTS` because its single command runs the attack four times plus a second run for determinism; the numbers behind that ceiling are in the solver docstring (594.7s and 691s) and in this entry.
+Cold anonymous clone of `b73bfe3` (branch main, https, no credentials, clean tree; the control and the suite do not read `README.md`, so this prose cannot move those lines): `blocks: 271 declared, 271 parsed, 271 run, 271 matched, 0 bad` and `doccmd: files=41 declared=271 parsed=271 run=271 matched=271 output_sha=a30265f5ceb28c07`, 24m0.6s on the clone; the same control on my own tree took 24m13.0s and printed the same digest, which is the only reason the two numbers are allowed to be compared. `python3 verify.py s6c48 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=b73bfe3 src=git prog=a7616299b36436a4 data=f32786791e7e74bb prose=e9b9b2916859eae8 cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=593fbe4bb2685dc7`; `prog=` is the same hash as the `f77c28e` entry below because no solver was touched in this commit, which is checkable by looking at the commit rather than by trusting the line. **No full 41-case run was done at this tree.** Shape counts, printed by the snippet above rather than remembered, are unchanged at **43 whole, 6 half, 1 bare; of the 43 the suite runs 34**: S6C48 took the legend in `09bb9bc` and so left the half set before this commit. `python3 check_shape.py casefiles/*.md` at this commit: 34 GREEN, 24 RED, the same verdicts as `09bb9bc`, because the file change here was prose and provenance and the control is not something check_shape looks at.
+Earlier, 2026-11-21b (S6C48 gets the legend, and the gate that grades the shape was reading the wrong lines): two things landed and one of them is my own defect. `casefiles/cryptopals_s6c48_bleichenbacher_complete.md` now opens the way the standard says: `## What to do` names the command in a bullet instead of a bare box, the legend sits in the same words as every other file, and the run block in `## Reproduce this` starts with `$`, so `python3 check_shape.py` prints GREEN on it. What is **not** claimed: its block is not declared in `controls/run_doc_commands.py` yet and its pasted expected output has not been re-run at this tree (the paste is from the 2026-10-31 run), so nothing here says its bytes are current. Re-running that block is the next door, and it takes about ten minutes on a quiet box.
 The other half is `check_shape.py`. Its docstring has said since 11-20 that a command box counts when its output is either in the same box **or in the box after it**, and that second branch flattened the file to a list of one placeholder per box and then sliced it with raw file line numbers, so it read a region somewhere further down, found a heading there, decided the two boxes were separated by a section, and failed the file. In this set no green file has ever used that layout: the only split-layout files were `s7c54` and `s7c55`, both red for unrelated reasons. S6C48 is the first file to pass through the branch, and it only passed after the slice was replaced with the placeholder positions. Both directions are now a fixture instead of a sentence: `split_ok.md` (a `$` box, one line of prose, an output box) prints GREEN with `1 split`, and `split_bad.md` (a heading between the two boxes) prints RED with `command box at line 13 has no output: $ echo hi`. Over all 58 files the verdicts moved from 33 green / 25 red (`b2a5d6d`) to 34 / 24, and a diff of the two scripts' output shows exactly one verdict changed and no green turned red.
 Same commit, the README's own typed sentence under the snippet said "forty-one of fifty" while the pasted line directly above it printed 42. It now repeats the pasted line and nothing else: 43 carry the whole shape, the suite runs 34 of those, 7 are left (six Cryptopals files with `## What to do` and no legend, and `crypto_10_hash_FINAL.md` with neither; the six, in the snippet's own order: `s7c50`, `s7c51`, `s7c52`, `s7c53`, `s7c54`, `s7c55`).
 
