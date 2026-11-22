@@ -637,6 +637,8 @@ CASES = [
             "  MAC run 2      : 296b8d7cb78a243dda4d0a61d33bbdd1  == published: True",
             "  tail has no line terminator (stays inside the // comment): True",
             "  shipped tail          : no 0x0a, so allowing 0x0a changes nothing",
+            "  s xor D(that)                          : b0df933be68f57f7fcdca004e21bd5a6  == forced block: True",
+            "  D(that) xor first block                : 00000000000000000000000000000000  is the zero IV: True",
             "  forced block          : 678eca4a388435a68e768a34339e0a22  contains 0x0a: True",
             "  MAC                   : 296b8d7cb78a243dda4d0a61d33bbdd1  == published: True",
         ],

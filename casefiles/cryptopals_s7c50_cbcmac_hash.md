@@ -1,28 +1,31 @@
-# Cryptopals Set 7, Challenge 50 — Hashing with CBC-MAC
+# S7C50: the MAC matches and the file still runs
 
 **Status:** SOLVED, reproducible.
 **Solver:** `solvers/s7c50.py`
-**Date:** 2026-11-01
+**Date:** 2026-11-01, derivation printed 2026-11-22.
 
 ## What to do
 
-```
-pip install pycryptodome
-python3 solvers/s7c50.py
-```
+About ten minutes of reading. The computer part is under a second of CPU and
+four AES calls per MAC. Then do one thing the solver cannot do for itself: run
+the forged file in `node` and watch it alert. A MAC that matches is the
+cryptography; a file that runs is the challenge. Step 4 is that check.
 
-Two seconds, no search, no brute force: four AES calls per MAC. Then do one
-thing the solver cannot do for itself: load the forged file in a browser or in
-`node` and watch it alert. A MAC that matches is the cryptography; a file that
-runs is the challenge. Step 4 is that check.
+You need Python 3 and pycryptodome (`pip install pycryptodome`), and `node` for
+steps 4 and 6. No build step, no network.
 
 Budget: under a second of CPU. If you find yourself looping over anything, you
 have taken a wrong turn.
 
+`$` starts a command you type. Unmarked lines under it are the machine's
+output. A `c`-tagged box is the target's source quoted. The picture is a
+drawing.
+
 ## What you have
 
 - `solvers/s7c50.py`, one file. **For:** printing which padding rule reproduces
-  the published hash, the splice that fails, and the forgery's MAC on two runs.
+  the published hash, the splice that fails, the forgery's MAC on two runs, and
+  the derivation's operands one at a time.
 - The published hash `296b8d7cb78a243dda4d0a61d33bbdd1` and the key
   `YELLOW SUBMARINE`. **For:** checking your own run against the challenge page
   instead of against me. The key is public in this challenge, and that is not an
@@ -32,6 +35,8 @@ have taken a wrong turn.
   whose chain states you can compute on your own.
 - `forge()`. **For:** returning the forged bytes so you can write them to a file
   and run them, instead of trusting a hex string on a screen.
+- `derivation()`. **For:** the six numbers in `## Why it works`, printed on
+  their own so you can diff them against the run in step 1.
 - `chain(msg)`. **For:** the one primitive in this case. It refuses messages that
   are not a whole number of blocks, because in this attack the block boundary is
   the thing you are exploiting.
@@ -66,15 +71,12 @@ forgery (2 blocks + 1 block + the padding block):
   X sits inside a // comment that runs to end of file, so the file still parses.
 ```
 
-## Reproduce this
+## Steps
 
-**Step 1.** Run it.
-
-```
-python3 solvers/s7c50.py
-```
+### 1. One run prints the whole case
 
 ```
+$ python3 solvers/s7c50.py
 victim         : 28 bytes, PKCS#7 adds 4 -> 32 bytes
 
 which padding rule reproduces the published hash
@@ -98,21 +100,42 @@ the forgery
 
 Both runs equal the published hash. The file is 48 bytes of valid
 JavaScript: the forged bytes sit inside a // comment that runs to EOF.
+
+derivation operand by operand
+  s, chain state after the 32-byte prefix : 8ae415cc82ff5144cc9e45e8143f9062
+  D(published)                           : f2236f15f3ab516b5e1c7cc50516e98e
+  D(published) xor 0x10*16               : e2337f05e3bb417b4e0c6cd51506f99e
+  D(that)                                : 3a3b86f7647006b33042e5ecf62445c4
+  s xor D(that)                          : b0df933be68f57f7fcdca004e21bd5a6  == forced block: True
+
+unwinding the victim's MAC
+  D(mac) xor second block                : 93504f619bca2554793547cf0112ed8a
+  D(that) xor first block                : 00000000000000000000000000000000  is the zero IV: True
+
+exercise: the 0x0a check is load-bearing
+  shipped tail          : no 0x0a, so allowing 0x0a changes nothing
+  searched prefix       : alert('Yaaaaaaaaaaaaaaaaaaa');//
+  forced block          : 678eca4a388435a68e768a34339e0a22  contains 0x0a: True
+  MAC                   : 296b8d7cb78a243dda4d0a61d33bbdd1  == published: True
 ```
 
-**Step 2.** Read the padding table. Before you can forge anything you have to
-know how the checker pads, and the challenge does not say. All three common
-rules give a different 32-byte message, and only PKCS#7 reproduces the published
-hash. That is the whole test: the published hash is what tells you the rule, and
-you cannot guess it, because two of the three guesses are wrong.
+Every number later in this file came out of that box. Nothing is typed from
+memory.
 
-**Step 3.** The wrong move. The move that looks right is to glue the new snippet
-onto the padded victim, on the theory that the MAC is a starting point for the
-next blocks. It is not, and the solver prints it failing above:
+### 2. Read the padding table
 
-```
-naive splice MAC : dc547889e35ad4b981507c9ec9db577f  == published: False
-```
+Before you can forge anything you have to know how the checker pads, and the
+challenge does not say. All three common rules give a different 32-byte
+message, and only PKCS#7 reproduces the published hash. That is the whole test:
+the published hash is what tells you the rule, and you cannot guess it, because
+two of the three guesses are wrong.
+
+### 3. The wrong move
+
+The move that looks right is to glue the new snippet onto the padded victim, on
+the theory that the MAC is a starting point for the next blocks. It is not, and
+the run above prints it failing (`naive splice MAC : dc547889...  == published:
+False`).
 
 Appending to the victim does not preserve its MAC, it *extends* it:
 `MAC(victim || snippet) = E(296b8d7c... xor first_block_of_snippet)`, and you
@@ -125,15 +148,13 @@ the chain `[ V1 ][ V2 ][ V2 pad ][mac1 xor A1][ A2 ][ A3 ]`, where the attacker'
 blocks run *after* the forged splice. Here the attacker's blocks run first and
 the forced block is last. Same arithmetic, opposite end.
 
-**Step 4.** Make it run. A matching MAC proves nothing about whether a browser
-will execute the file.
+### 4. Make it run
+
+A matching MAC proves nothing about whether a browser will execute the file.
 
 ```
-python3 -c "import sys;sys.path.insert(0,'solvers');import s7c50 as s;open('/tmp/forged.js','wb').write(s.forge()[0])"
-node -e "globalThis.alert=s=>console.log('ALERT:',s);eval(require('fs').readFileSync('/tmp/forged.js','utf8'))"
-```
-
-```
+$ python3 -c "import sys;sys.path.insert(0,'solvers');import s7c50 as s;open('/tmp/forged.js','wb').write(s.forge()[0])"
+$ node -e "globalThis.alert=s=>console.log('ALERT:',s);eval(require('fs').readFileSync('/tmp/forged.js','utf8'))"
 ALERT: Ayo, the Wu is back!
 ```
 
@@ -142,7 +163,40 @@ and the tail is binary, but it is inside `//`, and a `//` comment runs to end of
 file without needing a newline. That is the one non-obvious JavaScript fact this
 step rests on, and the solver checks it: the forced block must contain no `0x0a`
 or `0x0d`, or the comment would end early and the rest of the bytes would be
-parsed as code.
+parsed as code. The optional exercise at the bottom breaks exactly that, and you
+can watch the MAC stay right while the file stops running.
+
+### 5. Check the arithmetic
+
+`## Why it works` states a formula and states an injectivity argument. Both are
+arithmetic over AES, and both print:
+
+```
+$ python3 -c "import sys;sys.path.insert(0,'solvers');import s7c50;s7c50.derivation()"
+derivation operand by operand
+  s, chain state after the 32-byte prefix : 8ae415cc82ff5144cc9e45e8143f9062
+  D(published)                           : f2236f15f3ab516b5e1c7cc50516e98e
+  D(published) xor 0x10*16               : e2337f05e3bb417b4e0c6cd51506f99e
+  D(that)                                : 3a3b86f7647006b33042e5ecf62445c4
+  s xor D(that)                          : b0df933be68f57f7fcdca004e21bd5a6  == forced block: True
+
+unwinding the victim's MAC
+  D(mac) xor second block                : 93504f619bca2554793547cf0112ed8a
+  D(that) xor first block                : 00000000000000000000000000000000  is the zero IV: True
+```
+
+To check one of these yourself you need only AES under the public key, which
+`openssl` will do without pycryptodome. One line: encrypt the printed
+`D(published)` back up and it has to be the published MAC.
+
+```
+$ printf '\xf2\x23\x6f\x15\xf3\xab\x51\x6b\x5e\x1c\x7c\xc5\x05\x16\xe9\x8e' | openssl enc -aes-128-ecb -e -nopad -K 59454c4c4f57205355424d4152494e45 2>/dev/null | od -An -tx1 -v | tr -d ' \n'
+296b8d7cb78a243dda4d0a61d33bbdd1
+```
+
+That is the same value the solver printed, reached without pycryptodome and
+without my code: the key is the hex of `YELLOW SUBMARINE`. If your box has no
+`openssl`, skip this line; step 1 already printed the number.
 
 ## Why it works
 
@@ -161,16 +215,27 @@ E(s xor X) = D(296b8d7c...) xor 0x10*16
 ```
 
 Every term on the right is something you have, provided you have `D`, and in this
-challenge you do, because the key is printed on the page. That is the honest
-label on this case: it is a forgery that needs the key. The challenge is not
-asking you to break AES. It is asking you to notice that a CBC-MAC under a public
-key is not a hash at all — it is a keyed function whose key was just handed out,
-so the one-way property a hash is supposed to have is simply absent.
+challenge you do, because the key is printed on the page. Step 5 prints each of
+those terms in the order the formula uses them: `s`, then `D(published)`, then
+that value xored with the pad block, then its decryption, then the xor that
+lands on `b0df933b...`. If any step of the formula were wrong, one of those five
+lines would be a different hex string, and the last line's
+`== forced block: True` is the only place the chain closes.
+
+That is the honest label on this case: it is a forgery that needs the key. The
+challenge is not asking you to break AES. It is asking you to notice that a
+CBC-MAC under a public key is not a hash at all — it is a keyed function whose
+key was just handed out, so the one-way property a hash is supposed to have is
+simply absent.
 
 One consequence worth checking, because it is checkable: CBC-MAC on equal-length
 block-aligned inputs is injective. Each step is a permutation, so equal MACs
 force equal last-block inputs, and that unwinds all the way to the first block.
-So there is no collision between two 2-block messages. A collision between a
+The `unwinding` lines in step 5 are that argument run on the victim's real MAC:
+decrypt the MAC, xor out the last block, and you have the ciphertext of block 1;
+decrypt that, xor out block 1, and you are back at the zero IV. Two different
+2-block messages cannot both unwind to the zero IV with different blocks, so
+there is no collision between two 2-block messages. A collision between a
 2-block message and a longer one is what this case is, and that is why the
 forgery needs one extra block rather than a reshuffled pair.
 
@@ -221,6 +286,11 @@ rather say it is missing than dress it up.
   prefix: nothing changes; move the prefix: the forced block carries `0x0a`, the
   MAC still matches, `node` throws on the leftover quote byte), and `s7c50.py`
   prints the searched case so `verify.py` checks it.
+- The derivation and unwinding lines were added 2026-11-22, after eleven
+  conversions of this same shape: the section stated a formula nobody could
+  watch compute. Lazarro's arithmetic above already covered it from his side,
+  and his coverage is why it was possible to state the claim and then print it
+  rather than the other way round.
 - One outside read so far, above, and it was blind. The one question asked of
   every reader: the first line you stopped following.
 
@@ -231,15 +301,16 @@ bytes are still the file the verifier thinks it is. Step 4 leaned on one fact:
 the forged tail contains no line terminator, so the `//` comment runs to end of
 file. Break that fact and the MAC does not notice.
 
+Guess first: the tail is not yours to choose, it is computed from the prefix.
+So what happens if you keep the prefix and only loosen the check? Write your
+guess before you run it.
+
 Start with the version that changes nothing. The shipped tail has no `0x0a` in
 it, and the tail is a function of the prefix, so allowing `0x0a` in the check
 does not alter the file at all: there is nothing for the check to reject.
 
 ```
-python3 solvers/s7c50.py
-```
-
-```
+$ python3 -c "import sys;sys.path.insert(0,'solvers');import s7c50;s7c50.exercise()"
 exercise: the 0x0a check is load-bearing
   shipped tail          : no 0x0a, so allowing 0x0a changes nothing
   searched prefix       : alert('Yaaaaaaaaaaaaaaaaaaa');//
@@ -248,22 +319,14 @@ exercise: the 0x0a check is load-bearing
 ```
 
 To get a tail that does break the script, move the prefix. Same target MAC,
-different first two blocks, and this one's forced block carries an `0x0a` at
-byte 11:
+different first two blocks, and this one's forced block carries an `0x0a`:
 
 ```
-python3 -c "open('/tmp/ex.js','wb').write(b\"alert('Yaaaaaaaaaaaaaaaaaaa');//\"+bytes.fromhex('678eca4a388435a68e768a34339e0a22'))"
-python3 -c "import sys;sys.path.insert(0,'solvers');import s7c50 as s;print(s.cbc_mac(open('/tmp/ex.js','rb').read()).hex())"
-node -e "globalThis.alert=s=>console.log('ALERT:',s);eval(require('fs').readFileSync('/tmp/ex.js','utf8'))"
-```
-
-```
+$ python3 -c "open('/tmp/ex.js','wb').write(b\"alert('Yaaaaaaaaaaaaaaaaaaa');//\"+bytes.fromhex('678eca4a388435a68e768a34339e0a22'))"
+$ python3 -c "import sys;sys.path.insert(0,'solvers');import s7c50 as s;print(s.cbc_mac(open('/tmp/ex.js','rb').read()).hex())"
 296b8d7cb78a243dda4d0a61d33bbdd1
-<anonymous_script>:2
-"
-^
-
-SyntaxError: Invalid or unexpected token
+$ node -e "try{eval(require('fs').readFileSync('/tmp/ex.js','utf8'))}catch(e){console.log('node threw:', e.name+': '+e.message)}"
+node threw: SyntaxError: Invalid or unexpected token
 ```
 
 The MAC line is the published one. The file still dies. The comment ended at

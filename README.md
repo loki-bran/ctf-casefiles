@@ -87,11 +87,11 @@ the way a test hands them to you, and a file that opens with a parts list makes
 the reader build the task in their head.
 
 Converted so far: all nine Crypto rooms (1 through 9), both Exploitation
-cases, and thirty-one Cryptopals files (S1C6, S2C12, S3C17, S3C18, S3C19,
+cases, and thirty-two Cryptopals files (S1C6, S2C12, S3C17, S3C18, S3C19,
 S3C20, S3C21, S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C27, S4C28, S5C34,
 S5C35, S5C36, S5C37, S5C38, S5C39, S5C40, S6C41, S6C42, S6C43, S6C44, S6C45,
-S6C46, S6C47, S7C49, S7C56),
-forty-two files. This sentence has now gone stale three times: the first version
+S6C46, S6C47, S7C49, S7C50, S7C56),
+forty-three files. This sentence has now gone stale three times: the first version
 said "twenty Cryptopals files, thirty-one files" and left S5C36 and S5C37 out of
 its own list, and the version before this one named twenty-six Cryptopals files
 while the count had reached forty (S5C39, S6C44 and S6C45 were missing from the

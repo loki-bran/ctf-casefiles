@@ -8,11 +8,13 @@ The challenge hands you a snippet of JavaScript and its CBC-MAC under the key
 "YELLOW SUBMARINE" with a zero IV. The task is a second message with the same
 MAC that is still valid JavaScript and alerts something else.
 
-Three things get printed here, in this order:
+Four things get printed here, in this order:
   1. which padding rule reproduces the published hash (only PKCS#7 does),
   2. the naive splice, which fails, because CBC-MAC's state is not something
      you can cut and paste,
-  3. the forgery, whose MAC equals the published hash on both runs.
+  3. the forgery, whose MAC equals the published hash on both runs, and
+  4. the derivation in `## Why it works`, one operand at a time, plus the chain
+     unwinding back to the zero IV.
 
 The key is public in this challenge, so the forgery decrypts one block. That is
 the point the challenge is making: a MAC is not a hash. Nobody verifies a
@@ -121,6 +123,39 @@ def exercise():
     print("exercise: no prefix found in the search bound")
 
 
+def derivation():
+    """The two arithmetic claims in `## Why it works`, printed operand by operand.
+
+    The file states X = s xor D( D(published) xor 0x10*16 ) and states that
+    CBC-MAC on equal-length inputs is injective because each step is a
+    permutation. Both are checkable by a reader with `openssl enc -d`; this
+    prints the intermediate values so there is something to check against.
+    """
+    padblock = bytes([16]) * 16
+    s = chain(ALERT)
+    d1 = dec(bytes.fromhex(PUBLISHED))
+    d2 = xor(d1, padblock)
+    d3 = dec(d2)
+    x = xor(s, d3)
+    print("derivation operand by operand")
+    print("  s, chain state after the 32-byte prefix : %s" % s.hex())
+    print("  D(published)                           : %s" % d1.hex())
+    print("  D(published) xor 0x10*16               : %s" % d2.hex())
+    print("  D(that)                                : %s" % d3.hex())
+    print("  s xor D(that)                          : %s  == forced block: %s"
+          % (x.hex(), x == forge()[1]))
+    print()
+    padded = pkcs7(VICTIM)
+    m1, m2 = padded[:16], padded[16:]
+    c1 = xor(dec(chain(padded)), m2)
+    iv = xor(dec(c1), m1)
+    print("unwinding the victim's MAC")
+    print("  D(mac) xor second block                : %s" % c1.hex())
+    print("  D(that) xor first block                : %s  is the zero IV: %s"
+          % (iv.hex(), iv == b"\x00" * 16))
+    print()
+
+
 def main():
     print("victim         : %d bytes, PKCS#7 adds %d -> %d bytes"
           % (len(VICTIM), 16 - len(VICTIM) % 16, len(pkcs7(VICTIM))))
@@ -167,6 +202,7 @@ def main():
           % len(forged))
     print("JavaScript: the forged bytes sit inside a // comment that runs to EOF.")
     print()
+    derivation()
     exercise()
 
 
