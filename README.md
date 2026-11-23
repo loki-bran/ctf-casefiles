@@ -89,11 +89,11 @@ the way a test hands them to you, and a file that opens with a parts list makes
 the reader build the task in their head.
 
 Converted so far: all nine Crypto rooms (1 through 9), both Exploitation
-cases, and thirty-three Cryptopals files (S1C6, S2C12, S3C17, S3C18, S3C19,
+cases, and thirty-four Cryptopals files (S1C6, S2C12, S3C17, S3C18, S3C19,
 S3C20, S3C21, S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C27, S4C28, S5C34,
 S5C35, S5C36, S5C37, S5C38, S5C39, S5C40, S6C41, S6C42, S6C43, S6C44, S6C45,
-S6C46, S6C47, S6C48, S7C49, S7C50, S7C56),
-forty-four files. This sentence has now gone stale four times: the first version
+S6C46, S6C47, S6C48, S7C49, S7C50, S7C51, S7C56),
+forty-five files. This sentence has now gone stale four times: the first version
 said "twenty Cryptopals files, thirty-one files" and left S5C36 and S5C37 out of
 its own list, the version before that named twenty-six Cryptopals files
 while the count had reached forty (S5C39, S6C44 and S6C45 were missing from the
@@ -130,16 +130,16 @@ print(len(whole), "carry the whole shape,", len(half), "have What to do but no b
 print("of the", len(whole), "the suite runs:", len([f for f in whole if os.path.basename(f) in mapped]))
 print("case files in total:", len(whole) + len(half) + len(bare), "| of them Cryptopals:", len([f for f in whole+half+bare if "cryptopals_" in f]))
 PY
-44 carry the whole shape, 5 have What to do but no box legend, 1 have neither
-of the 44 the suite runs: 35
+45 carry the whole shape, 4 have What to do but no box legend, 1 have neither
+of the 45 the suite runs: 36
 case files in total: 50 | of them Cryptopals: 38
 ```
 
-Forty-four of fifty, and the suite runs thirty-five of the forty-four: the
+Forty-five of fifty, and the suite runs thirty-six of the forty-five: the
 Cryptopals files whose solvers are in the case map, and the two pwn files. The
-other nine of the forty-four are the rooms, which the control below runs and the
-suite does not. The remaining six are on the older shape: five Cryptopals files
-that open with `## What to do` but carry no box legend (`s7c51` through `s7c55`),
+other nine of the forty-five are the rooms, which the control below runs and the
+suite does not. The remaining five are on the older shape: four Cryptopals files
+that open with `## What to do` but carry no box legend (`s7c52` through `s7c55`),
 and one that opens with neither (`crypto_10_hash_FINAL.md`). Each of those numbers is the pasted line
 above it, not a count I typed: re-run the snippet and it prints them again.
 

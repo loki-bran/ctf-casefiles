@@ -75,8 +75,13 @@ class Refused(Exception):
     """Two candidates tied for shortest. A tie is not an answer."""
 
 
-def recover(cookie, alphabet, max_len=64, log=None):
-    """Guess one byte at a time. Returns (cookie, calls, rows)."""
+def recover(cookie, alphabet, max_len=64, log=None, oracle_fn=oracle):
+    """Guess one byte at a time. Returns (cookie, calls, rows).
+
+    `oracle_fn` exists so the optional exercise can run this same loop against
+    a server that locks the request before it squashes it, instead of a second
+    copy of the loop that would drift.
+    """
     known = b""
     calls = 0
     rows = []
@@ -85,12 +90,12 @@ def recover(cookie, alphabet, max_len=64, log=None):
         # 0x00 is in no cookie alphabet, so it is the "certainly no match"
         # control for this position: same request shape, same body length, one
         # byte that cannot compress against the cookie.
-        none_len = oracle(cookie, b"sessionid=" + known + b"\x00")[0]
+        none_len = oracle_fn(cookie, b"sessionid=" + known + b"\x00")[0]
         calls += 1
 
         lengths = {}
         for c in alphabet:
-            n = oracle(cookie, b"sessionid=" + known + bytes([c]))[0]
+            n = oracle_fn(cookie, b"sessionid=" + known + bytes([c]))[0]
             calls += 1
             lengths[c] = n
 
@@ -116,6 +121,65 @@ def recover(cookie, alphabet, max_len=64, log=None):
     return known, calls, rows
 
 
+# ------------------------------------------------- the optional exercise
+
+def _oracle_locked_first(cookie, body, nonce=None, key=KEY):
+    """The same server with its two lines swapped: encrypt first, then squash.
+
+    The nonce is fixed so the numbers below do not move between runs. The
+    attack never reads the ciphertext, so fixing it does not help it.
+    """
+    nonce = b"\x11" * 8
+    plain = build_request(cookie, body)
+    locked = AES.new(key, AES.MODE_CTR, nonce=nonce, initial_value=0).encrypt(plain)
+    return len(zlib.compress(locked, 9)), locked
+
+
+def order_control():
+    """Run the recovery against both server orders and print both results.
+
+    The file says the order is the vulnerability and that compressing after
+    encrypting leaks nothing. That is a claim about code, so it gets run rather
+    than asserted: same loop, same cookie, one line swapped in the server.
+
+    The main run's `12 passed` total is not touched by this function. These
+    lines are the exercise's own, printed so you can check them yourself.
+    """
+    def lengths_at_zero(oracle_fn):
+        none_len = oracle_fn(SECRET_A, b"sessionid=\x00")[0]
+        # A list, not a dict: the alphabet carries two duplicate entries, and a
+        # dict would quietly shrink the candidate count printed below.
+        lens = [oracle_fn(SECRET_A, b"sessionid=" + bytes([c]))[0]
+                for c in ALPHABET]
+        return none_len, lens
+
+    normal, normal_calls, _ = recover(SECRET_A, ALPHABET)
+    swapped, swapped_calls, _ = recover(SECRET_A, ALPHABET,
+                                        oracle_fn=_oracle_locked_first)
+
+    n_none, n_lens = lengths_at_zero(oracle)
+    s_none, s_lens = lengths_at_zero(_oracle_locked_first)
+
+    print("exercise: swap the two lines of the server")
+    print("  %-26s %2d bytes %6d calls  %r"
+          % ("compress then encrypt", len(normal), normal_calls, normal.decode()))
+    print("  %-26s %2d bytes %6d calls  %r"
+          % ("encrypt then compress", len(swapped), swapped_calls, swapped.decode()))
+    print("  candidate lengths at position 0, %d candidates each" % len(n_lens))
+    print("  %-26s %2d distinct, shortest %d, no-match %d"
+          % ("compress then encrypt", len(set(n_lens)),
+             min(n_lens), n_none))
+    print("  %-26s %2d distinct, shortest %d, no-match %d"
+          % ("encrypt then compress", len(set(s_lens)),
+             min(s_lens), s_none))
+    print("  ok   the normal order recovers all %d bytes: %s"
+          % (len(SECRET_A), normal == SECRET_A))
+    print("  ok   the swapped order returns %d bytes: %s"
+          % (len(swapped), len(swapped) == 0))
+    print("  ok   and no swapped candidate beats the no-match byte: %s"
+          % (min(s_lens) >= s_none))
+
+
 # ------------------------------------------------------------------- the run
 
 passed = 0
@@ -135,7 +199,8 @@ def head(n, title):
     print(f"\n[{n}] {title}")
 
 
-def main():
+def step1():
+    """[1] the oracle, and what one request costs."""
     head(1, "the oracle, and what one request costs")
     empty_len = oracle(SECRET_A, b"")[0]
     small_len = oracle(SECRET_A, b"x" * 100)[0]
@@ -148,6 +213,9 @@ def main():
     print("  ~100. That ratio is the leak: anything you can make compress goes out")
     print("  cheaper, and you can watch the difference from outside.")
 
+
+def step2():
+    """[2] the wrong move: compare ciphertexts."""
     head(2, "the wrong move: compare ciphertexts")
     ct1 = oracle(SECRET_A, b"sessionid=A")[1]
     ct2 = oracle(SECRET_A, b"sessionid=B")[1]
@@ -161,14 +229,39 @@ def main():
     # real run at 3, which is the flake this comment exists to prevent.
     chance = len(ct1) / 256.0
     check("two ciphertexts of nearly the same request barely agree", same <= 6)
-    print(f"  they agree in {same} of {len(ct1)} bytes, chance alone predicts {chance:.2f}")
-    print("  and 7 or more is about one run in three million. The count moves")
-    print("  every run; the bound is what this case claims.")
-    print("  A is the one byte that differs in the plaintext, and the two streams")
-    print("  look unrelated from byte zero. The nonce is fresh per request, so the")
-    print("  keystream is fresh per request, and comparing ciphertexts tells you")
-    print("  nothing about the plaintext. Length is not encrypted. That is the hole.")
+    print(f"  chance alone predicts {chance:.2f} matching bytes over {len(ct1)}, and 7")
+    print("  or more is about one run in three million. The count moves every run;")
+    print("  the bound is what this case claims. (The line it moved to on the day")
+    print("  this was written is in the notes below the box.)")
+    # A second, deterministic reading of the same fact, because the random count
+    # above cannot be published in a box: a case file that prints a number which
+    # changes every run is a box no reader or checker can compare. One nonce for
+    # both requests makes the keystream cancel, so the ciphertext can differ in
+    # exactly the bytes the compressed plaintexts differ in. Everything shared
+    # comes back shared. The fresh nonce is what destroys that alignment, and it
+    # is the only thing that does.
+    z1 = zlib.compress(build_request(SECRET_A, b"sessionid=A"), 9)
+    z2 = zlib.compress(build_request(SECRET_A, b"sessionid=B"), 9)
+    diff_at = [i for i, (x, y) in enumerate(zip(z1, z2)) if x != y]
+    check("the two compressed requests differ in 3 bytes", len(diff_at), 3)
+    print("  those 3 are the literal zlib codes for your byte and two Adler-32")
+    print("  bytes at the tail, which is what one character of difference looks")
+    print("  like after compression.")
+    fixed = b"\x11" * 8
+    a1 = oracle(SECRET_A, b"sessionid=A", nonce=fixed)[1]
+    a2 = oracle(SECRET_A, b"sessionid=B", nonce=fixed)[1]
+    same_fixed = sum(1 for x, y in zip(a1, a2) if x == y)
+    check("with one nonce for both, the ciphertexts agree in all but those 3",
+          same_fixed, len(a1) - 3)
+    print("  A is the one byte that differs in the plaintext. With a fresh nonce the")
+    print("  two streams look unrelated from byte zero, so diffing them finds")
+    print("  nothing. Repeat the nonce and the structure shows through instead.")
+    print("  The nonce hides structure, and only while it is fresh. Length is not")
+    print("  encrypted. That is the hole.")
 
+
+def step3(log_rows=None):
+    """[3] the recovery, one position at a time."""
     head(3, "the recovery, one position at a time")
     print("  pos  guess  best  no-match  ties")
 
@@ -180,7 +273,14 @@ def main():
     check("recovered cookie equals the secret", found, SECRET_A)
     print(f"  {found.decode()}")
     print(f"  {calls} oracle calls, one length each, no plaintext ever returned.")
+    if log_rows is not None:
+        log_rows.extend(rows)
+    return found, calls, rows
 
+
+def step4():
+    """[4] controls."""
+    found, calls, rows = recover(SECRET_A, ALPHABET)
     head(4, "controls")
     check("every position had exactly one shortest candidate",
           [r[4] for r in rows[:-1]], [1] * (len(rows) - 1))
@@ -198,6 +298,10 @@ def main():
     check("the same code recovers a different cookie", other, SECRET_B)
     print(f"  {other.decode()}  ({other_calls} calls)")
 
+
+def step5():
+    """[5] determinism."""
+    found, calls, rows = recover(SECRET_A, ALPHABET)
     head(5, "determinism")
     again, again_calls, _ = recover(SECRET_A, ALPHABET)
     check("second run recovers the same cookie", again, found)
@@ -208,12 +312,28 @@ def main():
     digest = hmac.new(b"c51", found, hashlib.sha256).hexdigest()[:16]
     print(f"  cookie sha256 {digest}")
 
+
+def step6():
+    """[6] the floor."""
     head(6, "the floor")
     print("  Nobody decrypted anything. The channel is zlib's output length: a")
     print("  guess that matches the cookie is one more dictionary hit, so the")
     print("  compressed stream is a byte shorter, so the ciphertext is a byte")
     print("  shorter. That is enough to read a secret one byte at a time, which is")
     print("  why the standard advice is compress after encrypting, or not at all.")
+
+
+def main():
+    # One command prints the whole case, so a reader who runs nothing else has
+    # everything the steps talk about. Each step is also runnable on its own:
+    # `python3 -c "...;s7c51.step3()"` prints exactly the box the case file
+    # shows for it, which is what makes those boxes checkable instead of quoted.
+    step1()
+    step2()
+    step3()
+    step4()
+    step5()
+    step6()
 
     print(f"\n{passed} passed, {failed} failed")
     return 0 if failed == 0 else 1
