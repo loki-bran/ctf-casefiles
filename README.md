@@ -30,6 +30,8 @@ Line 4 takes about ten minutes here, and it is not stuck. One case (s6c48) asks 
 
 If line 1 is rejected because `git` is not installed: download the repo as a zip from the same page, unzip it, and start at line 2.
 
+If line 3 or 4 is rejected because `python3` or `pip` is not installed: get Python 3.10 or newer from python.org/downloads, tick "Add python.exe to PATH" while installing on Windows, and on Windows type `python` where the lines above say `python3`. Found 2026-11-22: a section written for people who do not code yet had a fallback for a missing `git` and none for a missing Python, and a reader who does not code is the likeliest to have neither.
+
 **Where everything lives:**
 
 - `casefiles/`: one file per break. The file is the story and the evidence; the solver is the code.
@@ -87,15 +89,18 @@ the way a test hands them to you, and a file that opens with a parts list makes
 the reader build the task in their head.
 
 Converted so far: all nine Crypto rooms (1 through 9), both Exploitation
-cases, and thirty-two Cryptopals files (S1C6, S2C12, S3C17, S3C18, S3C19,
+cases, and thirty-three Cryptopals files (S1C6, S2C12, S3C17, S3C18, S3C19,
 S3C20, S3C21, S3C22, S3C23, S3C24, S3C25, S4C25, S4C26, S4C27, S4C28, S5C34,
 S5C35, S5C36, S5C37, S5C38, S5C39, S5C40, S6C41, S6C42, S6C43, S6C44, S6C45,
-S6C46, S6C47, S7C49, S7C50, S7C56),
-forty-three files. This sentence has now gone stale three times: the first version
+S6C46, S6C47, S6C48, S7C49, S7C50, S7C56),
+forty-four files. This sentence has now gone stale four times: the first version
 said "twenty Cryptopals files, thirty-one files" and left S5C36 and S5C37 out of
-its own list, and the version before this one named twenty-six Cryptopals files
+its own list, the version before that named twenty-six Cryptopals files
 while the count had reached forty (S5C39, S6C44 and S6C45 were missing from the
-list). The count is printed by the snippet below rather than typed; if the list
+list), and this one named S7C50 while S7C50 still had no legend and left S6C48
+out after S6C48 got one. The fourth repair was made by diffing the list against
+the files instead of reading it (2026-11-23): one name missing, one name early.
+The count is printed by the snippet below rather than typed; if the list
 and the snippet disagree again, the snippet is the one to believe. Room 2 was the hold-out until 2026-11-13: it opened with
 `## What this is, and why`, had no `What to do` and no box legend. The first
 version of this paragraph said it was already on the newer shape, which was
@@ -125,17 +130,17 @@ print(len(whole), "carry the whole shape,", len(half), "have What to do but no b
 print("of the", len(whole), "the suite runs:", len([f for f in whole if os.path.basename(f) in mapped]))
 print("case files in total:", len(whole) + len(half) + len(bare), "| of them Cryptopals:", len([f for f in whole+half+bare if "cryptopals_" in f]))
 PY
-43 carry the whole shape, 6 have What to do but no box legend, 1 have neither
-of the 43 the suite runs: 34
+44 carry the whole shape, 5 have What to do but no box legend, 1 have neither
+of the 44 the suite runs: 35
 case files in total: 50 | of them Cryptopals: 38
 ```
 
-Forty-three of fifty, and the suite runs thirty-four of the forty-three: the
+Forty-four of fifty, and the suite runs thirty-five of the forty-four: the
 Cryptopals files whose solvers are in the case map, and the two pwn files. The
-other nine of the forty-three are the rooms, which the control below runs and the
-suite does not. The remaining seven are on the older shape: six Cryptopals files
-that open with `## What to do` but carry no box legend, and one that opens with
-neither (`crypto_10_hash_FINAL.md`). Each of those numbers is the pasted line
+other nine of the forty-four are the rooms, which the control below runs and the
+suite does not. The remaining six are on the older shape: five Cryptopals files
+that open with `## What to do` but carry no box legend (`s7c51` through `s7c55`),
+and one that opens with neither (`crypto_10_hash_FINAL.md`). Each of those numbers is the pasted line
 above it, not a count I typed: re-run the snippet and it prints them again.
 
 **The mechanical version of "opens the way the format claims".** `python3 check_shape.py casefiles/*.md` prints one GREEN or RED line per file: an H1, `## What to do`, `## What you have`, the three legend markers, any box whose first line is a bare command without the `$` the legend promises, and any command box with no output in it or in the box immediately after it. Exit 0 only if every file passes. It is stricter than the snippet above on purpose (the snippet asks whether the words are present, this asks whether the boxes behave), so the two counts are different numbers, and it prints which files still fail and the marker it wanted instead of just a total. The nine rooms
@@ -324,7 +329,10 @@ are named here rather than implied to comply.
 
 Every `## Reproduce this` block below was run from the repo root, the expected output copied from that run and not from memory. The six breaks were recorded on 2026-10-24; S3C21 followed on 2026-10-26, S3C22 on 2026-10-28, S3C23 and S3C24 on 2026-10-29, S3C25, S4C25, S4C26, S4C27 and S4C28 on 2026-10-30, S5C34 and S5C35 later the same day, S5C36 the same evening. If your numbers differ from mine, the case file is wrong and I want to know.
 
-Latest, 2026-11-22 (S6C48 into the control, and the runner was reading one layout): `casefiles/cryptopals_s6c48_bleichenbacher_complete.md` gets its one `$` block declared in `controls/run_doc_commands.py`, and its pasted output stops being a 2026-10-31 memory: the same 23 lines printed byte for byte on 2026-11-22 in 11m30s, and the `verify.py` run below printed them again at 666.7s. The file's budget line said eight minutes; the runs say ten, and it now says ten with both measurements beside it (`594.7s` on a quieter box, `11m30s` here), because the seconds belong to the machine and the bytes do not.
+Latest, 2026-11-23 (S7C50 gets the shape, and the derivation the page leaned on now prints): `casefiles/cryptopals_s7c50_cbcmac_hash.md` opens with `What to do`, `What you have` and the box legend (3/3 markers), and its nine blocks are declared in `controls/run_doc_commands.py` (six command boxes and the three output boxes beside them). The real work here was a claim, not a reformat. The page stated `X = s xor D(D(published) xor 0x10*16)` and asserted CBC-MAC injectivity on equal-length inputs, and printed neither. `solvers/s7c50.py` now carries a `derivation()` that prints the five operands in formula order and unwinds the victim's chain back to the zero IV, so the equation is read off the run instead of trusted from the sentence.
+Cold anonymous clone of `8d875d5` (branch main, https, no credentials, clean tree; the control and the suite do not read `README.md`, so this prose cannot move those lines): `blocks: 280 declared, 280 parsed, 280 run, 280 matched, 0 bad` and `doccmd: files=42 declared=280 parsed=280 run=280 matched=280 output_sha=7c92dddf4533a9d7`, `DOCCMD_ELAPSED=1508` (25m08s). That the run happened on the clone and not on my tree is checkable: the clone's own `solvers/__pycache__` holds modules written between 23:51 and 23:58 UTC, inside the run window, and the clone was clean at `8d875d5`. `python3 verify.py s7c50 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=8d875d5 src=git prog=fc313f3d66298a88 data=f32786791e7e74bb prose=a9f05a1638f9577b cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=ebd78a9794848673`, 3s. **No full 41-case run was done at this tree.** Shape counts, printed by the snippet above rather than remembered: **44 whole, 5 half, 1 bare; of the 44 the suite runs 35**, and `python3 check_shape.py casefiles/*.md` prints 35 GREEN and 23 RED with S7C50 among the green.
+Same commit repairs the README three ways it was wrong: the converted list named S7C50 five hours before S7C50 had the shape and left S6C48 out after S6C48 got one (both fixed by diffing the list against `casefiles/` instead of reading it), the shape counts above were re-printed from the snippet, and the setup block gained the Python fallback it was missing (found 2026-11-22: a section written for people who do not code yet had a fallback for a missing `git` and none for a missing Python, and that reader is the likeliest to have neither).
+Earlier, 2026-11-22 (S6C48 into the control, and the runner was reading one layout): `casefiles/cryptopals_s6c48_bleichenbacher_complete.md` gets its one `$` block declared in `controls/run_doc_commands.py`, and its pasted output stops being a 2026-10-31 memory: the same 23 lines printed byte for byte on 2026-11-22 in 11m30s, and the `verify.py` run below printed them again at 666.7s. The file's budget line said eight minutes; the runs say ten, and it now says ten with both measurements beside it (`594.7s` on a quieter box, `11m30s` here), because the seconds belong to the machine and the bytes do not.
 The finding is the runner, not the file. Its docstring described one layout and meant it: the lines after the `$ ` to the fence end are the expected output. `check_shape.py` describes two and checks both. The runner never learned the second, so a split-layout file parsed as a command with no output. No declared file used that layout until S6C48, so nothing had failed on it, and the failure that was waiting was the worst kind: a correct file going red, and the red reading as the file's fault. The fix is one definition instead of two, which is why `controls/run_doc_commands.py` now imports `check_shape.py`'s box classifier and pairs the next output-only fence, stopping at a `## ` heading or at the next command box. It has three self-controls instead of two, and the third is a pair: the split shape must pair, and the same shape with a heading between the boxes must not, so the look-ahead can be seen refusing. S6C48's ceiling is 1200s in `TIMEOUTS` because its single command runs the attack four times plus a second run for determinism; the numbers behind that ceiling are in the solver docstring (594.7s and 691s) and in this entry.
 Cold anonymous clone of `b73bfe3` (branch main, https, no credentials, clean tree; the control and the suite do not read `README.md`, so this prose cannot move those lines): `blocks: 271 declared, 271 parsed, 271 run, 271 matched, 0 bad` and `doccmd: files=41 declared=271 parsed=271 run=271 matched=271 output_sha=a30265f5ceb28c07`, 24m0.6s on the clone; the same control on my own tree took 24m13.0s and printed the same digest, which is the only reason the two numbers are allowed to be compared. `python3 verify.py s6c48 --receipt` printed **1 passed, 0 failed, 0 skipped, 1 cases**, `receipt: build=b73bfe3 src=git prog=a7616299b36436a4 data=f32786791e7e74bb prose=e9b9b2916859eae8 cases=1 manifest=41:7e9058f93486afcc pass=1 fail=0 skip=0 rows=593fbe4bb2685dc7`; `prog=` is the same hash as the `f77c28e` entry below because no solver was touched in this commit, which is checkable by looking at the commit rather than by trusting the line. **No full 41-case run was done at this tree.** Shape counts, printed by the snippet above rather than remembered, are unchanged at **43 whole, 6 half, 1 bare; of the 43 the suite runs 34**: S6C48 took the legend in `09bb9bc` and so left the half set before this commit. `python3 check_shape.py casefiles/*.md` at this commit: 34 GREEN, 24 RED, the same verdicts as `09bb9bc`, because the file change here was prose and provenance and the control is not something check_shape looks at.
 Earlier, 2026-11-21b (S6C48 gets the legend, and the gate that grades the shape was reading the wrong lines): two things landed and one of them is my own defect. `casefiles/cryptopals_s6c48_bleichenbacher_complete.md` now opens the way the standard says: `## What to do` names the command in a bullet instead of a bare box, the legend sits in the same words as every other file, and the run block in `## Reproduce this` starts with `$`, so `python3 check_shape.py` prints GREEN on it. What is **not** claimed: its block is not declared in `controls/run_doc_commands.py` yet and its pasted expected output has not been re-run at this tree (the paste is from the 2026-10-31 run), so nothing here says its bytes are current. Re-running that block is the next door, and it takes about ten minutes on a quiet box.
