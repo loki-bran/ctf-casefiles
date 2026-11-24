@@ -296,15 +296,25 @@ failure, and it is Set 6, C47 on my list, not this file.
 ### 8. Run it twice
 
 ```
-$ python3 solvers/s5c39.py > /tmp/a39.txt; python3 solvers/s5c39.py > /tmp/b39.txt; diff /tmp/a39.txt /tmp/b39.txt && echo identical
-identical
+$ d=$(mktemp -d); python3 solvers/s5c39.py > "$d/a"; python3 solvers/s5c39.py > "$d/b"; wc -l < "$d/a"; sha256sum "$d/a" | cut -d" " -f1; sha256sum "$d/b" | cut -d" " -f1
+67
+fae3de65dfa283c449117e89d86ccedabdaa4b0267e4478560c44053cc1cff78
+fae3de65dfa283c449117e89d86ccedabdaa4b0267e4478560c44053cc1cff78
 ```
 
+Two runs, one line count, two digests, and the digests are the same string.
 That is not because padding is deterministic (step 4 prints
 `two encryptions of the same message differ: True`). It is because nothing
 random is ever printed: every line is a length, a boolean, or a byte
 comparison. A solver whose output moves every run teaches you nothing about
 whether your run was right.
+
+Two details worth having in the box. The files go in a fresh `mktemp -d`, not in
+a fixed `/tmp` name, so a second copy of this page running at the same time
+cannot overwrite your file mid-comparison. And the block prints the count and
+both digests instead of the word `identical`: if one of your two runs gets cut
+off halfway, you see a shorter count and a different digest, which names the
+problem, instead of a bare disagreement you have to go hunting for.
 
 ## Why padding is not integrity
 
