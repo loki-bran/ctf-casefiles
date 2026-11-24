@@ -139,10 +139,29 @@ landed, that is this step: it does not work.
 
 **The count moves every run, so the box prints the bound instead.** The bytes
 that happen to match are chance: for unrelated streams over 109 bytes the
-expected count is 0.43, and a single run can print 0, 1, 2 or 3. Over 300 pairs
-this solver printed 0 two hundred and eleven times, 1 sixty-nine times, 2
-seventeen, 3 twice, 4 once. The check passes on 6 or fewer, and 7 or more would
-take about three million runs:
+expected count is 0.43, so one pair matches 0, 1 or 2 times and the box above
+would print a different number on your run than it did on mine. What repeats is
+the distribution and the bound. Both are printed here, the first from a fixed
+seed so that you and I get the same list:
+
+```bash
+$ python3 -c "import sys;sys.path.insert(0,'solvers');import s7c51;s7c51.tally()"
+[2b] the moving count over 300 pairs, from a fixed seed
+  seed 51, 300 pairs, 109 bytes compared
+  0 matching bytes            197 pairs
+  1 matching bytes            80 pairs
+  2 matching bytes            19 pairs
+  3 matching bytes            4 pairs
+  max 3, bound 6, every pair inside the bound: True
+```
+
+The worst of the 300 seeded pairs matched 3 bytes, so the check's bound of 6
+has room above it. Change the seed and those four counts move; the bound does
+not, which is the difference between the number this case claims and the number
+a run happens to print.
+
+How much room is under the bound: 7 or more matches on one pair would take
+about three million runs at 109 bytes.
 
 ```bash
 $ python3 -c "
@@ -309,7 +328,7 @@ sent. The leak exists because the squash happens while the cookie is still
 readable.
 
 The three `ok` lines belong to the exercise and are not part of the run's
-`12 passed` total.
+`14 passed` total.
 
 ## What this does not prove
 

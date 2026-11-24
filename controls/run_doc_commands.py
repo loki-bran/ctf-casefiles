@@ -95,7 +95,7 @@ FILES = {
     "casefiles/cryptopals_s6c47_pkcs1_padding_oracle.md": 1,
     "casefiles/cryptopals_s6c48_bleichenbacher_complete.md": 1,
     "casefiles/cryptopals_s7c50_cbcmac_hash.md": 9,
-    "casefiles/cryptopals_s7c51_compression_ratio.md": 9,
+    "casefiles/cryptopals_s7c51_compression_ratio.md": 10,
 }
 
 # One file compiles and runs a C rebuild, which is minutes rather than seconds on a

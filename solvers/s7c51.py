@@ -18,6 +18,8 @@ What is printed, in this order:
   1. the oracle, and what one request costs in bytes,
   2. the wrong move: compare ciphertexts. The nonce is fresh per request, so
      two ciphertexts of the same request share nothing. Only len() survives.
+  2b. that matching count over 300 pairs from a fixed seed, so the number in
+     the box can be compared instead of taken on trust.
   3. the recovery, one position per line, with how many candidates tie for
      shortest. If two tie, the position is refused, not guessed.
   4. controls: the tie rule, a reversed alphabet giving the same answer, and a
@@ -28,6 +30,7 @@ What is printed, in this order:
 import hashlib
 import hmac
 import os
+import random
 import zlib
 
 from Crypto.Cipher import AES
@@ -260,6 +263,33 @@ def step2():
     print("  encrypted. That is the hole.")
 
 
+def tally(trials=300, seed=51):
+    """The moving count in step 2, drawn from a fixed seed so a box can print it.
+
+    The count of matching bytes between two fresh-nonce ciphertexts is a random
+    variable. A box that prints it once cannot be compared by anyone, so the
+    case claims the bound and this prints the distribution instead: same seed,
+    same list, on any machine.
+    """
+    head("2b", "the moving count over 300 pairs, from a fixed seed")
+    rng = random.Random(seed)
+    counts = {}
+    for _ in range(trials):
+        n1 = bytes(rng.getrandbits(8) for _ in range(8))
+        n2 = bytes(rng.getrandbits(8) for _ in range(8))
+        a = oracle(SECRET_A, b"sessionid=A", nonce=n1)[1]
+        b = oracle(SECRET_A, b"sessionid=A", nonce=n2)[1]
+        same = sum(1 for x, y in zip(a, b) if x == y)
+        counts[same] = counts.get(same, 0) + 1
+    print(f"  seed {seed}, {trials} pairs, {len(a)} bytes compared")
+    for k in range(max(counts) + 1):
+        print(f"  {k} matching bytes"
+              + " " * max(0, 12 - len(str(k)))
+              + f" {counts.get(k, 0)} pairs")
+    print(f"  max {max(counts)}, bound 6, every pair inside the bound: "
+          f"{max(counts) <= 6}")
+
+
 def step3(log_rows=None):
     """[3] the recovery, one position at a time."""
     head(3, "the recovery, one position at a time")
@@ -330,6 +360,7 @@ def main():
     # shows for it, which is what makes those boxes checkable instead of quoted.
     step1()
     step2()
+    tally()
     step3()
     step4()
     step5()
