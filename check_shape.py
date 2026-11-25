@@ -19,6 +19,11 @@ What it checks (and nothing else):
   6. every command box has output, either in the same box or in a box after it
      before the next `## ` heading
 
+It also reports, and does not judge, the shape of the `## What to do` opener:
+how many bullets it has and how many words. An opener made of unbroken
+paragraphs is a wall even when every check above passes, so the numbers print
+on green files too. They do not move a file from GREEN to RED.
+
 It does not check whether the output is correct, whether the prose is any good,
 or whether the file is solvable. Those are for a reader.
 """
@@ -39,6 +44,37 @@ BARE_CMD = re.compile(
     r"^(?:python3?|pip3?|bash|sh|node|curl|wget|git|openssl|\./|cd\s|ls\s|cat\s|"
     r"xxd\s|nmap\s|gcc\s|make\b)"
 )
+
+
+BULLET = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\S")
+
+
+def section_body(text, name):
+    """Body of `## <name>`, up to the next `## ` heading, or None."""
+    m = re.search(r"^##\s+%s\s*$" % re.escape(name), text, re.M)
+    if not m:
+        return None
+    rest = text[m.end():]
+    nxt = re.search(r"^##\s", rest, re.M)
+    return rest[:nxt.start()] if nxt else rest
+
+
+def opener_stats(text):
+    """(bullets, words) for `## What to do`, fences excluded, or None."""
+    sec = section_body(text, "What to do")
+    if sec is None:
+        return None
+    lines, infence = [], False
+    for ln in sec.splitlines():
+        if ln.startswith(FENCE):
+            infence = not infence
+            continue
+        if not infence:
+            lines.append(ln)
+    bullets = sum(1 for ln in lines if BULLET.match(ln))
+    words = sum(len(ln.split()) for ln in lines
+                if not ln.lstrip().startswith("#"))
+    return bullets, words
 
 
 def squash(text):
@@ -170,6 +206,12 @@ def check_file(path):
             continue
         failures.append("command box at line %d has no output: %s" % (start, cmd))
 
+    opener = opener_stats(text)
+    if opener is None:
+        opener_line = "opener: no '## What to do' section"
+    else:
+        opener_line = "opener: %d bullet(s), %d words" % opener
+
     summary = (
         "boxes: %d command (%d command+output in one box, %d split) / "
         "%d unprefixed / %d output / %d source"
@@ -182,7 +224,7 @@ def check_file(path):
             kinds.count("source"),
         )
     )
-    return failures, notes, summary
+    return failures, notes, summary, opener_line, opener
 
 
 def main(argv):
@@ -191,10 +233,12 @@ def main(argv):
         return 2
 
     bad = 0
+    walls = []
+    total = with_section = 0
     for path in argv[1:]:
         print("== %s" % path)
         try:
-            failures, notes, summary = check_file(path)
+            failures, notes, summary, opener_line, opener = check_file(path)
         except OSError as exc:
             print("FAIL could not read: %s" % exc)
             bad += 1
@@ -202,6 +246,11 @@ def main(argv):
         for n in notes:
             print("ok   %s" % n)
         print("     %s" % summary)
+        print("     %s" % opener_line)
+        if opener is not None:
+            with_section += 1
+            if opener[0] == 0:
+                walls.append((opener[1], path))
         for f in failures:
             print("FAIL %s" % f)
         if failures:
@@ -211,6 +260,11 @@ def main(argv):
             print("GREEN")
 
     print()
+    print("openers: %d of %d file(s) have zero bullets in '## What to do' "
+          "(%d of the %d file(s) have no such section)"
+          % (len(walls), with_section, len(argv) - 1 - with_section, len(argv) - 1))
+    for words, path in sorted(walls, reverse=True)[:5]:
+        print("  wall: %4d words, 0 bullets  %s" % (words, path))
     print("%d file(s), %d red" % (len(argv) - 1, bad))
     return 1 if bad else 0
 
