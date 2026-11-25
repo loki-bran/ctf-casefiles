@@ -2,25 +2,26 @@
 
 ## What to do
 
-Take about 25 minutes. A client is allowed to propose the DSA domain parameters
-`p`, `q` and `g`. Keep the honest `p` and `q`, take the client's `g`, and swap it
-three ways: `0`, `p`, and `p + 1`. For each one, sign something, verify it, then
-verify something else that nobody signed.
+About 25 minutes. A signing server lets a client propose the DSA domain
+parameters `p`, `q` and `g`.
 
-Step 4 is the one that matters: with `g = p + 1`, one pair `(r, s)` verifies
-against *any message*, without the private key and without signing anything.
+- Keep the honest `p` and `q`. Take the client's `g`.
+- Swap `g` three ways: `0`, `p`, and `p + 1`.
+- For each one: sign something, verify it, then verify something else that nobody signed.
+- Step 4 is the one that matters: with `g = p + 1`, one pair `(r, s)` verifies against *any message*, without the private key and without signing anything.
+- Step 7 is the defence, run, and it is the wrong move here. The shortcut check `g^q mod p == 1` misses one of the three; trust it and you believe it for six steps, then watch it fail on the seventh.
+- Run one command per step, or `python3 solvers/s6c45.py` once for the same lines in one go.
+- Python 3.8 or newer, standard library only. Nothing to install, no build, no data files.
+- Run every command from the repo root.
 
-Step 7 is the defence, run, and it is the wrong move in this file. The usual
-shortcut check `g^q mod p == 1` misses one of the three. A reader who trusts that
-shortcut gets to believe it for six steps and watch it fail on the seventh.
+Reading the boxes:
 
-You need Python 3.8 or newer, standard library only. Nothing to install, no
-build, no data files. Run every command from the repo root.
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
-`$` starts a command you type. Unmarked lines under it are the machine's output.
-A `c`-tagged box is the target's source quoted. The picture is a drawing.
-
-Two things to hold. `g` decides what the verifier can ever see. And `q` is
+Hold this in your head: `g` decides what the verifier can ever see. And `q` is
 prime, so `g^q mod p == 1` leaves only two possible orders, `1` and `q`; that
 fact is what makes the last step's arithmetic short, and it is checked there.
 
