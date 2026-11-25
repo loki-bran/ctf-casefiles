@@ -2,30 +2,30 @@
 
 ## What to do
 
-Take about 30 minutes. A server holds an RSA key with `e = 3` and verifies
-signatures against it. Its verifier was written lazily: it recovers the block
-by cubing the signature and then only looks at the front of it. Produce a
-signature for the string `hi mom` that this verifier accepts and a correct
-verifier rejects, without the private key.
+About 30 minutes. A server holds an RSA key with `e = 3` and verifies
+signatures against it, but its verifier was written lazily.
 
-You need Python 3.8 or newer, standard library only. No packages, no build
-step. Run every command from the repo root.
+- Your job: produce a signature for the string `hi mom` that the lazy verifier accepts and a correct verifier rejects, without the private key.
+- How the hole opens: the verifier cubes the signature, then only looks at the front of the block.
+- Step 2 is a dead end, labelled as the wrong move on purpose.
+- Step 3 is not the forgery: it measures how much room a forgery needs, and the textbook shape (1024-bit, SHA-256, a full `FF` run) is measured and does not fit.
+- Step 4 is the break.
+- Step 6 is the controls, because a verifier that accepts everything proves nothing.
+- Run one command per step, or `python3 solvers/s6c42.py` once for the same lines in one go.
+- Python 3.8 or newer, standard library only. No packages, no build step.
+- Run every command from the repo root.
 
-`$` starts a command you type. Unmarked lines under it are the machine's
-output. A `c`-tagged box is the target's source quoted. The picture is a
-drawing.
+Reading the boxes:
 
-Three things to hold while you read. Step 2 is a dead end labelled as the
-wrong move on purpose. Step 3 is not the forgery: it measures how much room a
-forgery needs, and the textbook shape (1024-bit, SHA-256, a full `FF` run) is
-measured and does not fit. Step 4 is the
-break. Step 6 is the controls, because a verifier that accepts everything
-proves nothing.
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
-The sentence to keep in your head: the verifier never checks that the padding
-reaches the end of the block, so a block with the right header and a garbage
-tail counts as valid, and you can build one without a key because cubing is
-cheap to undo approximately.
+Hold this in your head: the verifier never checks that the padding reaches the
+end of the block, so a block with the right header and a garbage tail counts as
+valid, and you can build one without a key because cubing is cheap to undo
+approximately.
 
 ## What you have
 
