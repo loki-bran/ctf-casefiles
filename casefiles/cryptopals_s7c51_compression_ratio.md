@@ -4,32 +4,25 @@
 
 ## What to do
 
-Take about 40 minutes. A server takes your request, compresses it, encrypts the
-result with AES-CTR and a fresh nonce, and hands you back the length of what it
-produced. Every request carries the session cookie, and you never get to see a
-byte of it.
+About 40 minutes. A server takes your request, compresses it, encrypts the result with AES-CTR and a fresh nonce, and hands back only the length. Every request carries the session cookie, and you never see one byte of it.
 
-Recover the cookie. No key, no decryption, no plaintext ever returned: the
-length alone is enough, because the request is compressed *before* it is
-encrypted, so anything you put in the body that already appears in the header
-comes out cheaper.
+- Your job: recover the cookie.
+- No key, no decryption, no plaintext ever comes back. The length alone is enough, because the request is compressed *before* it is encrypted, so anything in the body that already appears in the header comes out cheaper.
+- Step 2 is the dead end, on purpose: comparing ciphertexts.
+- Step 3 is the break. It prints one line per recovered byte plus the number you have to trust.
+- Step 4 is the controls, because a guess that happens to be short proves nothing on its own.
+- Run one command per step and read its output line by line, or run `python3 solvers/s7c51.py` once for the same lines in one go.
+- Install once: `pip install pycryptodome`. Nothing else.
+- The exercise at the end asks you to break the server on purpose and watch the leak stop.
 
-Run one command per step and read its output line by line, or run
-`python3 solvers/s7c51.py` once and read the same lines in one go. Step 2 is
-the dead end, labelled as the wrong move on purpose: comparing ciphertexts.
-Step 3 is the break, and it prints one line per recovered byte plus the number
-you have to trust. Step 4 is the controls, because a guess that happens to be
-short proves nothing on its own. The exercise at the end asks you to break the
-server on purpose and watch the leak stop.
+Reading the boxes:
 
-`pip install pycryptodome` first. That is the only thing to install.
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
-`$` starts a command you type. Unmarked lines under it are the machine's
-output. A `c`-tagged box is the target's source quoted. The picture is a
-drawing.
-
-The sentence to hold in your head: the ciphertext length is a fact about the
-plaintext, and encryption does not hide lengths.
+Hold this in your head: the ciphertext length is a fact about the plaintext, and encryption does not hide lengths.
 
 ## What you have
 
