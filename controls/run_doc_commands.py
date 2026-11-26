@@ -8,7 +8,7 @@ Scope today: the nine converted Crypto rooms (1, 2, 3, 4, 5, 6, 7, 8, 9) and
 Cryptopals S1C6, S2C12, S3C17, S3C18, S3C19, S3C20, S3C21, S3C22, S3C23, S3C24,
 S3C25, S4C25, S4C26, S4C27, S4C28, S5C34, S5C35, S5C36, S5C37, S5C38, S5C40,
 S6C41, S6C42, S6C43, S6C44,
-S6C45, S6C46, S6C48, S7C49, S7C50, S7C51, S7C52 and S7C56. The suite in verify.py runs solvers; this runs the case file
+S6C45, S6C46, S6C47, S6C48, S7C49, S7C50, S7C51, S7C52 and S7C56. The suite in verify.py runs solvers; this runs the case file
 itself, which is a different claim. A file can be green in the suite and still show output no command produces.
 
 How a block is read:
@@ -92,7 +92,7 @@ FILES = {
     "casefiles/cryptopals_s6c44_dsa_real_file.md": 8,
     "casefiles/cryptopals_s6c45_dsa_parameter_tampering.md": 8,
     "casefiles/cryptopals_s6c46_rsa_parity_oracle.md": 8,
-    "casefiles/cryptopals_s6c47_pkcs1_padding_oracle.md": 1,
+    "casefiles/cryptopals_s6c47_pkcs1_padding_oracle.md": 2,
     "casefiles/cryptopals_s6c48_bleichenbacher_complete.md": 1,
     "casefiles/cryptopals_s7c50_cbcmac_hash.md": 9,
     "casefiles/cryptopals_s7c51_compression_ratio.md": 10,

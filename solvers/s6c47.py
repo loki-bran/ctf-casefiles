@@ -21,7 +21,13 @@ Checks, all of them printed:
   - an oracle that always says yes never recovers the message (control)
   - a second run over the same key prints the same result (determinism)
 
-Stdlib only. About one second.
+Stdlib only. About a minute a run, and most of that minute is the search for
+the first accepted ciphertext (162,525 of the 193,948 questions on this seed).
+
+Everything a later check needs is printed at the top: the modulus in hex, the
+ciphertext in hex, and the padded block. A reader can re-encrypt the recovered
+integer with the printed n and e and get the printed ciphertext back, without
+trusting any line of this file.
 """
 
 import random
@@ -227,7 +233,9 @@ def main():
     ct = pow(m, E, n)
 
     print(f"modulus bit length                 {n.bit_length()}")
+    print(f"modulus                            {n:064x}")
     print(f"public exponent                    {E}")
+    print(f"ciphertext                         {ct.to_bytes(k, 'big').hex()}")
     print(f"padded block                       {block.hex()}")
     print()
 
