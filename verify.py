@@ -546,7 +546,7 @@ CASES = [
             '  ok   range check 2 <= g <= p-2 rejects g = 0, g = p and g = p + 1: True',
             '  ok   the exponent test g^q mod p == 1 rejects g = 0 and g = p: True',
             '  ok   the exponent test alone lets g = p + 1 through: True',
-            '  ok   the order test rejects all three bad g: True',
+            '  ok   the order test (order == q) rejects all three bad g: True',
             '  ok   the honest g passes every check: True',
             '31 passed, 0 failed',
         ],
