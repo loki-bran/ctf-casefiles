@@ -2,27 +2,36 @@
 
 ## What to do
 
-Take about twenty-five minutes. You are the attacker, and you do not have the
-password, the verifier, the salt guess or an account. Run one solver, then check
-ten things in its output yourself: that the server holds two real accounts with
-two different stored verifiers, that the honest logins still work, that sending
-`A = 0` makes the server and you land on the *same* secret for both accounts,
-that the two session keys really are equal and not just the same zero, that the
-key you get that way is byte-identical across accounts, that you end up with a
-session and still no password, that a guard written as `if A == 0` still lets
-you in, and that `A % N != 0` is what actually stops it.
+A login server here accepts one typed number in place of every password on it.
+You are the attacker, with no password, no verifier, no salt guess and no
+account.
 
-Job: end up logged in to both accounts on that server, having typed one number
-and never touched a password.
+- Take about twenty-five minutes. Steps 2 to 5 are the attack, 6 and 7 are the
+  guard you write from memory and the guard that holds, 8 is the same hole on
+  the client's side.
+- Job: end up logged in to both accounts on that server, having typed one number
+  and never touched a password.
+- Check sixteen `ok` lines yourself, one claim at a time in the steps below: two
+  accounts with two different stored verifiers, the honest logins still working,
+  `A = 0` landing both sides on the same zero, one 32-byte key for both accounts,
+  and still no password at the end.
+- Step 6 is the wrong move, labelled as one: `if A == 0` is the guard you write
+  from memory, and `A = N` walks straight past it.
+- Step 8 is where this page corrects itself: a server sending `B = 0` does not
+  pin the standard client's key to zero. The run says so, and the client it does
+  pin is the one that drops a term.
+- Python 3, standard library only. No network, no data files, no install step,
+  and every command runs from the repo root.
 
-You need `python3` and nothing else. Standard library only, no network, no data
-files, no install step.
+Reading the boxes:
 
-The sentence to hold in your head: **zero survives multiplication**, so any
-secret computed as `something * A` is zero the moment `A` is.
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
-`$` starts a command you type. Unmarked lines under it are machine output. A
-`c`-tagged box is the target's source quoted. The picture is a drawing.
+Hold this one sentence: **zero survives multiplication**, so any secret computed
+as `something * A` is zero the moment `A` is.
 
 ## What you have
 
@@ -101,6 +110,16 @@ fix      :   'rejected: proof mismatch' -> startswith rejected: True
 fix      : so the checks below compare the exact string 'rejected: A mod N == 0'
 fix      : the client has the mirror check: B % N != 0 must also be rejected, or the server can pin the key the same way
 
+pin      : standard client S = (B - k*g^x)^(a+u*x), B = 0 -> S = 0: False  (S is 2043 bits, not zero)
+pin      : so B = 0 pins the key only where the client drops -k*g^x
+pin      : client without that term, B = 0 -> S = 0: True  K = 5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1
+pin      : that K is the same H(0) the A = 0 attack already has: True
+pin      : the impersonator derives K = H(0) from nothing, so his M2 is the one the client accepts: True
+pin      : and he is a stranger: password on the server read by him: False
+pin      : wrong guard 'if B == 0' lets B = N through: accepted and B = N -> S = 0: True
+pin      : B = 2N overflows the client's 256-byte pad before any arithmetic: True, so the guard has to run first
+pin      : guard B % N != 0 rejects 0, N, 2N, N*N: True
+
 ok      : two accounts, two verifiers
 ok      : passwords not on the server
 ok      : honest logins accepted
@@ -111,13 +130,20 @@ ok      : attack yields a session, not the password
 ok      : wrong guard (A == 0) admits A = N
 ok      : correct guard rejects every multiple of N
 ok      : correct guard blocks the attack
+ok      : standard client formula is not pinned by B = 0
+ok      : client without -k*g^x is pinned: B = 0 gives S = 0
+ok      : that pinned K is the same H(0) as the A = 0 attack
+ok      : wrong guard (B == 0) admits B = N on the client
+ok      : correct guard rejects every multiple of N before the pad
+ok      : impersonator's M2 is the one the client accepts
 
-10 passed, 0 failed
+16 passed, 0 failed
 ```
 
-The solver exits 0 when all ten `ok` lines hold and prints how many failed. Every
-line above is produced by that one command; the steps below run it again with a
-`grep` so you can look at one claim at a time instead of trusting the summary.
+The solver exits 0 when all sixteen `ok` lines hold and prints how many failed.
+Every line above is produced by that one command; the steps below run it again
+with a `grep` so you can look at one claim at a time instead of trusting the
+summary.
 
 ### 2. The honest baseline first
 
@@ -163,7 +189,7 @@ attack   : admin@example.test server K == attacker K: True
 sides then hash the same bytes, so the server's own `K` equals the attacker's
 `K` on a real account. This line is printed per account because it was missing:
 the check used to compare the attacker's key to the attacker's key, which is
-equal at any constant he types. Step 8 is the run that shows the difference.
+equal at any constant he types. Step 9 is the run that shows the difference.
 
 ### 5. One key, every account
 
@@ -224,28 +250,75 @@ guard had rejected for a different reason, `proof mismatch`. The run prints both
 reasons next to the same `True` so you can see the test is blind, and the checks
 compare the exact string instead.
 
-Last line, the mirror: the client computes `S = (B - k*g^x)^(a+u*x)` and has the
-same problem with `B`. A server that sends `B = 0` pins the client's key to zero
-and can then impersonate anyone to that client. `B % N != 0` belongs in the
-client too. That line is a printed claim, not a run (see the reader log).
+Last line, the mirror: the client computes `S = (B - k*g^x)^(a+u*x)` and has
+the same problem with `B`. A server that sends `B = 0` pins the client's key to
+zero and can then impersonate anyone to that client. `B % N != 0` belongs in the
+client too.
 
-### 8. The control that fails
+That last line used to be a printed claim with no run behind it, and when I ran
+it, half of it was wrong. Step 8 is the run and the correction.
+
+### 8. The same hole on the client's side, run
+
+Step 7's last line used to read: a server that sends `B = 0` pins the client's
+key to zero and can impersonate anyone to that client. It was printed and never
+exercised, so I ran it. Half of it is wrong, and the run is what says which half.
+
+```
+$ python3 solvers/s5c37.py | grep -E "^pin"
+pin      : standard client S = (B - k*g^x)^(a+u*x), B = 0 -> S = 0: False  (S is 2043 bits, not zero)
+pin      : so B = 0 pins the key only where the client drops -k*g^x
+pin      : client without that term, B = 0 -> S = 0: True  K = 5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1
+pin      : that K is the same H(0) the A = 0 attack already has: True
+pin      : the impersonator derives K = H(0) from nothing, so his M2 is the one the client accepts: True
+pin      : and he is a stranger: password on the server read by him: False
+pin      : wrong guard 'if B == 0' lets B = N through: accepted and B = N -> S = 0: True
+pin      : B = 2N overflows the client's 256-byte pad before any arithmetic: True, so the guard has to run first
+pin      : guard B % N != 0 rejects 0, N, 2N, N*N: True
+```
+
+Read the first line before the rest. The standard client computes
+`S = (B - k*g^x)^(a+u*x)`, and with `B = 0` that base is `-k*g^x mod N`, which
+is not zero, so the key it derives is 2043 bits of something the impersonator
+cannot compute. The pin in my prose was wrong, and this print is what says so.
+
+So the claim needed a client named. The third line is that client: drop the
+`-k*g^x` term, `S` is `B^(a+u*x)`, and `B = 0` makes it zero. The fourth line is
+the cross-check worth keeping, `H(0)` is the same 32 bytes the `A = 0` attack
+already holds, and the fifth line is what it buys: the impersonator derives the
+key from nothing, and the `M2` he sends is the one the client accepts. The sixth
+line is the honest limit beside it, he still does not have the password.
+
+The last three lines are the guard, and they are not decoration. `if B == 0`
+admits `B = N`, which is also zero mod `N` and pins the naive client the same
+way. `B = 2N` is worse than admitted: it overflows the client's fixed 256-byte
+pad before any arithmetic happens, so the guard has to run before the pad.
+`B % N != 0` rejects all four multiples of `N` at the door.
+
+### 9. The control that fails
 
 ```
 $ sed 's/S_attacker = 0  /S_attacker = 1  /' solvers/s5c37.py > /tmp/s37_neg.py && python3 /tmp/s37_neg.py | grep -E "^FAIL|passed"
 FAIL    : server K equals attacker K on both accounts
 FAIL    : both logins accepted with no password
-8 passed, 2 failed
+FAIL    : that pinned K is the same H(0) as the A = 0 attack
+13 passed, 3 failed
 ```
 
 Change one thing: the attacker types `1` instead of `0`. He is still a stranger
 with no password, and he is now wrong, which is exactly what a good check should
-notice. Two checks go red: his key no longer equals the server's, and the server
-no longer accepts his proof. The retired check from step 4 would have stayed
-green through this, because it only ever asked whether his key equalled his own
-key.
+notice. Two of the red lines are red for the reason they exist: his key no
+longer equals the server's, and the server no longer accepts his proof. The
+retired check from step 4 would have stayed green through this, because it only
+ever asked whether his key equalled his own key.
 
-### 9. The retired check, still green
+The third red line is step 8's cross-check, and it is red for a different
+reason: it says the pinned `H(0)` is the same bytes as the attack's key, and
+with `1` typed the attack's key is `H(1)`. That is the line doing its job, not
+falling over. The two attacks share one constant, so changing the constant
+breaks the claim that they meet.
+
+### 10. The retired check, still green
 
 ```
 $ python3 -c "from hashlib import sha256 as h; a, b = h(b'\x01').digest(), h(b'\x01').digest(); print('attacker key vs attacker key at any constant:', a == b)"
@@ -258,7 +331,7 @@ produced by the same wrong constant is `True` no matter what the constant is.
 It measures nothing about the server. Step 4's replacement compares the
 attacker's key to the key the server derived for itself.
 
-### 10. Run it twice
+### 11. Run it twice
 
 ```
 $ python3 solvers/s5c37.py > /tmp/a.txt; python3 solvers/s5c37.py > /tmp/b.txt; diff /tmp/a.txt /tmp/b.txt && echo identical
@@ -292,13 +365,18 @@ half, not the missing one.
 
 **2026-11-17, no outside reader in this shape.** The question I would put to a
 reader first, in one line: *at step 4, does the sentence about the retired check
-give you enough to see why it was worthless, or do you need step 8 to believe
+give you enough to see why it was worthless, or do you need step 9 to believe
 it?* If you stall somewhere else, that is the more useful fact and it goes here,
 quoted.
 
+2026-11-27, this file's own thin spot read, and it fell over. The reader log used
+to end by naming step 7's mirror as "a claim with no run behind it". Running it
+(step 8) found the claim itself was wrong in its original form: the standard
+client is not pinned by `B = 0`. The correction is the print, not my word.
+
 Thin spots I know about, written down rather than guessed at:
-- step 7's mirror line (`B % N != 0`) is printed by the solver and never
-  exercised. No command shows a client falling for `B = 0`. That is a claim with
-  no run behind it, in a file whose other claims all have one.
+- the naive client in step 8 is written broken on purpose, so the run proves
+  what that variant does and not how many real clients are that variant. Nothing
+  here counts implementations.
 - the attack is one attacker and two accounts on one server. Nothing here
   measures a real deployment, and the pinned exponents are chosen, not searched.

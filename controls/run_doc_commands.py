@@ -78,7 +78,7 @@ FILES = {
     "casefiles/cryptopals_s4c28_sha1_length_extension.md": 8,
     "casefiles/cryptopals_s5c34_dh_mitm.md": 11,
     "casefiles/cryptopals_s5c36_srp.md": 12,
-    "casefiles/cryptopals_s5c37_srp_zero_key.md": 10,
+    "casefiles/cryptopals_s5c37_srp_zero_key.md": 11,
     "casefiles/cryptopals_s5c38_srp_offline_dict.md": 12,
     "casefiles/cryptopals_s5c39_rsa_implement.md": 8,
     "casefiles/cryptopals_s4c25_ctr_edit.md": 8,

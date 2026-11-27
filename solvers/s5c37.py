@@ -37,6 +37,7 @@ N = int(N_HEX, 16)
 g = 2
 PADW = (N.bit_length() + 7) // 8
 B_EXP = 0x7E0D2C4198A63B52          # the server's private b, pinned
+CLIENT_A = 0x33C19A7D55E20F4B      # an honest client's private a, pinned
 
 # Two accounts on the same server. The attacker is a stranger to both.
 ACCOUNTS = [
@@ -93,6 +94,34 @@ def K_of(S):
 
 def M1_of(user, salt, A, B, K):
     return H(H(user), salt, PAD(A), PAD(B), K)
+
+
+def M2_of(A, M1, K):
+    return H(PAD(A), M1, K)
+
+
+def client_S(B, x, a, subtract=True):
+    """What the client derives from the server's B.
+
+    subtract=True is the standard SRP-6a client: S = (B - k*g^x)^(a+u*x).
+    subtract=False is the variant that drops the -k*g^x term, which some
+    implementations do and which is the one B = 0 actually pins to zero.
+    Callers must apply the B guard first: PAD() has a fixed width and B = 2N
+    overflows it.
+    """
+    A = pow(g, a, N)
+    base = (B - k * pow(g, x, N)) % N if subtract else B % N
+    return pow(base, a + u_of(A, B) * x, N)
+
+
+def client_guard(B, guard="mod"):
+    """The client's mirror of the server guard. 'mod' is B % N != 0,
+    'zero' is B == 0, 'off' is nothing."""
+    if guard == "mod" and B % N == 0:
+        return "rejected: B mod N == 0"
+    if guard == "zero" and B == 0:
+        return "rejected: B == 0"
+    return "accepted"
 
 
 def server_verdict(user, salt, v, A, B, M1, guard="mod"):
@@ -190,6 +219,11 @@ def main():
 
     # 4. The fix, checked on both spellings of zero.
     zero_forms = [("0", 0), ("N", N), ("2N", 2 * N), ("N*N", N * N)]
+    pad_overflow = False
+    try:
+        PAD(2 * N)
+    except OverflowError:
+        pad_overflow = True
     fixed = [f"{name}: {A % N == 0}" for name, A in zero_forms]
     print(f"fix      : guard A % N != 0 catches {'  '.join(fixed)}")
     mod_verdict = server_verdict(a["user"], a["salt"], a["v"], A_n, a["B"], M1_n,
@@ -203,6 +237,41 @@ def main():
     print(f"fix      : so the checks below compare the exact string {mod_verdict!r}")
     print(f"fix      : the client has the mirror check: B % N != 0 must also be "
           f"rejected, or the server can pin the key the same way")
+    print()
+
+    # 5. The mirror, run instead of named. The claim in the prose was that a
+    #    server sending B = 0 pins the client's key to zero. Put the standard
+    #    client formula on it: the key is not zero. The pin lands on the client
+    #    that drops the -k*g^x term, and that client is the interesting one
+    #    because a forged B buys the impersonator the same H(0) as A = 0.
+    user, pw, salt = ACCOUNTS[0]
+    x = x_of(user, pw, salt)
+    A_c = pow(g, CLIENT_A, N)
+    S_std = client_S(0, x, CLIENT_A)
+    S_naive = client_S(0, x, CLIENT_A, subtract=False)
+    K_naive = K_of(S_naive)
+    M1_c = M1_of(user, salt, A_c, 0, K_naive)
+    K_att = K_of(0)                     # the impersonator's key: no password
+    M2_att = M2_of(A_c, M1_c, K_att)    # he only needs the K, not the x
+    M2_client = M2_of(A_c, M1_c, K_naive)
+    print(f"pin      : standard client S = (B - k*g^x)^(a+u*x), B = 0 -> S = 0: "
+          f"{S_std == 0}  (S is {S_std.bit_length()} bits, not zero)")
+    print(f"pin      : so B = 0 pins the key only where the client drops -k*g^x")
+    print(f"pin      : client without that term, B = 0 -> S = 0: {S_naive == 0}  "
+          f"K = {K_naive.hex()}")
+    print(f"pin      : that K is the same H(0) the A = 0 attack already has: "
+          f"{K_naive == keys[0]}")
+    print(f"pin      : the impersonator derives K = H(0) from nothing, so his "
+          f"M2 is the one the client accepts: {M2_att == M2_client}")
+    print(f"pin      : and he is a stranger: password on the server read by him: "
+          f"{any(a['pw'] in K_att for a in server)}")
+    print(f"pin      : wrong guard 'if B == 0' lets B = N through: "
+          f"{client_guard(N, guard='zero')}"
+          f" and B = N -> S = 0: {client_S(N, x, CLIENT_A, subtract=False) == 0}")
+    print(f"pin      : B = 2N overflows the client's {PADW}-byte pad before any "
+          f"arithmetic: {pad_overflow}, so the guard has to run first")
+    print(f"pin      : guard B % N != 0 rejects 0, N, 2N, N*N: "
+          f"{all(client_guard(B, guard='mod') == 'rejected: B mod N == 0' for _, B in zero_forms)}")
     print()
 
     check("two accounts, two verifiers", server[0]["v"] != server[1]["v"])
@@ -224,6 +293,17 @@ def main():
     check("correct guard blocks the attack",
           server_verdict(a["user"], a["salt"], a["v"], N, a["B"], M1_n,
                          guard="mod") == "rejected: A mod N == 0")
+    check("standard client formula is not pinned by B = 0", S_std != 0)
+    check("client without -k*g^x is pinned: B = 0 gives S = 0", S_naive == 0)
+    check("that pinned K is the same H(0) as the A = 0 attack", K_naive == keys[0])
+    check("wrong guard (B == 0) admits B = N on the client",
+          client_guard(N, guard="zero") == "accepted"
+          and client_S(N, x, CLIENT_A, subtract=False) == 0)
+    check("correct guard rejects every multiple of N before the pad",
+          all(client_guard(B, guard="mod") == "rejected: B mod N == 0"
+              for _, B in zero_forms) and pad_overflow)
+    check("impersonator's M2 is the one the client accepts",
+          M2_att == M2_client and not any(a["pw"] in K_att for a in server))
 
     print()
     print(f"{passed} passed, {failed} failed")
