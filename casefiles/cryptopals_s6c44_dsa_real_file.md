@@ -2,26 +2,34 @@
 
 ## What to do
 
-Take about 25 minutes. A key signed eleven messages and someone published the
-signatures and the public key. Recover the private key from the file alone, then
-prove it two ways: hash it and compare against the number the challenge page
-prints, and sign a message of your own that the published key accepts.
+A key signed eleven messages, and someone published the signatures beside the
+public key. Recover the private key from the file alone, then prove it.
 
-You need Python 3.8 or newer, standard library only. Nothing to install, no
-build step. Run every command from the repo root, so `data/44.txt` resolves.
+- Take about 25 minutes. Step 1 is the tell, and it needs no arithmetic.
+- Recover `x` from `data/44.txt` using only the signatures and the published
+  `y`.
+- Prove it against the number the challenge page printed: SHA-1 of your key has
+  to land on it.
+- Prove it again by signing a message of your own that the published key
+  accepts.
+- Steps 3 to 8 are the break and its proof: three recoveries that agree, the
+  page's hash, a signature of your own, a control on honest nonces, and two
+  determinism checks.
+- Step 2 is the wrong move, labelled as one: the pair that looks right and
+  returns a number nobody can sign with.
+- Python 3.8 or newer, standard library only. Nothing to install, no build step,
+  and every command runs from the repo root so `data/44.txt` resolves.
 
-`$` starts a command you type. Unmarked lines under it are the machine's output.
-A `c`-tagged box is the target's source quoted. The picture is a drawing.
+Reading the boxes:
 
-Three things to hold while you read. Step 1 is the file and the one tell that
-needs no arithmetic. Step 2 is the wrong move, labelled as one, and it is the
-mistake that looks like it worked. Steps 3 to 8 are the break and its proof: a
-recovery, a hash the challenge page published, a signature the published key
-accepts, a control on honest signatures, and two determinism checks.
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
-The sentence to keep in your head: `r` comes from the nonce and nothing else, so
-two records carrying the same `r` used the same nonce, and two records without
-the same `r` have nothing to say about each other no matter how identical their
+Hold this one sentence: `r` comes from the nonce and nothing else, so two
+records carrying the same `r` used the same nonce, and two records without the
+same `r` have nothing to say about each other no matter how identical their
 messages look.
 
 ## What you have
@@ -126,6 +134,7 @@ you ship a wrong answer with a straight face.
 ```
 $ python3 solvers/s6c44.py | sed -n '/^\[3\]/,/^\[4\]/{/^\[4\]/!p}'
 [3] the break: two inverses per colliding pair
+  sign   3 of 3 pairs subtract to a negative number before the mod
   ok   r=110552092811... recovered k reproduces r: True
   ok   r=110552092811... and x reproduces the published y: True
   ok   r=512419620161... recovered k reproduces r: True
@@ -137,23 +146,27 @@ Same two formulas as step 2, fed a pair that shares `r` instead of a pair that
 shares a message. The difference is not in the code, it is in which pair you
 feed it.
 
-Everything is mod `q`. `s2` is usually bigger than `s1` in this file, and the
-subtraction is fine as long as it happens mod `q`. That is the hour the
-challenge page warns about, and it is why every line here is checked against `r`
-or `y` instead of trusted once.
+Everything is mod `q`, and the file will not let you skip the wrap: `3 of 3
+pairs subtract to a negative number before the mod`, printed above. That is the
+hour the challenge page warns about, and it is why every line here is checked
+against `r` or `y` instead of trusted once.
 
 ### 4. One key from three independent collisions
 ```
 $ python3 solvers/s6c44.py | sed -n '/^\[4\]/,/^\[5\]/{/^\[5\]/!p}'
 [4] one key from three independent collisions
   ok   all colliding pairs give the same x: True
+  ok   a formula with m and s swapped gives a different key on every pair: True
+  wrong  3 distinct keys from 3 pairs, 0 of them the real key
   ok   every pair verified against y: True
   x      f1b733db159c66bce071d21e044a48b0e4c1665a
   ok   sha1 of x as hex matches the challenge page: True
   page said  ca8f6f7c66fa362d40760d135b763eb8527d3d52
 ```
-Three pairs, three recoveries, one 160-bit number. A wrong formula does not land
-on the same wrong answer three times.
+Three pairs, three recoveries, one 160-bit number. The bullet above it is the
+same argument run instead of said: swap `m` and `s` in the formula and the three
+pairs give three different keys, none of them the real one. Agreement across
+independent pairs is what a correct formula gives and a slip does not.
 
 The last two lines are the check I did not author. The challenge page printed
 `ca8f6f7c66fa362d40760d135b763eb8527d3d52`, and the hex of my key has to hash
@@ -198,7 +211,7 @@ $ python3 solvers/s6c44.py | sed -n '/^\[7\]/,$p'
   ok   second recovery is the same integers: True
   x sha256 728cc9a666411e73
 
-24 passed, 0 failed
+25 passed, 0 failed
 ```
 Same file, same integers, same hash. This case has no randomness in it at all,
 so a second run costs nothing and should cost nothing. The tally on the last
@@ -234,6 +247,12 @@ machine and mine at once. A break you cannot repeat is a story, not a break.
 2026-11-19. Converted to the current shape: typed steps, the output of each
 command pasted under it, and a control step (6) that did not exist before. No
 outside read yet.
+
+2026-11-27. Opener turned into bullets, after a cold read stalled on a wall of
+prose before step 1. Two sentences that were claims became prints: the sign of
+the subtraction before the mod (`3 of 3` pairs negative, step 3) and the
+wrong-formula control (three distinct keys, none the real one, step 4). The
+solver's tally moved from 24 to 25 passed with that second control.
 
 If you got stuck, send me the line you read twice, not a summary. The question I
 want back from a cold reader: where did the recovery stop being something you

@@ -182,6 +182,16 @@ def main():
 
     print()
     print("[3] the break: two inverses per colliding pair")
+    # the sign control: does the subtraction go negative before the mod?
+    neg = sum(
+        1
+        for g in shared.values()
+        if g[0]["s"] - g[1]["s"] < 0 or g[0]["m"] - g[1]["m"] < 0
+    )
+    print(
+        f"  sign   {neg} of {len(shared)} pairs subtract to a negative number "
+        "before the mod"
+    )
     results = []
     for r, group in shared.items():
         a, b = group[0], group[1]
@@ -198,6 +208,20 @@ def main():
     print("[4] one key from three independent collisions")
     keys = {x for _, _, x in results}
     check("all colliding pairs give the same x", len(keys) == 1)
+    # the disagreement control: swap m and s in the formula and the keys stop matching
+    wrong = []
+    for r0, group in shared.items():
+        a0, b0 = group[0], group[1]
+        kb = (a0["s"] - b0["s"]) * pow((a0["m"] - b0["m"]) % Q, -1, Q) % Q
+        wrong.append((a0["s"] * kb - a0["m"]) * pow(r0, -1, Q) % Q)
+    check(
+        "a formula with m and s swapped gives a different key on every pair",
+        len(set(wrong)) == len(wrong) and not set(wrong) & keys,
+    )
+    print(
+        f"  wrong  {len(set(wrong))} distinct keys from {len(wrong)} pairs, "
+        f"{len(set(wrong) & keys)} of them the real key"
+    )
     check("every pair verified against y", len(results) == len(shared))
     x = keys.pop() if len(keys) == 1 else None
     if x is None:
