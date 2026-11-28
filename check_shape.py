@@ -18,6 +18,12 @@ What it checks (and nothing else):
      `python3 ...` instead of `$ python3 ...` breaks the legend's promise
   6. every command box has output, either in the same box or in a box after it
      before the next `## ` heading
+  7. no empty box: a fence with nothing in it renders as a blank block, and a
+     `## What you have` made of one is a part list with no parts
+
+`--selftest` runs the fixture pair under controls/fixtures/check_shape/ and
+compares each verdict with a declared one, so a check no file trips can be
+told apart from a check that is broken.
 
 It also reports, and does not judge, the shape of the `## What to do` opener:
 how many bullets it has and how many words. An opener made of unbroken
@@ -28,6 +34,7 @@ It does not check whether the output is correct, whether the prose is any good,
 or whether the file is solvable. Those are for a reader.
 """
 
+import os
 import re
 import sys
 
@@ -183,6 +190,13 @@ def check_file(path):
             "box at line %d starts a command without '$': %s" % (start, cmd)
         )
 
+    for idx, (tag, body, start) in enumerate(blocks):
+        if kinds[idx] == "empty":
+            failures.append(
+                "box at line %d is empty: a blank fence renders as a blank "
+                "block" % start
+            )
+
     combined = split = 0
     for idx, (tag, body, start) in enumerate(blocks):
         if kinds[idx] != "command":
@@ -214,7 +228,7 @@ def check_file(path):
 
     summary = (
         "boxes: %d command (%d command+output in one box, %d split) / "
-        "%d unprefixed / %d output / %d source"
+        "%d unprefixed / %d output / %d source / %d empty"
         % (
             kinds.count("command"),
             combined,
@@ -222,14 +236,72 @@ def check_file(path):
             kinds.count("unprefixed"),
             kinds.count("output"),
             kinds.count("source"),
+            kinds.count("empty"),
         )
     )
     return failures, notes, summary, opener_line, opener
 
 
+FIXTURE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "controls", "fixtures", "check_shape")
+
+# Declared verdicts for `--selftest`, with the text each verdict must carry.
+# A fixture that goes missing is a failure rather than a skip, and a RED
+# fixture that prints GREEN means the detector went blind, not that the file
+# got better.
+SELFTEST = [
+    ("opener_bullets.md", "GREEN", "3 bullet(s)"),
+    ("opener_wall.md", "GREEN", "0 bullet(s)"),
+    ("split_ok.md", "GREEN", "1 split"),
+    ("split_bad.md", "RED", "has no output: $ echo hi"),
+    ("empty_whatyouhave.md", "RED", "is empty"),
+]
+
+
+def selftest(root=None):
+    """Run the fixtures and compare each verdict with its declared one.
+
+    The empty-box rule shipped on 2026-11-28 closes a hole nobody could see:
+    a file whose `## What you have` was one empty fence came out GREEN, and
+    the old checker's own count line did not count empty boxes at all. A rule
+    no file trips cannot be told from a rule that is broken, so a file built
+    to trip it and a file built to pass sit beside it and both print here.
+    """
+    root = root or FIXTURE_DIR
+    declared = len(SELFTEST)
+    present = [n for n, _, _ in SELFTEST
+               if os.path.isfile(os.path.join(root, n))]
+    print("selftest: %d fixture(s) declared, %d present in %s"
+          % (declared, len(present), root))
+    bad = 0
+    for name, want, hint in SELFTEST:
+        path = os.path.join(root, name)
+        if not os.path.isfile(path):
+            print("FAIL %s: declared, not present" % name)
+            bad += 1
+            continue
+        failures, _notes, summary, opener_line, _opener = check_file(path)
+        got = "RED" if failures else "GREEN"
+        # A RED names its first reason; a GREEN has no failure to quote, so the
+        # hint is looked for in the count line and the opener line, which is
+        # where a passing fixture's shape actually prints.
+        carried = failures[0] if failures else "%s | %s" % (summary, opener_line)
+        ok = got == want and hint in carried
+        print("%s %-24s want %s, got %s%s"
+              % ("ok  " if ok else "FAIL", name, want, got,
+                 "" if ok else ": want %r in %r" % (hint, carried)))
+        if not ok:
+            bad += 1
+    print("selftest: %d of %d as declared" % (declared - bad, declared))
+    return 1 if bad else 0
+
+
 def main(argv):
+    if len(argv) > 1 and argv[1] == "--selftest":
+        return selftest()
     if len(argv) < 2:
-        print("usage: python3 check_shape.py file.md [file.md ...]")
+        print("usage: python3 check_shape.py file.md [file.md ...]\n"
+              "       python3 check_shape.py --selftest")
         return 2
 
     bad = 0
