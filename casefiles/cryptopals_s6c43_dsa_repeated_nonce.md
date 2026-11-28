@@ -2,27 +2,31 @@
 
 ## What to do
 
-Take about 25 minutes. A DSA signer is handed two different messages and signs
-both. Recover the signing key from the two signatures alone, then prove the key
-is real by signing a message of your own that the public key accepts.
+A DSA signer is handed two different messages and signs both. The nonce it
+picks is the same one twice.
 
-You need Python 3.8 or newer, standard library only. Nothing to install, no
-build step. Run every command from the repo root.
+- Take about twenty-five minutes. Step 2 is the wrong move, 3 is the break, 4
+  is the proof, 5 is the controls.
+- Job: recover the signing key from the two signatures and the public key
+  alone, then sign a message of your own that that public key accepts.
+- Step 2 is the instinct labelled as one: guess the nonce and search. It runs
+  on a deliberately small group so you can watch the search finish, then the
+  same arithmetic prints what it costs at the real size.
+- Step 5 is what keeps step 3 honest: the same formula run on signatures that
+  did not reuse a nonce has to fail, or "recovered the key" means nothing.
+- Python 3.8 or newer, standard library only. Nothing to install, no build
+  step, no network. Run every command from the repo root.
 
-`$` starts a command you type. Unmarked lines under it are the machine's
-output. A `c`-tagged box is the target's source quoted. The picture is a
-drawing.
+Reading the boxes:
 
-Three things to hold while you read. Step 2 is the method that does not scale:
-it is run on a deliberately small group so you can watch the search work, then
-the same arithmetic prints what it costs at the real size. Step 3 is the break.
-Step 5 is the controls, because a key that came out of a formula proves nothing
-until the same formula fails on honest signatures.
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
-The sentence to keep in your head: with one signature you have one equation and
-two unknowns, and pinning it down means searching a space the size of the
-nonce; with two signatures that reused the nonce, subtracting them removes the
-private key instead of the nonce, and the search becomes a division.
+Hold this one sentence: **one signature is one equation and two unknowns**, so
+it pins the nonce by search, not by algebra; two signatures that reused the
+nonce lose the private key to a subtraction, and the search becomes a division.
 
 ## What you have
 
