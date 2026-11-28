@@ -2,23 +2,35 @@
 
 ## What to do
 
-Take about thirty minutes. Run one solver, then check nine claims in its output
-yourself instead of taking my word for them: that the honest handshake lands both
-sides on the same session key, that one missing letter in the password kills it,
-that the password is in neither the wire transcript nor the server's stored file,
-that a guess can only be tested by talking to the server (one handshake per
-guess), that a stolen verifier file *does* fall to a dictionary, and that a
-server which forgets the `A mod N == 0` check lets an attacker in with no
-password at all. Then flip the guard back on and watch the same attacker refused.
+A login server here keeps a number derived from the password, never the password
+itself, and you have to end up holding the same session key it holds.
 
-Job: end up holding the exact session key the server holds, without the password
-ever travelling and without the server ever storing it.
+- Take about thirty minutes. Step 1 runs the whole solver once; steps 2 to 8 pull
+  single claims back out of that one output with `grep`.
+- Job: end up holding the exact session key the server holds, without the
+  password ever travelling and without the server ever storing it.
+- Check nine `ok` lines yourself instead of taking my word for them: the honest
+  handshake agrees, one missing letter in the password kills it, the password is
+  in neither the wire transcript nor the server's stored file, each guess costs
+  one handshake, a stolen verifier file *does* fall to a dictionary, and a server
+  that forgets the `A mod N == 0` check lets an attacker in with no password.
+- Step 7 is the wrong move labelled as one, and the two rejection strings are
+  printed side by side with the loose test run on them, because a check that asks
+  whether the answer starts with `rejected` proves nothing about the guard.
+- Step 10 takes the zero apart by hand on `N = 23`, six rows, so "zero stays
+  zero" is arithmetic and not a claim.
+- Python 3, standard library only. No network, no data files, no install step.
 
-You need `python3` and nothing else. Standard library only, no network, no data
-files, no install step.
+Reading the boxes:
 
-`$` starts a command you type. Unmarked lines under it are machine output. A
-`c`-tagged box is the target's source quoted. The picture is a drawing.
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
+
+Hold this one sentence: **zero survives multiplication**, so a server that never
+checks `A mod N != 0` accepts a stranger who sends `A = 0` and the proof for
+`H(0)`, for every password and every salt.
 
 ## What you have
 
@@ -346,6 +358,16 @@ public values are degenerate for the group in front of it, `0` and `1` both, and
 that gap is exactly where the next challenge starts.
 
 ## Reader log
+
+**2026-11-28, opener rebuilt; still no outside reader.** Until this morning
+`## What to do` was 183 words of unbroken paragraphs with zero bullets, the worst
+opener left in the repo by the gate's own count. It now opens with ten bullets
+in 303 words, and nothing behind the opener moved: no fence and no `$ ` line in
+this file changed, so every box below still runs the same command it ran before.
+The thin thing named at 11-17 is still thin and is still the next real work here:
+step 5's *no comparison exists* is a reason printed as a claim, and step 10 is the
+only arithmetic behind it. If a reader wants to spend ten minutes on this file,
+that line is the one to argue with.
 
 **2026-11-17, no outside reader yet, current shape.** The question I would hand a reader
 first, in one line: *at step 5, does the line about "no comparison exists" read
