@@ -2,22 +2,34 @@
 
 ## What to do
 
-Take twenty minutes and one Python 3. No packages, no compiler, no network.
+Find the 16-bit seed behind each of two ciphertexts made by a stream cipher built
+on MT19937, then prove it with bytes the walk never saw.
 
-Someone encrypted two messages with a stream cipher built on MT19937 and keyed
-each one with a 16-bit seed, a number between 0 and 65,535. Each message is 16
-bytes nobody will show you, followed by 14 bytes that are all `A`. You get the
-ciphertexts. Find the seed behind each one, then prove you found the right one
-rather than a seed that happens to look right.
+- Take twenty minutes, one `python3` and nothing else: no packages, no compiler,
+  no network. Every command runs from the repo root.
+- Job: a seed that puts the fourteen known `A`s back on the tail is a filter hit,
+  not an answer. The proof is the next 32 keystream bytes and the 16-byte prefix
+  you were never given, both printed in step 5.
+- Each message is 16 bytes nobody will show you, followed by 14 bytes that are
+  all `A`. The `A`s are the filter, not a key. You get the ciphertexts.
+- The second half is the same trick with a bigger number: a 16-byte password
+  reset token whose seed was the unix time it was minted, known only to the hour.
+  Find that seed, then predict the next token, the one minted 37 minutes later.
+- Step 4 is the wrong move, labelled as one, on purpose: reuse one stream object
+  across the two ciphertexts and the second call starts 29 bytes late, and it
+  never errors.
+- Step 6 is the negative control. A seed of 70,000 is outside 0 to 65,535, so the
+  walk must come back empty; without that line, "a seed was recovered" is not
+  distinguishable from "something was recovered".
+- Step 5 walks the 65,536 candidates in one pass. Step 8 runs the whole solve and
+  ends `10 passed, 0 failed`.
 
-The second half is the same trick with a bigger number: a 16-byte password reset
-token whose seed was the unix time it was minted, known only to the hour. Find
-that seed and predict the next token, the one minted 37 minutes later.
+Reading the boxes:
 
-You need `python3` and nothing else.
-
-`$` starts a command you type. Unmarked lines under it are the machine's output.
-A `c`-tagged box is the target's source quoted. The picture is a drawing.
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 
@@ -56,7 +68,8 @@ you were handed, and the walk uses them as a filter.
 
 The trap, and the reason step 5 exists: fourteen bytes of match is a match, not
 a proof. A wrong seed could in principle land all 14 too, at about one chance
-in 2^112, so the luck is not plausible here. The real reason to want more is
+in 2^112 (fourteen bytes is 112 bits, which is where that exponent comes from),
+so the luck is not plausible here. The real reason to want more is
 that a filter you can see is easy to mistake for an answer. The proof is bytes
 you never saw: the next 32 keystream bytes, and the 16-byte prefix you were
 never given.
@@ -321,10 +334,27 @@ no glossary. The 10-30 read killed that reading of it. The middle was not clean,
 and it failed the same way the floor did, a sentence true of the plaintext
 printed next to ciphertext.
 
+**Opener pass, 2026-11-29, not a read.** The shape gate printed this file as the
+worst opener left in the repo: 158 words of unbroken paragraphs and zero bullets.
+It now opens with a job line, seven bullets and the legend as four, `opener: 11
+bullet(s), 290 words`. Nothing behind the opener moved: 0 changed lines are a
+fence or a `$ ` line, and the file holds 8 `$ ` commands before and after. Two
+thin lines are named here rather than printed. First, "there is no cheap
+partial-state shortcut for an early byte" is a claim about MT19937's cost that no
+box measures; what the section around it actually shows is the route to the
+19-second walk, and that number is labelled as the author's machine, not yours.
+Second, the optional exercise's "the second sounds smarter and is not" asserts
+its own outcome before the reader runs it, which is fine as a prediction question
+and not as a fact, so the numbers there are still the reader's to print. The
+2^112 sentence above now carries its derivation instead of asking the reader to
+take the exponent on trust, which is the defect Nari's 2026-10-30 read named.
+
 ## Miss list, kept honest
 
 - The stream-reuse bug. Caught by run 2 failing, not by reading the code.
 - Three walks where one would do. The number was right, the shape cost 44
   seconds instead of 19.
 - Fourteen flips where the number is 112 bits. Arithmetic asserted in prose
-  without being computed.
+  without being computed. Half-fixed 2026-11-29: the sentence now says fourteen
+  bytes is 112 bits, so the exponent is derived on the page. Nothing is
+  computed by a box, so a reader still takes `2^112` on trust.
