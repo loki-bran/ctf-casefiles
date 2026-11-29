@@ -2,22 +2,38 @@
 
 ## What to do
 
-Take about twenty-five minutes. Run one solver, then check four claims in its
-output yourself instead of taking my word for them: that its own SHA-1 is the
-real one, that the padding is where the file says it is, that the "obvious"
-extension is rejected, and that a wrong secret length is rejected too.
-
-Job: get the server to accept a message it never tagged, one that ends in
+Get the toy server to accept a message it never tagged, one that ends in
 `&admin=true`, without ever learning the secret.
 
-You need `python3`, and nothing else. No `pycryptodome`, no network, no data
-files, no wordlists. The solver is 160 lines, comments included.
+- Take about twenty-five minutes, one `python3` and nothing else: no packages,
+  no network, no data files, no wordlists. The solver is 140 lines, comments
+  included, and every command runs from the repo root.
+- Job: run one solver, then check four claims in its output yourself instead of
+  taking my word for them: that its own SHA-1 is the real one (two lines, one
+  block and two blocks), that the padding is 28 bytes with bit length `0x120`,
+  that the "obvious" extension is rejected, and that four of five wrong secret
+  lengths are rejected too.
+- The fixture: the server's secret is 16 bytes, and the one message you were
+  given a tag for is `user=guest&role=user`. That tag is the only one you ever
+  see.
+- Step 4 is the wrong move, labelled as one, on purpose: compute the padding
+  from the 20-byte message and forget the secret in front of it. 44 bytes of
+  glue instead of 28, and the server says no.
+- Step 6 is the control. Flip one bit of your own forged tag and it is rejected,
+  then hash the forged message given the true secret and compare, so "accepted"
+  cannot mean a server that says yes to anything.
+- Step 7 guesses the secret length five ways, 12, 14, 16, 18 and 40. Only 16 is
+  accepted, including the two guesses, 14 and 18, that sit in the same 64-byte
+  block as the truth.
+- The run is fifteen fixed lines with nothing random in it. Step 8 runs it twice
+  and prints `two runs identical: True`.
 
-The fixture: the server's secret is 16 bytes, and the one message you were given
-a tag for is `user=guest&role=user`. That tag is the only one you ever see.
+Reading the boxes:
 
-`$` starts a command you type. Unmarked lines under it are the machine's output.
-A `c`-tagged box is the target's source quoted. The picture is a drawing.
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 
@@ -165,9 +181,11 @@ forged tag:                       68c939e15cd20e69ab20afbe6eb611642c66855a
 server accepts the forged tag:    True
 ```
 
-Nothing was guessed and the secret was never tested. The `grep` is anchored with
-`^` so it does not also match the "server accepts the forged tag" line as a
-match of its own.
+The inputs are the tag, the length you were given and the extra bytes; the secret
+never enters the forgery. That is a claim about the solver's code path and not a
+line in the output, where the evidence is step 6's truth check. The `grep` is
+anchored with `^` so it does not also match the "server accepts the forged tag"
+line as a match of its own.
 
 ### 6. Flip one bit of your own forged tag
 
@@ -236,11 +254,14 @@ the secret on both sides and cannot be extended from a given tag.
 
 ## Exercise (optional)
 
-The fixture secret is 16 bytes. Work out what the forged message and forged tag
-become at 15 bytes, without editing `solvers/s4c28.py`. Then check it against the
-server. The padding count changes and the block count does not. If you have to
-edit the solver to answer, note which line you changed: that is the line where
-the length assumption lives.
+The fixture secret is 16 bytes. Before you run anything, guess which way the
+padding moves when the secret is 15: does the glue get longer or shorter, and
+does the number of 64-byte blocks the server hashes change? Write the guess down.
+
+Then work out what the forged message and forged tag become at 15 bytes, without
+editing `solvers/s4c28.py`, and check it against the server. If you have to edit
+the solver to answer, note which line you changed: that is the line where the
+length assumption lives.
 
 ## Reader log
 
