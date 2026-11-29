@@ -2,23 +2,39 @@
 
 ## What to do
 
-Take about 45 minutes. Build RSA from the arithmetic up, with no library, then
-use your own build to forge a signature you were never given the key for.
+Build RSA from the arithmetic up, with no library, then use your own build to
+forge a signature you were never given the key for.
 
-Run one solver and read its output. The wrong move is labelled as one, in step 3,
-and it is on purpose: multiplying two ciphertexts multiplies the plaintexts, and
-the same trick turns two signatures into a third that verifies, on a message
-nobody signed.
+- Take about 45 minutes. Step 1 runs the whole solver once; steps 2 to 8 pull one
+  claim at a time back out of that single output with `grep`.
+- Job: hold a working `(n, e, d)` you built yourself, then hand over a signature
+  that verifies on a message nobody signed.
+- Check the 27 `ok` lines yourself instead of taking my word for them: 200 random
+  round-trips, `c(12345) * c(2)` decrypting to `24690`, `s111 * s222` verifying as
+  `24642`, two encryptions of one message differing, and 0 of 500 multiplied
+  blocks accepted as a message.
+- Step 3 is the wrong move, labelled as one, and it is on purpose: multiplying
+  two ciphertexts multiplies the plaintexts, and the same trick turns two
+  signatures into a third that verifies.
+- Step 5 counts the defence instead of asserting it: 0 of 500 products accepted,
+  and 1 of 65,536 uniform blocks clearing the two-byte test by luck. Both numbers
+  are printed, because the gap between them is the lesson.
+- Step 8 asks whether your run is reproducible and prints two digests from two
+  separate runs, not the word `identical`.
+- Python 3.8 or newer, standard library only (`pow(e, -1, m)` is the 3.8 line) and
+  a terminal. No packages, no network, no data files, and every command runs from
+  the repo root.
 
-Standard library only: `python3` 3.8 or newer (step 1 uses `pow(e, -1, m)`) and a
-terminal. No packages, no network, no data files.
+Reading the boxes:
 
-The sentence to hold in your head: **`(m^e)^d = m`** is why encryption works, and
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
+
+Hold this one sentence: **`(m^e)^d = m`** is why encryption works, and
 **`(c1*c2)^d = m1*m2`** is the same property being a liability. Padding hides the
 second one from an attacker. It does not remove it, and it adds no integrity.
-
-`$` starts a command you type. Unmarked lines under it are machine output. A
-`c`-tagged box is the target's source quoted. The picture is a drawing.
 
 ## What you have
 
@@ -156,8 +172,8 @@ $ python3 solvers/s5c39.py
 27 passed, 0 failed
 ```
 
-27 checks, 0 failures, and the run takes about 3 seconds. The solver exits 0 only
-when every `ok` line holds, so a number changing here is a number you can see.
+27 checks, 0 failures. The solver exits 0 only when every `ok` line holds, so a
+number changing here is a number you can see.
 
 ### 2. The primes are derived, not picked
 
@@ -344,6 +360,22 @@ silently accepting a corrupted message. They are different defences, and only
 one of them was ever in the padding check.
 
 ## Reader log
+
+**2026-11-29, opener rebuilt; still no outside reader.** `## What to do` was 166
+words of unbroken paragraphs with zero bullets, the worst opener left in the repo
+by the gate's own count. It now opens with eleven bullets in 323 words, and
+nothing behind the opener moved: no fence and no `$ ` line in this file changed,
+so every box below still runs the same command it ran before. One sentence went
+the other way: "the run takes about 3 seconds" is gone, because no line prints
+a clock and a number a reader cannot repeat is worse than no number.
+
+The thin thing named here next is step 5's last paragraph. *Multiply often enough
+and the receiver stops saying `bad padding`* is an inference from two printed
+counts (0 of 500 products accepted, 1 of 65,536 uniform blocks clearing the
+two-byte test), not a count of its own: nothing in the run sweeps full-check
+acceptances, so the word `enough` carries no number. Print that rate and this
+sentence becomes arithmetic. If a reader wants to argue with one line in this
+file, that is the line.
 
 **2026-11-18, no outside reader in this shape yet.** The first question I would
 put to one, in a line: *at step 5, does the 1-in-65536 line change what you
