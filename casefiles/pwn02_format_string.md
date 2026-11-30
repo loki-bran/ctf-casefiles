@@ -2,19 +2,41 @@
 
 ## What to do
 
-Get the flag out of a program that checks a lock it never unlocks. One line in
-this target hands your input to `printf` as if it were the printing
-instructions, not the thing to be printed. The finish line is making that
-difference pay.
+Get the flag out of a program that checks a lock it never unlocks, without
+crashing it.
 
-You need `python3` and a C compiler (`gcc` on Linux, `cc` on a Mac): about three
-seconds of machine time, no network, no downloads. If there is no compiler the
-check at the end skips itself and says so instead of failing.
+- One line in the target hands your input to `printf` as if it were the
+  printing instructions, not the thing to be printed. The finish line is making
+  that difference pay.
+- Budget: about three seconds of machine time, `python3` and a C compiler
+  (`gcc`, or `cc` on a Mac); no network, no downloads. Without a compiler the
+  check at the end skips itself and says so instead of failing.
+- This is a reproduction, not a puzzle: the payload is printed in step 5 with
+  the flag under it, and the claim is that the same bytes come back on your own
+  machine. Step 5 names the three decisions a solver makes; close the file
+  there for a cold try.
+- Step 3 measures three non-results: a clean exit with no flag, a `printf` leak
+  of three stack numbers, and a `%s` crash. A leak is not a write and a crash is
+  not a lock opening.
+- Step 4 finds where your input lands with eight known bytes: `argument 6` on
+  the author's build. The solver probes for that number instead of assuming it,
+  because it depends on the compiler.
+- Step 5 builds a 24-byte payload: a ten-byte recipe `%7$c%8$hhn` padded to 16
+  so the 8-byte address lands on byte 16. Flag prints, exit 0, nothing crashed.
+- Step 6 reads the offset out of the payload it sends, so both padding faults
+  print what a reader gets: a slot error puts the address at byte 24, the
+  misalignment at byte 10, and both die with signal 11 and the same bytes on
+  screen. The offset separates them, not the crash.
+- Step 7 prints `9 passed, 0 failed`; the machine check prints `1 passed, 0
+  failed, 0 skipped, 1 cases`.
 
-The payload is printed in step 5, with the flag under it. This is a
-reproduction, not a puzzle: the claim is that you get the same bytes back on
-your own machine, not that you derive them from nothing. Step 5 names the three
-decisions a solver makes, so close the file there if you want to try it cold.
+Reading the boxes:
+
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing: it is the one in "In plain words", and any other
+  unmarked box is a command's output.
 
 ## What you have
 
@@ -85,11 +107,6 @@ to land in this build's stack frame, and you will measure it instead of
 trusting this file.
 
 ## Steps
-
-The boxes all look the same on a phone, so read them this way. `$` starts a
-command you type. Unmarked lines under it are what the machine prints back. A
-`c`-tagged box is the target's source quoted. The picture is a drawing: it is
-the one in "In plain words", and any other unmarked box is a command's output.
 
 ### 1. Build the target
 
