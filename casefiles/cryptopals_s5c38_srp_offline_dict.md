@@ -2,23 +2,36 @@
 
 ## What to do
 
-Take about thirty minutes. You own no account, no password, no verifier and no
-login to the real server. You stand up a fake one, let a client log in to it
-once, and then name his password from the single tag he handed over, with no
-packet leaving the machine.
+- You own no account, no password, no verifier and no login to the real server.
+  You stand up a fake one, let a client log in to it once, and then name his
+  password from the single tag he handed over, with no packet leaving the
+  machine.
+- Job: get the password. Not "a login", not "a session" - the word, rebuilt
+  against the real account.
+- You need `python3` and nothing else: standard library, no network, no data
+  files, no install step. Every command runs from the repo root.
+- The sentence to hold in your head: `B**(a + u*x) == A**b * B**(u*x)`, so the
+  password sits in a piece the attacker can compute for himself, because he
+  chose `b`. Step 4 does that split by hand on numbers small enough to check
+  without a machine.
+- Steps 2 and 3 are the honest half, and they have to stay green: the real
+  server accepts the real client, and the two `B` functions take different
+  arguments, which is the entire bug. Step 5 is the capture, a 2048-bit `A` and
+  one HMAC. Step 6 is the pass: twelve guesses, hit at index 5.
+- Step 9 is the wrong move that looks like the attack and is not (`u = 0`: every
+  guess matches, so it names nothing). Step 11 is the control that turns three
+  checks red and leaves the honest half green. Step 12 runs it twice and prints
+  `identical`.
+- If you read one line of the run, read
+  `crack    : hit at index 5  password recovered: sunshine`, then follow step 7
+  to see why a tag match alone is not yet the password.
 
-Job: get the password. Not "a login", not "a session" - the word, rebuilt
-against the real account.
+Reading the boxes:
 
-You need `python3` and nothing else. Standard library only, no network, no data
-files, no install step.
-
-The sentence to hold in your head: **`B**(a + u*x) **==** `A**b * B**(u*x)`**, so
-the password sits in a piece the attacker can compute by himself, because he
-chose `b`.
-
-`$` starts a command you type. Unmarked lines under it are machine output. A
-`c`-tagged box is the target's source quoted. The picture is a drawing.
+- `$` starts a command you type.
+- Unmarked lines under it are machine output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 
