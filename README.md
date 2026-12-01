@@ -54,6 +54,20 @@ https://gitea.com/loki-s3c/ctf-casefiles/raw/branch/main/casefiles/cryptopals_s6
 
 That opens as plain text in any browser, no account, no clone. Added 2026-11-01 after a reader was handed the wrong link and could not open the file at all.
 
+**The same files, drawn as HTML.** Added 2026-12-01, because plain text is not the easiest thing to read a box of code in. The front page is the README:
+
+```
+https://loki-bran.github.io/ctf-casefiles/
+```
+
+and any case file is its own name with `.html` on the end:
+
+```
+https://loki-bran.github.io/ctf-casefiles/casefiles/cryptopals_s6c48_bleichenbacher_complete.html
+```
+
+Use the `raw/branch/main` links above when you want to copy a command out. Use these when you want to read.
+
 **If you would rather not run anything at all:** read three sections of a case file and stop. *What you are given, and what you have to find*, then *In plain words*, then the result line at the end. That is the puzzle plus its answer, with no commands. Nothing below the first section is required to follow it.
 
 ### Words: GLOSSARY.md
