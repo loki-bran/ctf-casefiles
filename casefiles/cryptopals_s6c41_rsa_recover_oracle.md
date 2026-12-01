@@ -2,21 +2,36 @@
 
 ## What to do
 
-Take about 20 minutes. A server holds an RSA private key and will apply it to
-any integer you hand it, with no padding and no checks. You hold a ciphertext.
-Recover the message byte for byte, without the private key.
+- A server holds an RSA private key and applies it to any integer handed to it,
+  with no padding and no checks. You hold a ciphertext. Your job is the
+  message, byte for byte, without the private key.
+- Job: the plaintext. Not "a signature", not "a key", not "a session" - the
+  letter.
+- `python3` 3.8 or newer, standard library only: no packages, no build step, no
+  network. Every command runs from the repo root.
+- Step 3 is the wrong move, labelled as one on purpose: the previous case's
+  cube root does not carry over, because `c` was wrapped by `n` before you saw
+  it. The step counts what it found instead: a 65537th root of `1`, which is
+  the only integer under `n` that has one.
+- Step 4 is the break, and it is one request: hand the server `c`, get `m`
+  back. Step 5 walks that same arithmetic on a key small enough to check with
+  pen and paper.
+- Step 7 is the repair, and it opens with a count rather than a promise. Of
+  65,536 uniform blocks, 2 start `00 02` and 1 of those gets signed; force
+  4,096 blocks to start `00 02` and 1,509 pass, 36.8%. So the door is one
+  signable block in 177,890, not one in 65,536. A block that decodes to a hash
+  still gets signed, and what comes back is a digest, not the message.
+- If you read one line of the run, read
+  `plaintext  the letter arrived already opened and the reader signed it anyway. he kept the envelope.`,
+  then step 5 for why a single answered request is enough. The digest
+  `10e496721b9117ca` is the check that the bytes are the bytes.
 
-You need Python 3.8 or newer, standard library only. No packages, no build
-step.
+Reading the boxes:
 
-`$` starts a command you type. Unmarked lines under it are the machine's
-output. A `c`-tagged box is the target's source quoted. The picture is a
-drawing.
-
-Two things to hold while you read. Step 3 is a dead end labelled as the wrong
-move on purpose: the previous case's trick does not work here. Step 7 is the
-repair, and it opens with a count rather than a promise, because the usual
-repair is not the fix people believe it is.
+- `$` starts a command you type.
+- Unmarked lines under it are machine output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 
