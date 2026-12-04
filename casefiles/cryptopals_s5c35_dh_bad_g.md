@@ -13,17 +13,30 @@ there is no install step to fail. The run takes a few seconds, most of it the
 
 ## What to do
 
-Take about 30 minutes. Run one solver and check ten things in its output
-yourself: that the honest exchange agrees, that listening alone gets nothing,
-that injecting the bad group on **one side only** breaks the handshake and
-gives the attacker nothing, that injecting it on both sides collapses both
-secrets to `1`, to `0`, or to one of two values, that relaying the honest
-parameters buys nothing, and that a one-line parameter check puts all of it
-back. The solver is about 150 lines, comments included.
+Run the solver from the repo root, then walk the ten steps and check each line
+against the numbers it prints. It is 147 lines, standard library only.
 
-The one assumption to hold in your head the whole way: in this model **both**
-sides are told `p` and `g` over the wire. That is what "negotiated groups"
-means, and step 4 is where the assumption gets tested instead of assumed.
+- **Step 1** is the control: the honest exchange must print `K_A == K_B True`
+  and `Bob reads it True`, or nothing below means anything.
+- **Step 2**: listening alone spends four guesses and hits zero. That is the
+  discrete log wall.
+- **Step 3** is the wrong move, labelled as one. The bad base on one side gives
+  `agree False` and Alice's message readable by nobody, though Bob's replies
+  are keyed with the attacker's `1`.
+- **Steps 4 to 6** are the real attack, both sides told a bad base: `g'=1`
+  leaves both secrets on `1`, `g'=p` on `0`, `g'=p-1` on one of two values,
+  tried in two guesses.
+- **Step 7** is the second control: honest parameters relayed untouched hit
+  zero times. Standing in the middle is not the attack.
+- **Step 8** is the fix: `2 <= g <= p-2` refuses `1`, `p` and `p-1` before
+  `pow()` runs.
+- **Step 9** runs the whole solver and prints `exit=0`. That is the file's
+  verdict, not mine.
+- **Step 10** runs it twice; the two sha256 lines must match or no line above
+  is a check.
+
+Hold one assumption throughout: both sides are told `p` and `g` over the wire.
+Step 4 tests it instead of assuming it.
 
 ## What you have
 
