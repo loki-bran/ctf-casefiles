@@ -2,21 +2,28 @@
 
 ## What to do
 
-Take about thirty minutes. Run one solver, then check seven claims in its output
-yourself instead of taking my word for them: that the honest exchange agrees,
-that watching the wire buys an attacker nothing, that the obvious
-man-in-the-middle move costs two keys instead of one, that handing over `1` and
-handing over `p` both collapse the secret, that a relay which changes nothing
-gets nothing, and that the leftover value `p-1` falls to two tries.
+- Run one solver, then check seven claims in its output yourself instead of
+  taking my word for them: the honest exchange agrees; watching the wire buys
+  an attacker nothing; the obvious man-in-the-middle move costs two keys
+  instead of one; handing over `1` collapses the secret; handing over `p`
+  collapses it the same way; a relay that changes nothing gets nothing; the
+  leftover value `p-1` falls to two tries.
+- Job: end up holding the exact key both sides use, without ever learning
+  either private exponent.
+- `python3` and nothing else: standard library only, no network, no data files,
+  no install step. Every command runs from the repo root.
+- If you read one line of the run, read `mitm a'=1   : Mallory recovers the
+  message exactly: True`, then step 3 for why sitting in the middle is not the
+  break.
+- Step 9 walks the same arithmetic on `p = 11`, so none of it has to be taken
+  from the 2048-bit numbers.
 
-Job: end up holding the exact key both sides use, without ever learning either
-private exponent.
+Reading the boxes:
 
-You need `python3` and nothing else. Standard library only, no network, no data
-files, no install step.
-
-`$` starts a command you type. Unmarked lines under it are machine output. A
-`c`-tagged box is the target's source quoted. The picture is a drawing.
+- `$` starts a command you type.
+- Unmarked lines under it are machine output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 
