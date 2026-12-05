@@ -6,20 +6,28 @@
 
 ## What to do
 
-About ten minutes of reading. The computer part is under a second of CPU and
-four AES calls per MAC. Then do one thing the solver cannot do for itself: run
-the forged file in `node` and watch it alert. A MAC that matches is the
-cryptography; a file that runs is the challenge. Step 4 is that check.
+- Job: run one solver, then do the thing the arithmetic cannot do for itself:
+  run the forged file in `node` and watch the stubbed `alert` fire. A matching
+  MAC is the cryptography; a file that still alerts is the challenge.
+- You need `python3` with pycryptodome (`pip install pycryptodome`), and `node`
+  for step 4 and the optional exercise. No network, no build step, every command
+  runs from the repo root.
+- The machine part is one CBC chain over the four blocks step 1 prints for
+  the forged file, plus a bounded search that prints the prefix it lands on.
+  The wrong turn is trying to break AES: the key is printed on the challenge
+  page, so the forgery is arithmetic.
+- If you read one line of the run, read `MAC run 1` and `MAC run 2` in step 1,
+  both `== published: True`, then open step 4, because that is where a correct
+  MAC becomes a running file.
+- Read step 3 before the forgery. It is the wrong move, labelled as one, and it
+  is the move you would make first.
 
-You need Python 3 and pycryptodome (`pip install pycryptodome`), and `node` for
-steps 4 and 6. No build step, no network.
+Reading the boxes:
 
-Budget: under a second of CPU. If you find yourself looping over anything, you
-have taken a wrong turn.
-
-`$` starts a command you type. Unmarked lines under it are the machine's
-output. A `c`-tagged box is the target's source quoted. The picture is a
-drawing.
+- `$` starts a command you type.
+- Unmarked lines under it are machine output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 
