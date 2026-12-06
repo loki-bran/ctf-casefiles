@@ -2,17 +2,26 @@
 
 ## What to do
 
-Take about twenty-five minutes. Run one solver, then check four claims in its
-output yourself instead of taking my word for them: the honest round trip, the
-wrong key the obvious modification hands you, the key the real modification
-hands you, and the server change that kills the attack.
+- Job: run one solver, `python3 solvers/s4c27.py`. It prints the key it used, on
+  purpose, so every claim below can be checked against truth instead of my word.
+- Check four claims in that output yourself: the honest round trip, the wrong key
+  the obvious modification hands you, the key the real modification hands you,
+  and the server change that kills the attack.
+- The last question is the one worth the run: the wrong move also produces sixteen
+  bytes that look exactly like a key. Why is reproducing something the only check
+  that tells you they are not?
+- You need `python3` and `pycryptodome` (`pip install pycryptodome`). Without the
+  second one, every step below stops at the import and says so. No wordlists, no
+  network, no data files.
+- The solver is one file, `solvers/s4c27.py`, 168 lines with the comments. It
+  holds both the toy server and the attack.
 
-You need `python3` and `pycryptodome` (`pip install pycryptodome`). Without the
-second one, every step below stops at the import and says so. No wordlists, no
-network, no data files. The solver is 168 lines, comments included.
+Reading the boxes:
 
-`$` starts a command you type. Unmarked lines under it are the machine's output.
-A `c`-tagged box is the target's source quoted. The picture is a drawing.
+- `$` starts a command you type.
+- Unmarked lines under it are machine output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 
