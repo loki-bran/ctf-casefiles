@@ -2,18 +2,26 @@
 
 ## What to do
 
-Take about twenty-five minutes. `data/20.txt` is the Cryptopals challenge file:
-sixty lines of base64, and they decode to **plaintext**, not to ciphertext. Your
-job is to encrypt them yourself, one AES-128 key, nonce 0, each line its own
-stream, and then recover as much of the text as you can without the key. The last
-question is the interesting one: why do exactly two regions refuse to come out.
+- Job: `data/20.txt` is the Cryptopals challenge file, sixty base64 lines that
+  decode to **plaintext**, not ciphertext. Encrypt them yourself, one AES-128
+  key, nonce 0, each line its own stream, then recover the text without the key.
+- The last question is the one worth the run: why do exactly two regions refuse
+  to come out, when every column between them is exact.
+- You need Python 3 and pycryptodome (`pip install pycryptodome`). The three
+  Gutenberg books the model is built from ship in `data/corpus/`. No build step,
+  no network.
+- If you read one line of the run, read the `bad columns` row in step 3. Column
+  0 and columns 110 to 117, and nothing in between, is the whole result.
+- The wrong turn is step 6, attacking the decoded plaintexts as if they were the
+  ciphertexts. It runs fast, prints a clean decrypt, and it is the move you would
+  make first.
 
-You need Python 3 and pycryptodome: `pip install pycryptodome`. The three
-Gutenberg books the model is built from ship in `data/corpus/`. No build step, no
-network.
+Reading the boxes:
 
-`$` starts a command you type. Unmarked lines under it are the machine's output.
-A `c`-tagged box is the target's source quoted. The picture is a drawing.
+- `$` starts a command you type.
+- Unmarked lines under it are machine output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 
@@ -103,7 +111,7 @@ along it.
 
 ### 3. Run the attack
 
-Sixty seconds, mostly the 4-gram model and 118 columns of 256 candidates.
+The run is dominated by the 4-gram model and 118 columns of 256 candidates.
 
 ```
 $ python3 solvers/s3c20.py data/20.txt | sed -n '1,12p;68,69p'
@@ -220,8 +228,8 @@ nonzero bytes in 97 columns: 2 at columns [0, 96] -> ['0x20', '0x48']
 first line it 'decrypts': i'm rated "R"...this is a warning, ya better void / Poets are paranoid, DJ's D-stroyed
 ```
 
-Ten lines instead of sixty, so this takes five seconds rather than a minute. The
-result is the same shape my first draft got from all sixty: an almost entirely zero
+Ten lines instead of sixty, so the sweep is a tenth of the work. The result is
+the same shape my first draft got from all sixty: an almost entirely zero
 keystream and a "clean decrypt", because there was never a ciphertext to attack.
 Column 96 is nonzero only because one line in this ten-line sample reaches it.
 
@@ -291,9 +299,9 @@ that knows a sentence can start with one. Neither is tested here.
 
 In step 6, change `pts[:10]` to `pts[:30]` and answer one sentence before you run
 it: does the number of nonzero keystream columns grow, and if it does, what does
-that say about the attack? It takes about fifteen seconds. If you want the more
-useful one, run `ORDER = 3` in `solvers/s3c20.py` and see which of the two failure
-regions moves. I have not run that, so I do not know the answer.
+that say about the attack? If you want the more useful one, run `ORDER = 3` in
+`solvers/s3c20.py` and see which of the two failure regions moves. I have not run
+that, so I do not know the answer.
 
 ## Reader log
 
