@@ -2,17 +2,25 @@
 
 ## What to do
 
-Someone hands you 1300 numbers from an MT19937. Each one is a full 32-bit word
-with its lowest bit cut off, so every number is between 0 and 2147483647. The
-seed is never shown. Recovery the way C21 to C24 did it does not work here: the
-state is not handed back word for word when one bit of every word is missing.
+- Job: you are handed 1300 numbers from an MT19937. Each is a full 32-bit word
+  with its lowest bit cut off, so every number is between 0 and 2147483647. The
+  seed is never shown.
+- Recovering the state word for word, the way C21 to C24 did, does not work
+  here: one bit of every word is missing before it reaches you.
+- Predict the next five numbers, number 1301 through 1305.
+- You need `python3` and nothing else. No packages, no numpy, no SMT solver, and
+  no data file.
+- If you read one line of the run, read the rank row in step 4. Rank climbs ten
+  per ten numbers and the predictions follow it, 371/400 to 400/400.
+- The wrong turn is step 3: a fit of 1200 numbers reproduces 1200/1200 of what
+  you were given, then misses 29 of the next 400. Anyone would stop there.
 
-Predict the next five numbers, number 1301 through 1305.
+Reading the boxes:
 
-You need `python3` and nothing else. No packages, no numpy, no SMT solver.
-
-`$` starts a command you type. Unmarked lines under it are the machine's output.
-A `c`-tagged box is the target's source quoted. The picture is a drawing.
+- `$` starts a command you type.
+- Unmarked lines under it are machine output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 
