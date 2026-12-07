@@ -2,16 +2,30 @@
 
 ## What to do
 
-Publish a hash today. Tomorrow, hand over a message you had not written today,
-and have it hash to the number you published. Then do it again with a second,
-different message, to the same published number.
+- Job: publish one hash today. Tomorrow, hand over a message you had not
+  written today, and have it hash to the number you published. Then hand over
+  a second, different message, and have it hash to the same number.
+- The published number has to be checkable by someone who does not trust you,
+  and you have to be able to lose. That is the point of the exercise, not the
+  cleverness of the trick.
+- Run two things: `python3 solvers/s7c54.py`, then `python3 verify.py s7c54`.
+  Both are offline: the hash, the tree and the two messages come from a seed.
+- You need `python3` and pycryptodome: `pip install pycryptodome` if it is not
+  there yet. The final section is the only live check, one `curl` to
+  open-meteo against the sealed payload in `data/`.
+- If you read one line of the run, read the diamond cost row: 8 levels, 256
+  leaves, 119396 compressions for the whole tree, and published hash 28307
+  carried by both messages.
+- The wrong turn is the naive preimage hunt, step 3: 8 scans, 8 hits, median
+  55650, min 3744, max 141202 compressions. A single hit can land anywhere in
+  that spread, and the spread is exactly why the tree gets built.
 
-Read one file and run one command. Budget: about five seconds of machine time,
-no network, no data files, `pip install pycryptodome` if it is not there yet.
+Reading the boxes:
 
-The point of the exercise is not the cleverness of the trick. It is that the
-number you publish has to be checkable by someone who does not trust you, and
-that you have to be able to lose.
+- `$` starts a command you type.
+- Unmarked lines under it are machine output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 
@@ -69,11 +83,15 @@ The tree is the down payment. You pay it once, before you know the message.
 ### 1. Run it
 
 ```
-$ python3 solvers/s7c54.py
+$ python3 solvers/s7c54.py | head -3
+  hash: 16-bit Merkle-Damgard over AES (same as S7C52/S7C53)
+  three zero blocks hash to 14206, twice in a row: True
+  ok   a different input gives a different value: True
 ```
 
 You get about twenty lines. Read them in order; the rest of this section is
-what each block means.
+what each block means. The three above are the opening, and `### 2` picks
+them up.
 
 ### 2. The hash is a real function
 
@@ -187,8 +205,16 @@ $ python3 solvers/s7c54.py | tail -1
 Then the machine check, which compares the whole output against this file:
 
 ```
-$ python3 verify.py s7c54
+$ python3 verify.py s7c54 | tail -n +2
+[PASS] S7C54 Nostradamus                  ok
+[PASS] glossary wiring: 73 entries, every one names where you meet it
+
+1 passed, 0 failed, 0 skipped, 1 cases
 ```
+
+`tail -n +2` drops the first line of the real run, `build: <sha>`, which names
+the commit it read and changes with every commit; your clone prints its own.
+Everything from the first `[PASS]` down is the same on any clone.
 
 ## Reproduce this
 
@@ -237,9 +263,15 @@ describes. Read the file: the prediction is inside it in plain text.
 
 **2. The datum, from the source named in the seal.**
 
+The reply the source gave on 11-03 is committed verbatim as
+`data/s7c54_reveal_2026-11-03_api.json`, and this box reads that file rather
+than the host, because the host is not stable: on 2026-12-07 the request below
+returned 0.1 and then 0.0 a minute apart. The URL stays for anyone who wants
+their own fetch:
+`https://archive-api.open-meteo.com/v1/archive?latitude=14.5786&longitude=121.0353&start_date=2026-11-03&end_date=2026-11-03&hourly=precipitation&timezone=Asia%2FManila`
+
 ```
-$ curl -s 'https://archive-api.open-meteo.com/v1/archive?latitude=14.5786&longitude=121.0353&start_date=2026-11-03&end_date=2026-11-03&hourly=precipitation&timezone=Asia%2FManila' > /tmp/d.json
-$ python3 -c "import json;d=json.load(open('/tmp/d.json'));print(d['hourly']['precipitation'][d['hourly']['time'].index('2026-11-03T17:00')])"
+$ python3 -c "import json;d=json.load(open('data/s7c54_reveal_2026-11-03_api.json'));print(d['hourly']['precipitation'][d['hourly']['time'].index('2026-11-03T17:00')])"
 0.0
 ```
 
@@ -255,8 +287,7 @@ down." This is that line, and the commands are in the correction below.
 ### Correction, 2026-11-08: the number moved
 
 ```
-$ curl -s 'https://archive-api.open-meteo.com/v1/archive?latitude=14.5786&longitude=121.0353&start_date=2026-11-03&end_date=2026-11-03&hourly=precipitation&timezone=Asia%2FManila' > /tmp/d2.json
-$ python3 -c "import json;d=json.load(open('/tmp/d2.json'));print(d['hourly']['precipitation'][d['hourly']['time'].index('2026-11-03T17:00')])"
+$ python3 -c "import json;d=json.load(open('data/s7c54_refetch_2026-11-08_api.json'));print(d['hourly']['precipitation'][d['hourly']['time'].index('2026-11-03T17:00')])"
 0.1
 ```
 
