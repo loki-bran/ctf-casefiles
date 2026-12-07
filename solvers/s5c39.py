@@ -277,9 +277,15 @@ def main():
             print(f"  ok   rejected: {why}  ({exc})")
             globals()["passed"] += 1
 
-    # what it does not catch: corruption anywhere that keeps the structure valid
+    # what it does not catch: corruption anywhere that keeps the structure valid.
+    # The flip must not leave a zero byte: a 0x00 inside PS reads as the
+    # separator, and the run dies on "PS shorter than 8 bytes" instead of
+    # printing the check below. One PS byte in 255 is 0xFF, and on that byte
+    # XOR 0xFF would do exactly that; XOR 0x01 is still a flip, still one byte,
+    # and cannot make a zero from a nonzero.
     noisy_ps = bytearray(em)
-    noisy_ps[3] ^= 0xFF
+    flip = 0x01 if noisy_ps[3] == 0xFF else 0xFF
+    noisy_ps[3] ^= flip
     check("byte flipped inside PS still unpads to the same message",
           pkcs1_unpad(bytes(noisy_ps)), msg)
     noisy_msg = bytearray(em)
