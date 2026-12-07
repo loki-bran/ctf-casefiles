@@ -2,17 +2,32 @@
 
 ## What to do
 
-Take about twenty minutes. Forty lines of a poem were encrypted under one AES
-key, the nonce left at 0, and each line encrypted as its own stream. Recover as
-much of the poem as the ciphertext allows, then find out why the last few columns
-of the longest lines refuse to come out.
+- Job: forty lines of a poem, one AES key, the nonce left at 0, every line its
+  own stream. Recover as much of the poem as the ciphertext allows, then say why
+  the last columns of the longest lines refuse to come out.
+- One file runs it: `solvers/s3c19.py`. Step 1 prints the score one fresh key got,
+  then the line saying two fresh keys scored the same.
+- Predict before you pin the seed: a fresh random key should score worse, the
+  same, or better than 37 of 40 byte-exact? Step 1 prints the number to check
+  your guess against; step 8 shows the key does not set it.
+- The misses show in step 2 with no tooling: line 5 prints `hia` for `head`, line
+  28 drops a comma, line 38 prints `xu6n` for `turn`. Step 6 measures all three.
+- Stop on step 5. At column 33 only three of the forty lines still have a byte,
+  the top two candidates sit 0.60 apart, and the solver takes the wrong one. A
+  score with three samples is a guess with extra steps.
+- You need `python3` and pycryptodome (`pip install pycryptodome`); without it the
+  script stops at its AES import and says so. No build step, no network.
+- Both wordlists resolve from the repo root: `data/words10k.txt` for the bigram
+  model, `data/words_alpha.txt` for the prefix bonus.
+- `S3C19_SEED` pins the AES key, the only reason the bytes below reproduce for
+  you. Unset, every run draws a fresh key.
 
-You need Python 3 and pycryptodome: `pip install pycryptodome`. Two wordlists
-ship in this repo, `data/words10k.txt` and `data/words_alpha.txt`. No build step,
-no network.
+Reading the boxes:
 
-`$` starts a command you type. Unmarked lines under it are the machine's output.
-A `c`-tagged box is the target's source quoted. The picture is a drawing.
+- `$` starts a command you type.
+- Unmarked lines under it are machine output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 
