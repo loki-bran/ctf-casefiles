@@ -2,13 +2,17 @@
 
 ## What to do
 
-Take about twenty minutes. Two bank protocols, each of which checks a signature
-before it reads the fields inside the request. In each one you hold a captured
-request and an account of your own. Sign something harmless, then make the bank
-pay Mallory a million out of Tom's account. Nothing here needs the key.
-
-You need Python 3 and pycryptodome: `pip install pycryptodome`. No build step,
-no network.
+- Job: two bank protocols, each of which checks a signature before it reads the
+  fields inside the request. You hold a captured request and an account of your
+  own. Sign something harmless, then make the bank pay Mallory a million out of
+  Tom's account.
+- Nothing here needs the key.
+- One file runs it: `solvers/s7c49.py`, both protocols, both clients, the
+  attacker's two moves and the fixed server.
+- `strict(protocol, message, mac)` is the fixed server you run to watch both
+  forgeries stop.
+- You need `python3` and pycryptodome (`pip install pycryptodome`). No build
+  step, no network.
 
 `$` starts a command you type. Unmarked lines under it are the machine's
 output. A `c`-tagged box is the target's source quoted. The picture is a
