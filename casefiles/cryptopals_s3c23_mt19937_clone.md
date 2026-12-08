@@ -2,12 +2,11 @@
 
 ## What to do
 
-Take about twenty minutes. Someone hands you 624 consecutive numbers off an
-MT19937 and keeps the seed. You do not have to guess the seed: those numbers are
-the machine. Rebuild the machine from them and predict what it says next, past the
-point where it reshuffles itself.
-
-You need Python 3 and nothing else. No packages, no network, no compiler.
+- Job: 624 consecutive numbers off an MT19937, and the seed is kept from you.
+- Those numbers are the machine. Rebuild it, then predict past the reshuffle.
+- One file runs it: `solvers/s3c23.py`, the harvest, the rebuild and the checks.
+- `Clone.from_outputs(observed)` is the rebuild; steps 2 to 5 import it.
+- You need `python3` and nothing else. No packages, no network, no compiler.
 
 `$` starts a command you type. Unmarked lines under it are the machine's output.
 A `c`-tagged box is the target's source quoted. The picture is a drawing.
