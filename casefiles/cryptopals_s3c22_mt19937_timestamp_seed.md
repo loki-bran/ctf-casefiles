@@ -2,12 +2,15 @@
 
 ## What to do
 
-Take about twenty minutes. Someone seeded an MT19937 with the clock and handed you
-one number off the stream. The timestamp does not make the seed unknown, only
-un-narrowed. Walk the seeds in a window around the guess, then prove the hit with
-the words that follow it.
-
-You need Python 3 and nothing else. No packages, no network, no compiler.
+- Job: someone seeded MT19937 with the clock and handed you one word off the
+  stream. The timestamp makes the seed un-narrowed, not unknown.
+- Walk the seeds one hour either side of a guess: `window seeds: 7201`,
+  `hits: [1729999999]`, and step 2 prints `the hit is the real seed: True`.
+- One match is a filter, not proof. Step 3 narrows the comparison to the low 12
+  bits and gets `12-bit matches: 5`, `killed by word 2: 4`.
+- One file runs it: `python3 solvers/s3c22.py` prints `4 passed, 0 failed` and
+  `window 7201 seeds`.
+- You need `python3` and nothing else. No packages, no network, no compiler.
 
 `$` starts a command you type. Unmarked lines under it are the machine's output.
 A `c`-tagged box is the target's source quoted. The picture is a drawing.
