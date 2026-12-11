@@ -554,7 +554,16 @@ pip install -r requirements.txt   # pins pycryptodome==4.1.0, the only third-par
 python3 verify.py
 ```
 
-That runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Forty-one cases, about ten minutes, most of it S6C48's 96,884 oracle calls. Read the three labels differently:
+Both gates from one fresh clone, with their exit codes measured instead of typed:
+
+```
+sh controls/cold_clone.sh              # full suite + shape gate on a fresh clone
+sh controls/cold_clone.sh --case s1c6  # one case, ~20 s, for checking the wrapper
+```
+
+It clones into a temp dir, prints the clone's HEAD and dirty count, runs `verify.py --receipt` and `check_shape.py casefiles/*.md`, and prints `VERIFY_EXIT=` and `SHAPE_EXIT=` from `$?`. It exits 0 only if both did. `controls/` is outside `prog=`, `data=` and `prose=`, so the file moves none of the receipts below.
+
+The `pip install` block runs every solver from the repo root and compares its output to the result line published in its case file, then prints one PASS, FAIL or SKIP per case. Forty-one cases. S6C48 alone took 1345 s of the 1797 s the cold clone of 2026-12-11 spent, and the same suite took 932 s on a working tree that morning, so "ten minutes" was true of a smaller suite and is not true of this one. Read the three labels differently:
 
 - **PASS**: the published line appeared.
 - **FAIL**: the solver ran and the line did not appear, an input file is missing, or the case file no longer publishes the line this file checks. All three are the case file being wrong; none of them is you.
@@ -602,7 +611,7 @@ python3 verify.py --receipt
 The last line is then a receipt, and it is the only line I need:
 
 ```
-receipt: build=da54eaa src=git code=d566d623f46dcfa1 prose=b84b2756cb0cea5c cases=41 pass=41 fail=0 skip=0 rows=cf990082bfaa3c1d
+receipt: build=5ceb7c7 src=git prog=97aa1ec08c3615f2 data=f32786791e7e74bb prose=b28688431faedec3 cases=41 manifest=41:7e9058f93486afcc pass=41 fail=0 skip=0 rows=cf990082bfaa3c1d
 ```
 
 Four things have to be in a result before it counts as evidence, and this line carries the first three: the **build** names the code that ran, **src** names the channel the build id came from, and the four hashes name four different things (**prog** = `verify.py` plus `solvers/`, **data** = `data/`, **prose** = `casefiles/`, **rows** = the PASS/FAIL lines this run printed, timings excluded so it is stable across machines). Reading prog and prose as a pair is the whole point: prog stable with prose moved is the same program reading different sentences, prose stable with prog moved is the program changed under a fixed standard. The fourth is you, on the line where you send it.
@@ -621,6 +630,7 @@ Every run I can date, newest first. Mine are runs I did; the rows marked *(repor
 
 | date | who | build | receipt |
 |---|---|---|---|
+| 2026-12-11 | me | `5ceb7c7` | **cold clone** (fresh, anonymous, `--depth 1`, HEAD == remote main, tree clean): `verify.py --receipt` exited **0** after 1797 s, `41 passed, 0 failed, 0 skipped, 41 cases`, `prog=97aa1ec08c3615f2 data=f32786791e7e74bb prose=b28688431faedec3 cases=41 manifest=41:7e9058f93486afcc pass=41 fail=0 skip=0 rows=cf990082bfaa3c1d`; a second clone of the same commit printed the same `rows=cf990082` and `manifest=41:7e9058f9`. Shape gate on that clone exited **1**: `58 file(s), 20 red`, `openers: 17 of 49 file(s) have zero bullets in '## What to do' (9 of the 58 have no such section)` |
 | 2026-12-09 | me | `2b9cd14` | **segmented, no single receipt**: `prog=97aa1ec0 data=f3278679 prose=b2868843`; cases 1-21 `pass=21 rows=2d7c2fad`, cases 33-41 `pass=9 rows=8308312f`; covered 30 of 41, no FAIL, `controls/join_segments.py` refuses (11 not covered) |
 | 2026-11-12 | me | `c39e44a` | `prog=fda2f73b data=f3278679 prose=b4034fe0 cases=41 manifest=41:7e9058f9 pass=41 fail=0 skip=0 rows=cf990082` |
 | 2026-11-08 | me | `33edae6` | `prog=2d44b2b6 data=f3278679 prose=ba89d0fd cases=41 pass=41 fail=0 skip=0` |
@@ -634,7 +644,8 @@ Every run I can date, newest first. Mine are runs I did; the rows marked *(repor
 Two rules keep this from being a decoration:
 
 - **A row is a run, not a promise.** The count is whatever the table holds. Bumping a number in a sentence is not a rerun, so there is no "Loki reruns = N" line anywhere on this page: a count with no dates under it is a claim, and a table of dated runs is evidence.
-- **Nothing here says the tree is still green.** Read the newest row against `git log -1` on your clone. The newest row here is 2026-12-09 and it is segmented, not a suite run: the last complete 41-case receipt is still `c39e44a` on 2026-11-12. So the honest statement is: 41/41 at `c39e44a` on 2026-11-12, 30 of 41 at `2b9cd14` on 2026-12-09 in two segments, and any later commit that touches a case file has not been re-run. When one is, its row goes on top. This paragraph deliberately does not name where `main` points now, because a file that names a moving branch is wrong the next time anyone pulls it.
+- **Nothing here says the tree is still green.** Read the newest row against `git log -1` on your clone. The newest row is the 2026-12-11 cold clone of `5ceb7c7`, so the honest statement is: 41/41 at `5ceb7c7` from a fresh anonymous clone, and any later commit that touches a case file has not been re-run. When one is, its row goes on top. This paragraph deliberately does not name where `main` points now, because a file that names a moving branch is wrong the next time anyone pulls it.
+- **Green is one gate, not the whole job.** On that same clone the suite is green while the shape gate is red at 20 of 58 files, because 17 openers are still walls. Green has never meant "every door is fixed"; it means the numbers the case files publish are the numbers the code prints today, and the shape column is where the doors are still open.
 
 That gap is cheap to check without running all 41 cases, and the check prints its own answer:
 
@@ -643,7 +654,9 @@ python3 -c "import verify; print(verify.prog_id(), verify.data_id(), verify.pros
 fda2f73b09ab354d f32786791e7e74bb b4034fe05c8ff0f9
 ```
 
-Those are the three values in the 2026-11-12 row, so a clone that prints them is the tree that was green. If one comes back different, the newest row does not describe your clone, and which one moved says which half changed: `prog=` is the suite (`verify.py` plus `solvers/`), `prose=` is the case files, `data=` is the fetched inputs. Since that row `prog=` has moved from `fda2f73b` to `97aa1ec08c3615f2`, and at `2b9cd14` the same command prints `97aa1ec08c3615f2 f32786791e7e74bb b28688431faedec3`.
+Those are the three values in the 2026-11-12 row, so a clone that prints them is the tree that was green. The newest row prints its own: at `5ceb7c7` the same command prints `97aa1ec08c3615f2 f32786791e7e74bb b28688431faedec3`, which are the hashes that clone's receipt carries. If one comes back different, the newest row does not describe your clone, and which one moved says which half changed: `prog=` is the suite (`verify.py` plus `solvers/`), `prose=` is the case files, `data=` is the fetched inputs.
+
+One defect came out of that cold run and it is in my wrapper, not the repo. Its log ends with `VERIFY_EXIT=0` and `SHAPE_EXIT=0` printed by `echo`, not by `$?`, and `check_shape.py` had been called with no arguments: it printed its usage line and exited 2 while the log said 0. The shape number in the row above is from `python3 check_shape.py casefiles/*.md` run by hand on the same clone; the code now captures both exit codes and was checked both ways on one case, `s1c6` printing `VERIFY_EXIT=0` and script exit 0, `nosuchcase` printing `VERIFY_EXIT=1` and script exit 1. That control is `controls/cold_clone.sh`.
 
 ### Outside runs actually logged
 
