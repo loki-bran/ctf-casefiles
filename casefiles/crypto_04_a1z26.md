@@ -2,7 +2,8 @@
 
 ## What to do
 
-Turn 25 numbers into the flag. `python3` is the only tool you need.
+- Turn 25 numbers into the flag.
+- `python3` is the only tool you need.
 
 ## What you have
 
@@ -32,8 +33,12 @@ question is where the numbering starts.
 
 ## Steps
 
-Legend: `$` starts a command you type. Unmarked lines under it are what the
-machine prints back.
+Reading the boxes:
+
+- `$` starts a command you type.
+- Unmarked lines under it are what the machine prints back.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ### 1. Convert, with `a` counted from 1
 

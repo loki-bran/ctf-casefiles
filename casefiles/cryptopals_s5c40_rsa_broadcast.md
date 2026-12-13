@@ -2,15 +2,20 @@
 
 ## What to do
 
-Take about 30 minutes. One message was encrypted to three people who all chose
-the same exponent. You hold the three ciphertexts and the three public keys.
-Recover the message byte for byte, without any private key.
+About thirty minutes. One message, three recipients, one shared exponent.
 
-You need Python 3 and nothing else. No packages, no build step.
+- You hold three ciphertexts and three public keys.
+- Recover the message byte for byte, without any private key.
+- The combined number is small enough that an exact integer root finishes it.
+- Python 3 only. No packages, no build step.
+- Run every command from the repo root.
 
-`$` starts a command you type. Unmarked lines under it are the machine's
-output. A `c`-tagged box is the target's source quoted. The picture is a
-drawing.
+Reading the boxes:
+
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 

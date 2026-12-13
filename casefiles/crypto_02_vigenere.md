@@ -2,10 +2,10 @@
 
 ## What to do
 
-Two text files from a practice room. One is a scrambled flag, the other is a hint
-that gives you the word to unscramble it. Work it by hand first, then confirm with
-one command. That command needs `python3`; everything before it needs nothing but
-counting and small subtraction.
+Two text files from a practice room. One is a scrambled flag, the other is a hint that gives you the word to unscramble it.
+
+- Work it by hand first, then confirm with one command.
+- The command needs `python3`; everything before it needs nothing but counting and small subtraction.
 
 ## What you have
 
@@ -36,8 +36,14 @@ Both numbers you need are in the files. The order you read them in is the case.
 
 ## Steps
 
-`$` starts a command you type. Unmarked lines under it are what the machine prints
-back. No terminal? Both file contents are printed in full below, the arithmetic in
+Reading the boxes:
+
+- `$` starts a command you type.
+- Unmarked lines under it are what the machine prints back.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
+
+No terminal? Both file contents are printed in full below, the arithmetic in
 step 4 is done with your eyes, and step 5 only confirms what step 4 already gave you.
 Nothing here is solvable only by running code.
 

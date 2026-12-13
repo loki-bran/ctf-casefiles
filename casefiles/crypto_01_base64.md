@@ -2,11 +2,9 @@
 
 ## What to do
 
-Turn one line of letters into the flag it is carrying.
-
-You need a terminal. `base64` is already installed on Linux and macOS, so there
-the job is one command. No terminal, or a Windows box? Step 2 gives a Python
-line instead; `python3` is the only dependency either way.
+- Turn one line of letters into the flag it is carrying.
+- You need a terminal. `base64` is already installed on Linux and macOS, so there the job is one command.
+- No terminal, or a Windows box? Step 2 gives a Python line instead; `python3` is the only dependency either way.
 
 ## What you have
 
@@ -32,8 +30,12 @@ So the line is not a cipher. Decoding it is a formatting step.
 
 ## Steps
 
-Legend: `$` starts a command you type. Unmarked lines under it are what the
-machine prints back.
+Reading the boxes:
+
+- `$` starts a command you type.
+- Unmarked lines under it are what the machine prints back.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ### 1. Decode it
 

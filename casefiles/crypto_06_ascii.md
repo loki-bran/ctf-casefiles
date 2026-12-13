@@ -2,8 +2,8 @@
 
 ## What to do
 
-Thirty-two numbers, one per character. Turn them into the flag.
-`python3` is the only tool you need.
+- Thirty-two numbers, one per character. Turn them into the flag.
+- `python3` is the only tool you need.
 
 ## What you have
 
@@ -32,8 +32,12 @@ No arithmetic, no shift, no alphabet counting. Look the numbers up.
 
 ## Steps
 
-Legend: `$` starts a command you type. Unmarked lines under it are what the
-machine prints back.
+Reading the boxes:
+
+- `$` starts a command you type.
+- Unmarked lines under it are what the machine prints back.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ### 1. Convert each number to a character
 

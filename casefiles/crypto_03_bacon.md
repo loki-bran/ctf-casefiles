@@ -2,8 +2,8 @@
 
 ## What to do
 
-Eighteen groups of five bits, in order. Decode them into the flag.
-`python3` is the only tool you need.
+- Eighteen groups of five bits, in order. Decode them into the flag.
+- `python3` is the only tool you need.
 
 ## What you have
 
@@ -32,8 +32,12 @@ split apart.
 
 ## Steps
 
-Legend: `$` starts a command you type. Unmarked lines under it are what the
-machine prints back.
+Reading the boxes:
+
+- `$` starts a command you type.
+- Unmarked lines under it are what the machine prints back.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ### 1. Run both alphabets and compare
 

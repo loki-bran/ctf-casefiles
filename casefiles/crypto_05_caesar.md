@@ -2,8 +2,8 @@
 
 ## What to do
 
-One line, twenty-five nonsense versions of it, one readable one. Find the
-readable one. `python3` is the only tool you need.
+- One line, twenty-five nonsense versions of it, one readable one. Find the readable one.
+- `python3` is the only tool you need.
 
 ## What you have
 
@@ -32,8 +32,12 @@ Decrypting is moving backwards by the same amount. That is the entire method.
 
 ## Steps
 
-Legend: `$` starts a command you type. Unmarked lines under it are what the
-machine prints back.
+Reading the boxes:
+
+- `$` starts a command you type.
+- Unmarked lines under it are what the machine prints back.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ### 1. Print every shift instead of guessing
 

@@ -2,16 +2,21 @@
 
 ## What to do
 
-Take about fifteen minutes. Build CTR, the mode that turns AES into a stream
-cipher, and decrypt the challenge ciphertext with it. Nothing here is broken and
-nothing gets recovered: this is a faithful build, and the two traps are both one
-number in the wrong place.
+About fifteen minutes. Build CTR, the mode that turns AES into a stream cipher.
 
-You need Python 3 and pycryptodome: `pip install pycryptodome`. No build step, no
-network.
+- Write `ctr_crypt(data, key, nonce)`: one function that encrypts and decrypts.
+- Decrypt the target with the shipped key and nonce.
+- Mind both traps: which end of the counter block the counter sits at, and whether it counts blocks or bytes. Each is one number in the wrong place.
+- Nothing here is broken and nothing gets recovered. This is a faithful build.
+- Python 3 plus pycryptodome: `pip install pycryptodome`. No build step, no network.
+- Run every command from the repo root.
 
-`$` starts a command you type. Unmarked lines under it are the machine's output.
-A `c`-tagged box is the target's source quoted. The picture is a drawing.
+Reading the boxes:
+
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 

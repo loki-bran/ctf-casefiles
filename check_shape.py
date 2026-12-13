@@ -46,11 +46,37 @@ LEGEND_MARKERS = [
 
 FENCE = "```"
 
-# a bare shell command at the top of a box, without the `$` the legend promises
+# a bare shell command at the top of a box, without the `$` the legend promises.
+# The command token must be followed by whitespace or end-of-line, so an OUTPUT
+# line that merely BEGINS with a command's letters ("shortest: ...", "shown ...")
+# is not read as `sh`. That false positive flagged real solver output as a typo
+# until 2026-12-14; the tolerant_prefix.md fixture keeps it fixed.
 BARE_CMD = re.compile(
-    r"^(?:python3?|pip3?|bash|sh|node|curl|wget|git|openssl|\./|cd\s|ls\s|cat\s|"
-    r"xxd\s|nmap\s|gcc\s|make\b)"
+    r"^(?:(?:python3?|pip3?|bash|sh|node|curl|wget|git|openssl|cd|ls|cat|"
+    r"xxd|nmap|gcc|make)(?:\s|$)|\./)"
 )
+
+# Files under casefiles/ that are NOT case files: drafts, handoffs, a milestone
+# comparison, the superseded attempt record, and the pre-standard room notes whose
+# artifacts are not committed. They are kept for the record. The shape gate NAMES
+# and SKIPS them so the exclusion is declared and auditable, never silent. A file
+# not listed here is a case file by default and must pass, so a new bad file can
+# never hide as an un-declared skip.
+SUPPORT = {
+    "crypto_02_vigenere.draft.md",
+    "crypto_10_hash_ATTEMPT.md",
+    "handoff_layers_sequence.md",
+    "milestone_compare_vigenere.md",
+    "room01_simple_af.md",
+    "room02_h3re.md",
+    "room03_whats_th1s.md",
+    "xor_crib_handoff.md",
+}
+
+# The number of case files the README quotes. A file added or removed moves the
+# case count off this number and turns the gate red until it is updated, so the
+# total is checked, not only the rows that happened to print.
+EXPECTED_CASES = 50
 
 
 BULLET = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\S")
@@ -255,6 +281,11 @@ SELFTEST = [
     ("split_ok.md", "GREEN", "1 split"),
     ("split_bad.md", "RED", "has no output: $ echo hi"),
     ("empty_whatyouhave.md", "RED", "is empty"),
+    # An output-only box whose first line starts with the letters of a command
+    # must stay GREEN: the bare-command detector requires a word boundary, so
+    # "shortest: ..." is not read as `sh`. Trips the false positive fixed
+    # 2026-12-14.
+    ("tolerant_prefix.md", "GREEN", "0 unprefixed"),
 ]
 
 
@@ -296,18 +327,12 @@ def selftest(root=None):
     return 1 if bad else 0
 
 
-def main(argv):
-    if len(argv) > 1 and argv[1] == "--selftest":
-        return selftest()
-    if len(argv) < 2:
-        print("usage: python3 check_shape.py file.md [file.md ...]\n"
-              "       python3 check_shape.py --selftest")
-        return 2
-
+def report(paths, unit="file(s)", expected=None):
+    """Print one block per file and a summary. Return an exit code."""
     bad = 0
     walls = []
-    total = with_section = 0
-    for path in argv[1:]:
+    with_section = 0
+    for path in paths:
         print("== %s" % path)
         try:
             failures, notes, summary, opener_line, opener = check_file(path)
@@ -332,13 +357,46 @@ def main(argv):
             print("GREEN")
 
     print()
-    print("openers: %d of %d file(s) have zero bullets in '## What to do' "
-          "(%d of the %d file(s) have no such section)"
-          % (len(walls), with_section, len(argv) - 1 - with_section, len(argv) - 1))
+    print("openers: %d of %d %s have zero bullets in '## What to do' "
+          "(%d of the %d %s have no such section)"
+          % (len(walls), with_section, unit,
+             len(paths) - with_section, len(paths), unit))
     for words, path in sorted(walls, reverse=True)[:5]:
         print("  wall: %4d words, 0 bullets  %s" % (words, path))
-    print("%d file(s), %d red" % (len(argv) - 1, bad))
+    if expected is not None and len(paths) != expected:
+        print("FAIL declared case count: expected %d case file(s), found %d"
+              % (expected, len(paths)))
+        bad += 1
+    print("%d %s, %d red" % (len(paths), unit, bad))
     return 1 if bad else 0
+
+
+def case_set(directory):
+    """Run the shape gate on the CASE files in `directory`, naming and skipping
+    the declared non-case (support) files so the skip is never silent."""
+    import glob
+    files = sorted(glob.glob(os.path.join(directory, "*.md")))
+    names = [os.path.basename(f) for f in files]
+    excluded = [n for n in names if n in SUPPORT]
+    cases = [f for f, n in zip(files, names) if n not in SUPPORT]
+    print("excluded %d non-case file(s) (declared support set):" % len(excluded))
+    for n in excluded:
+        print("  - %s" % n)
+    print()
+    return report(cases, "case file(s)", expected=EXPECTED_CASES)
+
+
+def main(argv):
+    if len(argv) > 1 and argv[1] == "--selftest":
+        return selftest()
+    if len(argv) > 2 and argv[1] == "--case-set":
+        return case_set(argv[2])
+    if len(argv) < 2:
+        print("usage: python3 check_shape.py file.md [file.md ...]\n"
+              "       python3 check_shape.py --case-set casefiles\n"
+              "       python3 check_shape.py --selftest")
+        return 2
+    return report(argv[1:])
 
 
 if __name__ == "__main__":

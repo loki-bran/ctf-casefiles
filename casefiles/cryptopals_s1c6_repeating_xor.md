@@ -15,9 +15,10 @@ yours is the one I want to hear about.
 
 ## What to do
 
-Recover the plaintext and the key behind `data/6.txt`. Nothing is given: no key, no
-key length, no hint. You need `python3` and nothing else, and every step below is a
-command typed from the repo root.
+Recover the plaintext and the key behind `data/6.txt`.
+
+- Nothing is given: no key, no key length, no hint.
+- Python 3 only, and every step below is a command typed from the repo root.
 
 ## What you have
 

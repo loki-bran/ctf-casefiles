@@ -2,15 +2,21 @@
 
 ## What to do
 
-Take about twenty minutes. Build MT19937 from the spec alone, then prove two
-separate things about it: that it agrees with someone else's generator, and that
-your own output can be walked back into the internal state. This is a build, not
-a break. Nothing here is attacked.
+About twenty minutes. Build MT19937 from the spec on this page.
 
-You need Python 3 and nothing else. No packages, no network, no compiler.
+- Write the generator, the temper, and the untemper. The constants are quoted below.
+- Prove agreement: your stream matches the reference generator's.
+- Prove reversibility: 624 outputs untemper back into the exact state.
+- This is a build, not a break. Nothing here is attacked.
+- Python 3 only. No packages, no network, no compiler.
+- Run every command from the repo root.
 
-`$` starts a command you type. Unmarked lines under it are the machine's output.
-A `c`-tagged box is the target's source quoted. The picture is a drawing.
+Reading the boxes:
+
+- `$` starts a command you type.
+- Unmarked lines under it are the machine's output.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
 
 ## What you have
 

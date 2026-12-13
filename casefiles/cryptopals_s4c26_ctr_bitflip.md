@@ -19,14 +19,13 @@ mine, yours is the one I want to hear about.
 
 ## What to do
 
-Recover the keystream from a ciphertext whose plaintext you already know, change eleven
-bytes at the offset where your input lands, and confirm the server reads
-`;admin=true` out of the changed ciphertext.
+About 25 minutes. Make the server decrypt `;admin=true`, sending only ciphertext.
 
-You have it when the server's decryption line contains `;admin=true`, and you can
-show two controls: damage somewhere harmless and the target survives, damage inside
-the target and it vanishes. Typing the string through the server comes back as
-`admintrue`; that line is there so you can see the sanitizer is real.
+- Recover the keystream from a ciphertext whose plaintext you already know.
+- Change eleven bytes at the offset where your input lands.
+- You have it when the server's decryption line contains `;admin=true`.
+- Show both controls: damage somewhere harmless and the target survives, damage inside the target and it vanishes.
+- Typing the string through the server prints `admintrue`; that line is there so you can see the sanitizer is real.
 
 ## What you have
 

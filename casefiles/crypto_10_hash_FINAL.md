@@ -4,6 +4,27 @@ Artifact: encoded.txt — 7a7a24998b470916a61dcd2e08059d7f1d0901c30636aaa3eec529
 (64 hex. SHA-256 class by length / avalanche. Folder was renamed md5/ -> hash/ at 2c35fce1
 with the file unchanged, so the old folder name was a misnomer, not the algorithm.)
 
+## What to do
+
+- Recover the input behind one 64-character digest with the methods the room prescribes: wordlists, mutations, lookup services.
+- Run `python3 solvers/hashroom.py` to re-run the committed sweep; `python3 verify.py crypto_10` checks it.
+- The wider sweep is testimony, labelled where it is used. That is the lesson.
+
+## What you have
+
+- `data/encoded.txt` — the digest, 65 bytes on disk. The thing this file is about.
+- `solvers/hashroom.py` — re-runs the committed-wordlist sweep and prints the digest and candidate count. This is what you run.
+- `data/words10k.txt`, `data/words_alpha.txt` — the two wordlists the reproducible sweep uses.
+- This file — the record of the wider sweep and where it stopped. This is what you read.
+- `crypto_10_hash_ATTEMPT.md` — the earlier state when the lists ran out (a support doc, not a second opinion).
+
+Reading the boxes:
+
+- `$` starts a command you type.
+- Unmarked lines under it are what the machine prints back.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
+
 ## Room intent (author README)
 Identify the algorithm from the digest, then recover the input with a wordlist or a
 hash-lookup service. The lesson: fast unsalted hashes of common strings are weak.

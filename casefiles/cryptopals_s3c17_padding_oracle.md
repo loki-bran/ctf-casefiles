@@ -22,9 +22,11 @@ one every step from 2 on fails at the import and says so.
 
 ## What to do
 
-Recover three plaintexts from an oracle that refuses to decrypt for you. The only thing
-it will tell you is whether a ciphertext you hand back ends in valid padding. Five steps
-below, each a command typed from the repo root, each with the output it prints.
+Recover three plaintexts from an oracle that refuses to decrypt for you.
+
+- The only answer you ever get is yes or no: does this ciphertext end in valid padding?
+- Five steps below, each a command typed from the repo root, each with the output it prints.
+- You need `python3` and `pycryptodome` (`pip install pycryptodome`).
 
 ## What you have
 

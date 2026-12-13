@@ -74,6 +74,13 @@ and the second half is a filter that accepts about one run in four million.
 
 ## Steps
 
+Reading the boxes:
+
+- `$` starts a command you type.
+- Unmarked lines under it are what the machine prints back.
+- A `c`-tagged box is the target's source quoted.
+- The picture is a drawing.
+
 ### 1. Run it
 
 ```
@@ -177,7 +184,8 @@ $ python3 solvers/s7c55.py | tail -1
 Then the machine check, which compares the whole output against this file:
 
 ```
-$ python3 verify.py s7c55
+$ python3 verify.py s7c55 | tail -1
+1 passed, 0 failed, 0 skipped, 1 cases
 ```
 
 ## Reproduce this

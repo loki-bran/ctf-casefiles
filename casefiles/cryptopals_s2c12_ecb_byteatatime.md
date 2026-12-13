@@ -19,10 +19,12 @@ one, step 2 fails at the import and says so; everything before that still prints
 
 ## What to do
 
-Recover the secret without ever seeing the key. You are given an oracle: it takes your
-input, appends a secret of its own, pads to 16 bytes, encrypts, and hands back the
-ciphertext. Nothing else. Five steps below, each a command typed from the repo root,
-each with the output it prints.
+Recover the secret without ever seeing the key. The oracle takes your input, appends a
+secret of its own, pads to 16 bytes, and hands back the ciphertext.
+
+- Nothing else is given: no key, no secret length.
+- Five steps below, each a command typed from the repo root, each with the output it prints.
+- You need `python3` and `pycryptodome` (`pip install pycryptodome`).
 
 ## What you have
 

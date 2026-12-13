@@ -2,12 +2,12 @@
 
 ## What to do
 
-Make a program print a flag that nothing in it is supposed to print. You will
-not write a single instruction: the function that prints the flag is already
-compiled into the file. The job is to send the input that reaches it.
+Make a program print a flag that nothing in it is supposed to print.
 
-You need `python3` and a C compiler (`gcc`, or `cc` on a Mac; both are usually
-already installed). Without one, the check at the end skips itself and says so.
+- Do not write a single instruction: the function that prints the flag is already compiled into the file.
+- Send the input that reaches it. The offset is in "In plain words"; you can compute it from `char buf[32];`.
+- You need `python3` and a C compiler (`gcc`, or `cc` on a Mac; both are usually already installed).
+- Without a compiler, the check at the end skips itself and says so.
 
 ## What you have
 

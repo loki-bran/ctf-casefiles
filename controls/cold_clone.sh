@@ -19,7 +19,7 @@ git clone --depth 1 "$repo" "$tmp/c" >/dev/null 2>&1 || { echo "clone failed"; e
 cd "$tmp/c" || exit 2
 echo "HEAD:  $(git rev-parse --short HEAD)"
 echo "DIRTY: $(git status --porcelain | wc -l) line(s)"
-echo "FILES: $(ls casefiles/*.md | wc -l) case file(s)"
+echo "FILES: $(ls casefiles/*.md | wc -l) markdown file(s) under casefiles/ (the shape gate names and excludes non-case support files)"
 
 if [ -n "$case_name" ]; then
   python3 verify.py --receipt "$case_name"
@@ -33,11 +33,12 @@ shape=0
 if [ -n "$case_name" ]; then
   echo "shape gate skipped: --case given"
 else
-  python3 check_shape.py casefiles/*.md >"$tmp/shape.log" 2>&1
+  python3 check_shape.py --case-set casefiles >"$tmp/shape.log" 2>&1
   shape=$?
   grep '^RED' "$tmp/shape.log" | tail -n 3
+  grep '^excluded' "$tmp/shape.log"
   tail -n 1 "$tmp/shape.log"
-  echo "SHAPE_EXIT=$shape  ($(grep -c '^RED' "$tmp/shape.log") red of $(ls casefiles/*.md | wc -l) files)"
+  echo "SHAPE_EXIT=$shape"
 fi
 
 [ "$verify" -eq 0 ] && [ "$shape" -eq 0 ]
