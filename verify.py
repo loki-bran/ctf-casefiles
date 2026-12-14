@@ -70,6 +70,16 @@ def build_id():
         pass
     return "working tree", "unknown"
 
+# Counting declarations. Each case's expected-repeat-counts field names a pattern
+# its own case file must publish exactly n times (doc cases) or its solver must
+# print exactly n times (run cases), so "seven check lines" is a claim a reader
+# can count instead of trust. Every case carrying one is the current milestone;
+# until the last one lands, the counts line prints but does not fail the run,
+# because a gate that goes red on a known, named queue teaches people to skip
+# red. Flip COUNTS_GATE to True when the last declaration lands, and prove it
+# bites on a run where the number is short.
+COUNTS_GATE = False
+
 # name, argv, expected substrings, expected repeat counts, dependency, data files
 # Every data file a solver opens must be listed here. A cold runner has none of
 # my working directories, so a path that only exists on my machine is a silent
@@ -1270,8 +1280,17 @@ def main():
             print("       " + p)
     else:
         print(f"[PASS] glossary wiring: {gentries} entries, every one names where you meet it")
+    declared = sum(1 for c in CASES if c[3])
+    undeclared = len(CASES) - declared
+    if COUNTS_GATE and undeclared:
+        failed += 1
+        print(
+            f"[FAIL] counts: {undeclared} of {len(CASES)} case(s) declare no "
+            "want_counts pattern (repo-wide)"
+        )
     print()
     print(f"{passed} passed, {failed} failed, {skipped} skipped, {len(results)} cases")
+    print(f"counts: {declared} with, {undeclared} without")
     # Hashed again after the run. Added 2026-11-05 with the split receipt: a
     # hash taken only at the start describes the tree you meant to run, and a
     # longer run is exactly when someone edits a file in another window. If the
