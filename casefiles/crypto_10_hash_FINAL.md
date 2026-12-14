@@ -96,6 +96,11 @@ The artifact is committed now (`data/encoded.txt`), so even the digest above is
 checked against a real file instead of being a string in a document. The sweep
 line is re-run on every `python3 verify.py`.
 
+Three lines above end in no hit (the two sweeps and the reproducible summary),
+and the digest line and that summary each print once. `verify.py` checks those
+counts, so shortening this block turns the run red instead of quietly dropping
+a line.
+
 The 430M figure in "Attack surface exhausted" stays in this file because it is
 what happened, and it is labelled testimony here and in the solver output. If you
 do not believe it, you are right not to. Nothing in this repo can prove it, and

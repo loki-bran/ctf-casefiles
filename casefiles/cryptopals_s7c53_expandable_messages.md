@@ -262,6 +262,10 @@ and the last line:
 15 passed, 0 failed
 ```
 
+The shared state prints four times above, once per route claim, and the file's
+own harness counts its passes once. `verify.py` checks both counts, so a number
+edited on its own turns the run red even when the rest of the block reads fine.
+
 ## What this does not prove
 
 - Not a break of any real hash. At 256 bits the structure needs 256 slots and
