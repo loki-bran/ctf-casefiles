@@ -752,7 +752,12 @@ CASES = [
             "  ok   random pairs do not collide by chance, at any affordable count: True",
             "6 passed, 0 failed",
         ],
-        {},
+        # Counted claim: the reproduce block publishes six "ok   " per-check pass
+        # lines and the solver's own last line says "6 passed". If either side
+        # drifts (a check dropped from the prose, or the solver stops printing
+        # one), this count disagrees and the case goes red. First slice of the
+        # counting milestone; the other cases gain the same field over time.
+        {"ok   ": 6},
         "Crypto",
         ["data/s7c55_pair.txt"],
     ),
