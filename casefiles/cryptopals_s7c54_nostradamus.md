@@ -218,7 +218,12 @@ Everything from the first `[PASS]` down is the same on any clone.
 
 ## Reproduce this
 
+One command, and this is its whole output, character for character. A
+reader can run it and diff the block against their own screen; nothing is
+trimmed out of it.
+
 ```
+$ python3 solvers/s7c54.py
   hash: 16-bit Merkle-Damgard over AES (same as S7C52/S7C53)
   three zero blocks hash to 14206, twice in a row: True
   ok   a different input gives a different value: True
@@ -236,13 +241,25 @@ Everything from the first `[PASS]` down is the same on any clone.
   message B: 11 blocks, 13 bridge compressions, hash 28307
   ok   message B hashes to the published value: True
   ok   second build from the same seed: same hash, same routes: True
-```
+  cost per run, where the wrong move is the column that ends the game:
+    width  diamond (measured law)   preimage (measured law)
+       16                 119,396                  55,650   (both measured)
+       24                  49,152              16,777,216
+       32               1,048,576           4,294,967,296
+       48             402,653,184     281,474,976,710,656
+       64         137,438,953,472  18,446,744,073,709,551,616
+    at 16 bits the diamond LOSES: 119,396 against a median
+    preimage of 55,650. That is the point of the table --
+    herding is a down payment that only pays off above the crossing.
+    the 16-bit row is measured; the rows above it are the same law
+    scaled up, and are labelled as arithmetic, not as runs.
 
-and the last line:
-
-```
 7 passed, 0 failed
 ```
+
+The seven `ok` lines are the seven checks. `7 passed, 0 failed` is the
+same seven counted by the file's own harness, so the run agrees with
+itself and `verify.py` agrees with both.
 
 ## The live instance, revealed
 

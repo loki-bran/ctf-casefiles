@@ -727,7 +727,7 @@ CASES = [
             "  ok   second build from the same seed: same hash, same routes: True",
             "7 passed, 0 failed",
         ],
-        {},
+        {"ok   ": 7},
         "Crypto",
         [],
     ),
