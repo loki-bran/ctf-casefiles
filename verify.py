@@ -124,7 +124,7 @@ CASES = [
             "round-trip : identical (52/52 bytes)",
             "extra      : 50-byte non-aligned message round-trips under nonce=7",
         ],
-        {},
+        {'round-trip : identical': 1, 'ciphertext : 2fbee76b': 1},
         "Crypto",
     ),
     (
@@ -135,7 +135,7 @@ CASES = [
             "run 2: 37/40 byte-exact, all readable=True",
             "DETERMINISTIC: 37/40 byte-exact on both fresh keys; every line readable.",
         ],
-        {},
+        {'A terrible beauty is born.': 2, ' | I have passed with a nod of the hia': 1},
         "Crypto",
         ["data/words10k.txt", "data/words_alpha.txt"],
     ),
@@ -143,7 +143,7 @@ CASES = [
         "S3C20 fixed-nonce CTR, real data",
         ["solvers/s3c20.py", "data/20.txt"],
         ["lines exact 0/60   chars 5015/5089 (98.55%)"],
-        {},
+        {'[+] ': 3, '[=] ': 5},
         "Crypto",
         [
             "data/20.txt",
@@ -566,7 +566,7 @@ CASES = [
             '  ok   the honest g passes every check: True',
             '31 passed, 0 failed',
         ],
-        {},
+        {'ok   ': 31},
         None,
         [],
     ),
@@ -639,7 +639,7 @@ CASES = [
             "second run is identical             match=True",
             "7 passed, 0 failed",
         ],
-        {},
+        {'strict verifier accepts the forgery': 2, '7 passed, 0 failed': 1},
         "Crypto",
         [],
     ),
@@ -911,6 +911,59 @@ DOCS = {
     "crypto_10 hash dead end": "casefiles/crypto_10_hash_FINAL.md",
 }
 
+HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?")
+
+
+def fenced_output(text):
+    """Every pasted machine-output line in a newer-shape case file, nothing else.
+
+    Files written after 2026-11-20 have no `## Reproduce this` block: the run is
+    pasted per step, a `$` line with its output underneath. The rule above still
+    holds -- output is evidence, prose is a claim about output -- so this keeps
+    fenced lines only, drops every `$` command line, and drops `c`-tagged boxes,
+    which quote the target's source rather than a run.
+
+    A `$ python3 - <<'PY'` command carries its program under it, and a program is
+    not output: the body is skipped up to and including its terminator, or the
+    slice would count a string that appears in both the code and the run it
+    prints (found on s3c18 step 2, where the counter-block format string sits in
+    the heredoc and the lines it prints).
+
+    Fence parsing is duplicated here instead of imported from check_shape.py on
+    purpose: prog_id() hashes this file and not that one, so a gate whose
+    behaviour changed when another file changed would print a receipt for a tree
+    it never read. The residual risk is not zero and is named on purpose: a
+    drawing line that happens to contain the pattern is counted. That lands as a
+    number mismatch a reader can see, not a silent pass.
+    """
+    out = []
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        if lines[i].startswith("```"):
+            tag = lines[i][3:].strip()
+            i += 1
+            while i < len(lines) and not lines[i].startswith("```"):
+                line = lines[i]
+                i += 1
+                if tag == "c":
+                    continue
+                if not line.lstrip().startswith("$"):
+                    out.append(line)
+                    continue
+                m = HEREDOC.search(line)
+                if not m:
+                    continue
+                delim = m.group(1)
+                while i < len(lines) and lines[i].strip() != delim:
+                    i += 1
+                i += 1  # the terminator line itself
+            i += 1
+            continue
+        i += 1
+    return "\n".join(out)
+
+
 def reproduce_section(text):
     """The `## Reproduce this` block of a case file, up to the next H2.
 
@@ -919,10 +972,16 @@ def reproduce_section(text):
     output is only evidence when the output itself is pasted there.
     """
     marker = "## Reproduce this"
-    at = text.find(marker)
-    if at < 0:
+    # Anchored to the start of a line, and that is the bug this fixes: an
+    # unanchored find() matched the phrase where a newer-shape file mentions it
+    # in a backticked note ("the `## Reproduce this` block; its eight steps now
+    # come from commands"), so the counted slice was the tail of the page
+    # instead of a run. Found 2026-12-15 on s3c18, which has no such heading.
+    m = re.search(r"^" + re.escape(marker) + r".*$", text, re.M)
+    if not m:
         return ""
-    nxt = text.find("\n## ", at + len(marker))
+    at = m.start()
+    nxt = text.find("\n## ", at + len(m.group(0)))
     return text[at:] if nxt < 0 else text[at:nxt]
 
 # 3600, not 1800, since 2026-11-08. The 1800 stood for about four hours and
@@ -988,6 +1047,12 @@ def doc_drift(name, wants, want_counts):
         if w not in text:
             problems.append(docfile + " does not publish checked line: " + repr(w))
     section = reproduce_section(text)
+    where = "its reproduce block"
+    if not section:
+        # Newer-shape file: there is no "## Reproduce this" heading to cut at,
+        # so the pasted per-step boxes are the publish site. s3c18 onward.
+        section = fenced_output(text)
+        where = "its pasted output"
     for pat, n in want_counts.items():
         if pat not in section:
             problems.append(docfile + " does not publish checked pattern: " + repr(pat))
@@ -996,7 +1061,7 @@ def doc_drift(name, wants, want_counts):
         if got != n:
             problems.append(
                 docfile + " publishes " + repr(pat) + " " + str(got)
-                + " time(s) in its reproduce block, verify.py expects " + str(n)
+                + " time(s) in " + where + ", verify.py expects " + str(n)
             )
     return problems
 
