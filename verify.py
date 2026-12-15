@@ -1355,7 +1355,21 @@ def main():
         )
     print()
     print(f"{passed} passed, {failed} failed, {skipped} skipped, {len(results)} cases")
-    print(f"counts: {declared} with, {undeclared} without")
+    # A subset run used to print the repo-wide counts line, so a 14-case run on
+    # 2026-12-15 printed "counts: 39 with, 2 without" while 25 of those 39
+    # declarations were never exercised. The line now describes the cases that
+    # ran; the tree's own number is a separate line, and it says what the run
+    # did not touch.
+    if len(cases) == len(CASES):
+        print(f"counts: {declared} with, {undeclared} without")
+    else:
+        sel_declared = sum(1 for c in cases if c[3])
+        sel_undeclared = len(cases) - sel_declared
+        print(f"counts: {sel_declared} with, {sel_undeclared} without")
+        print(
+            f"counts(tree): {declared} with, {undeclared} without of {len(CASES)}; "
+            f"{declared - sel_declared} declaration(s) not exercised by this run"
+        )
     # Hashed again after the run. Added 2026-11-05 with the split receipt: a
     # hash taken only at the start describes the tree you meant to run, and a
     # longer run is exactly when someone edits a file in another window. If the
