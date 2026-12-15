@@ -178,7 +178,7 @@ CASES = [
             "window 7201 seeds",
             "4 passed, 0 failed",
         ],
-        {},
+        {'match=True': 4},  # counts
         None,
         [],
     ),
@@ -193,7 +193,7 @@ CASES = [
             "second twist, predicted[624] match=True",
             "second run, seed 1          match=True",
         ],
-        {},
+        {'match=True': 4},  # counts
         None,
         [],
     ),
@@ -210,7 +210,7 @@ CASES = [
             "one 65536-seed pass, 3 ciphertexts   timestamp window 3601 seeds",
             "10 passed, 0 failed",
         ],
-        {},
+        {'match=True': 10},  # counts
         None,
         [],
     ),
@@ -348,7 +348,7 @@ CASES = [
             "wrong mv : guard on  -> rejected: A mod N == 0",
             "9 passed, 0 failed",
         ],
-        {},
+        {'ok   ': 9, '9 passed, 0 failed': 1},  # counts
         None,
         [],
     ),
@@ -374,7 +374,7 @@ CASES = [
             "pin      : guard B % N != 0 rejects 0, N, 2N, N*N: True",
             "16 passed, 0 failed",
         ],
-        {},
+        {'ok   ': 16, '16 passed, 0 failed': 1},  # counts
         None,
         [],
     ),
@@ -395,7 +395,7 @@ CASES = [
             "wrong mv : same loop against SRP-6a B = k*v + g**b -> hits: 0",
             "11 passed, 0 failed",
         ],
-        {},
+        {'11 passed, 0 failed': 1},  # counts
         None,
         [],
     ),
@@ -432,7 +432,7 @@ CASES = [
             "  ok   v1.5 padded: root recovers the block byte-exact: True",
             "38 passed, 0 failed",
         ],
-        {},
+        {'  ok   ': 38},  # counts
         None,
         [],
     ),
@@ -448,7 +448,7 @@ CASES = [
             "  x sha256 aede8862ee3c4796",
             "22 passed, 0 failed",
         ],
-        {},
+        {'  ok   ': 22},  # counts
         None,
         [],
     ),
@@ -467,7 +467,7 @@ CASES = [
             "  sig sha256 8183086a9a223279",
             "21 passed, 0 failed",
         ],
-        {},
+        {'  ok   ': 21},  # counts
         None,
         [],
     ),
@@ -488,7 +488,7 @@ CASES = [
             "  ok   the shape test is a filter, not a message check: True",
             "29 passed, 0 failed",
         ],
-        {},
+        {'  ok   ': 29},  # counts
         None,
         [],
     ),
@@ -525,7 +525,7 @@ CASES = [
             "  ok   second recovery is the same integers: True",
             "25 passed, 0 failed",
         ],
-        {},
+        {'  ok   ': 25},  # counts
         None,
         ["data/44.txt"],
     ),
@@ -585,7 +585,7 @@ CASES = [
         # {} since 2026-11-20: the conversion removed `## Reproduce this`, and a
         # count can only be read off that section's slice. The same five lines
         # are still published, in the step boxes; each is checked by `wants`.
-        {},
+        {'match=True': 7, '5 passed, 0 failed': 1},  # counts
         None,
         [],
     ),
@@ -695,7 +695,7 @@ CASES = [
             "  g(mi) = 0x5a88bc48  g(mj) = 0x5a88bc48",
             "10 passed, 0 failed",
         ],
-        {},
+        {'  ok   ': 10},  # counts
         "Crypto",
         [],
     ),
@@ -812,7 +812,7 @@ CASES = [
             "  ok   address one byte early: ret reads a shifted address, misses win",
             "5 passed, 0 failed",
         ],
-        {},
+        {'  ok   ': 5, '5 passed, 0 failed': 1},  # counts
         "gcc",
     ),
     (
