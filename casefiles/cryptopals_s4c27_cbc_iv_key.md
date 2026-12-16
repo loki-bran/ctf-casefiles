@@ -74,34 +74,12 @@ the arithmetic      P1' XOR P3'
 
 ## Steps
 
-### 1. Run the whole thing
+### 1. Run it, and read the four lines every other step is checked against
 
-Steps 2 to 7 pull single lines back out of this one output with `head` and
-`grep`, so each claim can be compared on its own. Running it once here is the
-whole install-and-run step.
-
-```
-$ python3 solvers/s4c27.py
-server key (pinned, sha256 of a phrase) 80757f64a9dbf6e58cc51267c5ccd12e
-plaintext  61 bytes -> 4 blocks
-ciphertext b2ad1296d4f43d4226c731964a577941ff6ca11a43312d40dfab937a8fee1d6adf9994b04a9e70135479a15a162e18f37e660d7972d0fb36047b071a092d42c3
-honest decrypt round-trips       True
-wrong move, keep block 2          not ASCII, leaks 48 bytes
-  first XOR last suggests key 7f19de7eeaeadba5536e811d4a22cc44
-  that key re-encrypts the plaintext to the same ciphertext  False
-attack, middle block zeroed       not ASCII, leaks 48 bytes
-  P1' 73656372657420706c616e3a20726169
-  P3' f3101c16ccafd695e0a47c5de5beb047
-  recovered key 80757f64a9dbf6e58cc51267c5ccd12e
-  recovered key == server key     True
-  re-encrypt the same message     True
-  encrypt a different message     True
-  decrypt the real ciphertext     True
-control, padding checked first    invalid padding, leaks 0 bytes
-9 passed, 0 failed
-```
-
-### 2. Read the first three lines, because the break is only checkable against truth
+Run the whole thing once: seventeen lines, no arguments, nothing random in it.
+Steps 2 to 6 pull one claim each back out of that output with `head` and `grep`,
+so every claim gets its own box and its own command. These are the top four
+lines, and they are the reference the rest of the file is compared to.
 
 ```
 $ python3 solvers/s4c27.py | head -4
@@ -120,7 +98,7 @@ Then `honest decrypt round-trips    True`: no tampering, the server gets its own
 message back. If that line is False, nothing below means anything, because the
 toy server itself is broken.
 
-### 3. The wrong move, first
+### 2. The wrong move, first
 
 The obvious modification is to send `C1 | C2 | C1`: repeat the first block at
 the end but leave the middle alone. It feels like it should work. Here is what
@@ -146,7 +124,7 @@ another block's worth of noise on it.
 The step to keep: **a recovered key is a claim until it reproduces something.**
 The check is one line of code and it is in the output for a reason.
 
-### 4. The real modification
+### 3. The real modification
 
 Send `C1 | 00 00 .. 00 | C1` instead: the same thing with the middle block
 zeroed, which is the one change that removes the mask from block 3.
@@ -165,7 +143,7 @@ touched, and it is masked by the key in both directions, so it comes back as the
 plaintext block the server originally encrypted. `P2'` is noise, which is what
 made the server print anything at all. `P3'` is `D(C1)` with nothing on it.
 
-### 5. Do the XOR by hand on the printed bytes, once
+### 4. Do the XOR by hand on the printed bytes, once
 
 Do not take `recovered key == server key  True` as the proof. That line is
 computed by the same file that computed the key. Do the first two bytes
@@ -196,7 +174,7 @@ The rule is the same one **XOR** gives in the glossary: same bit gives 0,
 different bit gives 1, and hex is two nibbles, so it is done one nibble at a
 time. Sixteen bytes, sixteen times the same sum.
 
-### 6. The key that works on something you did not break with
+### 5. The key that works on something you did not break with
 
 The strongest check is not re-encrypting the same message. It is using the
 recovered key on a different message and getting the same bytes the real server
@@ -212,7 +190,7 @@ $ python3 solvers/s4c27.py | grep -E "same message|different message|real cipher
 The middle line is the one that matters. The toy server's IV is the key, so
 encryption is deterministic: no randomness, no chance of matching by luck.
 
-### 7. The control: same bytes, server that checks padding first
+### 6. The control: same bytes, server that checks padding first
 
 The attack depends on the order of two checks inside the server, not on the
 crypto being weak. Move the padding check in front of the print and the same
@@ -252,7 +230,7 @@ is `D(C1)`, so XOR cancels it and leaves the key.
 - The key is pinned in the file, so this run is a replay, not a live break. It
   proves the attack and the arithmetic, not that some real server exists.
 - The page cannot show you a real server's error handling; it shows the one
-  ordering the attack needs and the ordering that kills it (step 7). If your
+  ordering the attack needs and the ordering that kills it (step 6). If your
   own target checks padding first, this break does not apply to it.
 - There is no outside cold read of this file yet. The question I would ask a
   cold reader is in the reader log below, unanswered.
@@ -271,7 +249,7 @@ anyone who is not me.
 
 The question it would ask, written down before anyone answers it:
 
-> At step 4, what makes `P3'` being bare something you can see for yourself,
+> At step 3, what makes `P3'` being bare something you can see for yourself,
 > rather than a claim you are reading off my output? Concretely: from the
 > diagram, why does the middle block have to be sixteen zero bytes, and not
 > just any block that is not `C2`?

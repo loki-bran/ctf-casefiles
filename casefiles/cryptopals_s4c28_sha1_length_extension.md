@@ -80,36 +80,12 @@ your message       secret | message        | padding  | extra
 
 ## Steps
 
-### 1. Run the whole thing
+### 1. Run it, and prove the hash before you trust it
 
-Steps 2 to 7 pull single lines back out of this one output with `head` and
-`grep`, so each claim can be compared on its own. Running it once here is the
-whole install-and-run.
-
-```
-$ python3 solvers/s4c28.py
-sha1 matches hashlib:             True
-sha1 matches hashlib (2 blocks):  True
-server tag bytes:                 6df163dc08d4060f59db9ba5a62e406b1220efee
-server accepts the original:      True
-glue inserted:                    28 bytes
-forged tag:                       68c939e15cd20e69ab20afbe6eb611642c66855a
-server accepts the forged tag:    True
-tag with one bit flipped:         False
-wrong secret length, several guesses:
-  secret_len=12: glue 32 bytes -> accepted False
-  secret_len=14: glue 30 bytes -> accepted False
-  secret_len=16: glue 28 bytes -> accepted True
-  secret_len=18: glue 26 bytes -> accepted False
-  secret_len=40: glue 68 bytes -> accepted False
-truth check, given the secret:    True
-```
-
-Those are all fifteen lines, in order. Nothing is random in this run, so your
-numbers should be exactly these; if they are not, something differs and the rest
-of the file is not about your run.
-
-### 2. Prove the hash before you trust it
+Run the whole thing once: fifteen lines, no arguments, nothing random in it.
+Steps 2 to 7 pull one claim each back out of that output with `head` and `grep`,
+so every claim gets its own box and its own command. These are the top four
+lines, and the first two are the ones that have to hold before anything counts.
 
 The attack lives inside the compression function, so `hashlib.sha1` cannot be
 called to do the real work. That means the solver carries its own SHA-1, and a
@@ -128,7 +104,7 @@ Line 3 is the only tag the attacker ever sees. Line 4 says the toy server
 accepts its own honest tag, which is worth one line: without it, a server that
 says no to everything would make every control below look meaningful.
 
-### 3. The padding, on paper and printed
+### 2. The padding, on paper and printed
 
 For a 16-byte secret and the 20-byte message, 36 bytes go in before any padding.
 Padding has to bring 36 up to 56 mod 64, so: one `0x80`, nineteen zero bytes, and
@@ -146,7 +122,7 @@ len 28
 Read it: `80`, then zeros, then `0000000000000120`. Nineteen zeros is not a
 rounded-off description, it is what the string shows.
 
-### 4. The wrong move, named as a step
+### 3. The wrong move, named as a step
 
 The obvious bug, and the one I would have written first, is to compute the
 padding from the message length and forget that the secret sits in front of it.
@@ -168,7 +144,7 @@ block are the bit length, so a padding built from the wrong total is a different
 28 (or 44) bytes, and the state you continue from is not the state the server
 starts from.
 
-### 5. Continue the hash from the tag
+### 4. Continue the hash from the tag
 
 Split the 20-byte tag into five 32-bit big-endian integers, start there, feed it
 `&admin=true`, and tell the hash that 64 bytes have already gone in (36 before
@@ -183,11 +159,11 @@ server accepts the forged tag:    True
 
 The inputs are the tag, the length you were given and the extra bytes; the secret
 never enters the forgery. That is a claim about the solver's code path and not a
-line in the output, where the evidence is step 6's truth check. The `grep` is
+line in the output, where the evidence is step 5's truth check. The `grep` is
 anchored with `^` so it does not also match the "server accepts the forged tag"
 line as a match of its own.
 
-### 6. Flip one bit of your own forged tag
+### 5. Flip one bit of your own forged tag
 
 Without this, "accepted" could mean a server that says yes to anything.
 
@@ -202,7 +178,7 @@ The second is the check that matters more: given the secret, hash the forged
 message directly with `hashlib`-style SHA-1 and compare. `True` means the
 forgery is a real forgery and not a hole in `Server.verify`.
 
-### 7. Guess the secret length, and watch four of five fail
+### 6. Guess the secret length, and watch four of five fail
 
 You were told the length. Here is what happens if you are wrong, including being
 wrong *within the same 64-byte block*: 14 and 18 both sit in the block that 16
@@ -224,7 +200,7 @@ zeros". It does not: the glue ends with the bit length, and that length changes
 with the guess. The loop is why the correct sentence is above instead of a
 memory.
 
-### 8. Run it twice
+### 7. Run it twice
 
 The published tag is only a check if it is deterministic.
 
@@ -269,11 +245,11 @@ length assumption lives.
 his comment on the post and his intro request:** reproduced the attack in his own
 sandbox and caught a false control. His words: *"only the exact secret length
 verifies, every same-block wrong guess fails because the glue carries the bit
-length, not just zeros."* He was right and I was wrong. The fix is step 7, which
+length, not just zeros."* He was right and I was wrong. The fix is step 6, which
 is a loop now, so the claim is output instead of my memory.
 
 Not a cold read of the file, so it does not close the reader question. The
-question a cold reader would still be handed, in one line: *at step 5, how would
+question a cold reader would still be handed, in one line: *at step 4, how would
 you know the twenty bytes you were handed are the hash's state and not just a
 random-looking answer?* If a reader stalls somewhere else, that fact is more
 useful and goes here, quoted.
