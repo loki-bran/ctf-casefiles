@@ -76,9 +76,12 @@ def build_id():
 # can count instead of trust. Every case carrying one is the current milestone;
 # until the last one lands, the counts line prints but does not fail the run,
 # because a gate that goes red on a known, named queue teaches people to skip
-# red. Flip COUNTS_GATE to True when the last declaration lands, and prove it
-# bites on a run where the number is short.
-COUNTS_GATE = False
+# red. Flipped on 2026-12-21 at 41 with, 0 without: from here a case added
+# without a declaration fails the run, and that red is the point. Whether the
+# gate can go red at all is not a claim, it is controls/counts_gate_can_fail.py:
+# it runs main() twice, once with every case declaring and once with one
+# unselected case's declaration emptied, and prints the exit code of each.
+COUNTS_GATE = True
 
 # name, argv, expected substrings, expected repeat counts, dependency, data files
 # Every data file a solver opens must be listed here. A cold runner has none of
