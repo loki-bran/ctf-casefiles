@@ -173,10 +173,45 @@ def main():
         Kc_try = K_of(client_S(B, A_EXP, cand, SALT))
         if server_verdict(A, B, M1_of(A, B, Kc_try), v_true) == "accepted":
             break
-    print(f"wire att.: offline test from A, B, s alone: no comparison exists "
-          f"(the check needs a)")
+    print(f"wire att.: offline test from A, B, s alone: needs b, so it is a "
+          f"discrete log, not a comparison (measured two lines down)")
     print(f"wire att.: posing as a client instead, {len(CANDIDATES)} guesses take "
           f"{attempts} handshakes, accepted on attempt #{attempts}")
+
+    # 4b. That reason, turned into a measurement. An offline test has to recover
+    #     the server's exponent b from B = k*v + g^b, because the comparison sits
+    #     on the server side of it. In a group small enough to take a discrete
+    #     log in, the loop below recovers b and closes out a guess with zero
+    #     handshakes. On the group at the top of this file the identical loop is
+    #     out of reach. Both printed, so the claim is a count and not my word.
+    p_t, g_t, k_t, u_t = 23, 5, 3, 3
+    x_t, a_t, b_t = 4, 6, 9
+    dict_t = list(range(1, 8))                  # the guesses, as exponents
+    v_t = pow(g_t, x_t, p_t)
+    A_t = pow(g_t, a_t, p_t)
+    B_t = (k_t * v_t + pow(g_t, b_t, p_t)) % p_t
+    inv_k = pow(k_t, -1, p_t)
+    S_server_t = pow(A_t * pow(v_t, u_t, p_t), b_t, p_t)
+    fits = []
+    tried = 0
+    for b_guess in range(1, p_t):
+        tried += 1
+        cand = (B_t - pow(g_t, b_guess, p_t)) % p_t * inv_k % p_t
+        for x_guess in dict_t:
+            if pow(g_t, x_guess, p_t) == cand:
+                fits.append((x_guess, b_guess))
+    # Every pair above is consistent with the public values. The session key is
+    # the second test, and in a group this small the first test alone is not
+    # enough: more than one (guess, exponent) pair fits the same transcript.
+    S_hits = [(x, b) for (x, b) in fits
+              if pow(A_t * pow(pow(g_t, x, p_t), u_t, p_t), b, p_t) == S_server_t]
+    print(f"wire offl.: toy group p={p_t}, {len(dict_t)} guesses, {tried} exponents "
+          f"tried -> {len(fits)} (guess, b) pair(s) fit the transcript, "
+          f"{len(S_hits)} survive the session-key test "
+          f"{S_hits} (true pair {(x_t, b_t)}), handshakes: 0")
+    print(f"wire offl.: the same loop on the group above: b is "
+          f"{abs(B_EXP).bit_length()} bits in this run (256 if random), so "
+          f"{pow(2, abs(B_EXP).bit_length())} exponents to try")
     print()
 
     # 5. Steal the verifier file and the dictionary runs offline.
@@ -211,6 +246,8 @@ def main():
     check("password absent from wire", not any(PW in w for w in wire))
     check("password absent from server", PW not in I2B(v_true))
     check("each guess costs one handshake", attempts == len(CANDIDATES))
+    check("offline test closes in a group with a cheap discrete log",
+          S_hits == [(x_t, b_t)] and len(fits) > 1)
     check("stolen verifier falls", idx == len(CANDIDATES))
     check("guard off admits A=0",
           server_verdict(A0, B, M1_of(A0, B, K0), v_true, guard_A=False) == "accepted")

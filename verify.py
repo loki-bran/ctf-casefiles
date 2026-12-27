@@ -357,14 +357,15 @@ CASES = [
             "honest   : server says: accepted",
             "wrong pw : server says: rejected: proof mismatch",
             "wire     : 4 values, 537 bytes; password appears in it: False",
-            "wire att.: offline test from A, B, s alone: no comparison exists (the check needs a)",
+            "wire att.: offline test from A, B, s alone: needs b, so it is a discrete log, not a comparison (measured two lines down)",
             "wire att.: posing as a client instead, 7 guesses take 7 handshakes, accepted on attempt #7",
+            "wire offl.: toy group p=23, 7 guesses, 22 exponents tried -> 7 (guess, b) pair(s) fit the transcript, 1 survive the session-key test [(4, 9)] (true pair (4, 9)), handshakes: 0",
             "verifier : stolen s and v, 7 candidates -> hit on guess #7 ('correct horse battery staple')",
             "wrong mv : guard off -> accepted",
             "wrong mv : guard on  -> rejected: A mod N == 0",
-            "9 passed, 0 failed",
+            "10 passed, 0 failed",
         ],
-        {'ok   ': 9, '9 passed, 0 failed': 1},  # counts
+        {'ok   ': 10, '10 passed, 0 failed': 1},  # counts
         None,
         [],
     ),

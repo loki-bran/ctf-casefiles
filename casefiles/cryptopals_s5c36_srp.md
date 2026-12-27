@@ -5,15 +5,17 @@
 A login server here keeps a number derived from the password, never the password
 itself, and you have to end up holding the same session key it holds.
 
-- Take about thirty minutes. Step 1 runs the whole solver once; steps 2 to 8 pull
-  single claims back out of that one output with `grep`.
+- Step 1 runs the whole solver once; steps 2 to 8 pull single claims back out of
+  that one output with `grep`.
 - Job: end up holding the exact session key the server holds, without the
   password ever travelling and without the server ever storing it.
-- Check nine `ok` lines yourself instead of taking my word for them: the honest
+- Check ten `ok` lines yourself instead of taking my word for them: the honest
   handshake agrees, one missing letter in the password kills it, the password is
   in neither the wire transcript nor the server's stored file, each guess costs
-  one handshake, a stolen verifier file *does* fall to a dictionary, and a server
-  that forgets the `A mod N == 0` check lets an attacker in with no password.
+  one handshake, the offline route opens up once the group is small enough to take
+  a discrete log in, a stolen verifier file *does* fall to a dictionary, and a
+  server that forgets the `A mod N == 0` check lets an attacker in with no
+  password.
 - Step 7 is the wrong move labelled as one, and the two rejection strings are
   printed side by side with the loose test run on them, because a check that asks
   whether the answer starts with `rejected` proves nothing about the guard.
@@ -110,8 +112,10 @@ wrong pw : server says: rejected: proof mismatch
 wire     : 4 values, 537 bytes; password appears in it: False
 wire     : salt is sent in the clear (it is a salt, not a secret), and is useless without the password
 
-wire att.: offline test from A, B, s alone: no comparison exists (the check needs a)
+wire att.: offline test from A, B, s alone: needs b, so it is a discrete log, not a comparison (measured two lines down)
 wire att.: posing as a client instead, 7 guesses take 7 handshakes, accepted on attempt #7
+wire offl.: toy group p=23, 7 guesses, 22 exponents tried -> 7 (guess, b) pair(s) fit the transcript, 1 survive the session-key test [(4, 9)] (true pair (4, 9)), handshakes: 0
+wire offl.: the same loop on the group above: b is 63 bits in this run (256 if random), so 9223372036854775808 exponents to try
 
 verifier : stolen s and v, 7 candidates -> hit on guess #7 ('correct horse battery staple')
 
@@ -127,14 +131,15 @@ ok      : wrong password rejected, and for the right reason
 ok      : password absent from wire
 ok      : password absent from server
 ok      : each guess costs one handshake
+ok      : offline test closes in a group with a cheap discrete log
 ok      : stolen verifier falls
 ok      : guard off admits A=0
 ok      : guard on rejects A=0, and names the guard
 
-9 passed, 0 failed
+10 passed, 0 failed
 ```
 
-Those are all thirty non-blank lines, in order, and step 9 prints that count
+Those are all thirty-three non-blank lines, in order, and step 9 prints that count
 back at you. Nothing here is random: the salt and
 both private exponents are pinned, so your numbers should be exactly these. If
 they are not, something differs and the rest of the file is not about your run.
@@ -187,17 +192,29 @@ wire     : salt is sent in the clear (it is a salt, not a secret), and is useles
 ### 5. What a guess costs
 
 Handed `A`, `B` and `s` and nothing else, an attacker cannot close out a guess
-offline, because the client's formula raises to the power `(a + u*x)` and `a`
-never left the client. The line that says so is a *reason*, not a measurement;
-what the run measures is the price of the other route. Every guess has to be sent
-as a real handshake, one per attempt, and the solver counts seven candidates
-costing seven handshakes.
+offline in a group this size, because the client's formula raises to the power
+`(a + u*x)` and `a` never left the client. That sentence used to be a *reason*
+printed as a claim. It is now a measurement, and the measurement is more careful than the claim was: an offline
+test has to recover the server's exponent `b` from `B = k*v + g^b`, which is a
+discrete log. Take a group small enough that a discrete log is a loop.
 
 ```
-$ python3 solvers/s5c36.py | grep -E "^wire att"
-wire att.: offline test from A, B, s alone: no comparison exists (the check needs a)
+$ python3 solvers/s5c36.py | grep -E "^wire att|^wire offl"
+wire att.: offline test from A, B, s alone: needs b, so it is a discrete log, not a comparison (measured two lines down)
 wire att.: posing as a client instead, 7 guesses take 7 handshakes, accepted on attempt #7
+wire offl.: toy group p=23, 7 guesses, 22 exponents tried -> 7 (guess, b) pair(s) fit the transcript, 1 survive the session-key test [(4, 9)] (true pair (4, 9)), handshakes: 0
+wire offl.: the same loop on the group above: b is 63 bits in this run (256 if random), so 9223372036854775808 exponents to try
 ```
+
+Two things that line prints that the old sentence hid. First, in `p = 23` the
+guess does come out with zero handshakes, so "no comparison exists" was false as
+written; the honest claim is about the size of the group, not about the protocol.
+Second, seven `(guess, b)` pairs fit the same transcript and only one survives the
+session-key test, because in a group that small the arithmetic is many-to-one.
+The offline route only becomes worthless when the loop is `2^63` to `2^256`
+iterations long, which is where the real handshake lives. Every guess sent
+instead costs one handshake, one per attempt, and the solver counts seven
+candidates costing seven handshakes.
 
 That cost is why rate limiting is the defence that matters here, and why the wall
 this protocol builds is about *how many times* you get to guess rather than about
@@ -268,7 +285,7 @@ satisfies is not a check.
 
 ### 9. Exit code: every claim in one number
 
-The solver returns `0` only if every one of the nine printed claims passed its own
+The solver returns `0` only if every one of the ten printed claims passed its own
 check.
 
 ```
@@ -279,12 +296,12 @@ exit: 0
 A `1` would mean at least one printed claim was false while still being printed.
 That is the failure mode this repo exists to catch, so the exit code is the one
 line worth checking on any run. The second command is the count that the word
-"thirty" in step 1 came from, so it is a number the file computes rather than one
+"thirty-three" in step 1 came from, so it is a number the file computes rather than one
 I typed.
 
 ```
 $ python3 solvers/s5c36.py | grep -c .
-30
+33
 ```
 
 ### 10. The zero, worked by hand on small numbers
@@ -359,15 +376,24 @@ that gap is exactly where the next challenge starts.
 
 ## Reader log
 
+**2026-12-28, the thin line is now a count, and the claim it carried was wrong.**
+Step 5's *no comparison exists* is gone; it was a reason printed as a claim and it
+was false as written. `p = 23` now shows a guess closed out offline in 22
+exponent tries with zero handshakes, and the real group shows the same loop at
+`2^63` exponents. The toy run also prints the thing the old sentence never said:
+seven `(guess, b)` pairs fit one transcript and only the session-key test picks
+the true one. Still no outside reader; the question for one is whether the two
+new `wire offl.` lines read as a measurement or as more of my word.
+
 **2026-11-28, opener rebuilt; still no outside reader.** Until this morning
 `## What to do` was 183 words of unbroken paragraphs with zero bullets, the worst
 opener left in the repo by the gate's own count. It now opens with ten bullets
 in 303 words, and nothing behind the opener moved: no fence and no `$ ` line in
 this file changed, so every box below still runs the same command it ran before.
-The thin thing named at 11-17 is still thin and is still the next real work here:
-step 5's *no comparison exists* is a reason printed as a claim, and step 10 is the
-only arithmetic behind it. If a reader wants to spend ten minutes on this file,
-that line is the one to argue with.
+The thin thing named at 11-17 was still thin on that day: step 5's *no comparison
+exists* was a reason printed as a claim, with step 10 the only arithmetic behind
+it. That line was the next real work here and is closed on 2026-12-28 (entry
+above), where the claim turned out to be wrong as written.
 
 **2026-11-17, no outside reader yet, current shape.** The question I would hand a reader
 first, in one line: *at step 5, does the line about "no comparison exists" read
