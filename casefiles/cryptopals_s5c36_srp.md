@@ -345,7 +345,7 @@ a, b = (subprocess.run(['python3','solvers/s5c36.py'], capture_output=True).stdo
 print('two runs identical:', a == b)
 print('run sha256:', hashlib.sha256(a).hexdigest()[:32])"
 two runs identical: True
-run sha256: 032cad2d7c70fc24a9e1875d6d985ef2
+run sha256: 886b18b64e9c4a5112b270ed07fe9e7b
 ```
 
 `run sha256` is the fingerprint of the whole run, so a different line anywhere
