@@ -33,6 +33,7 @@ A block dropped from a file therefore lowers the parsed count and the run goes
 red, which is the hole a receipt made of result rows alone cannot see.
 """
 
+import fcntl
 import hashlib
 import os
 import re
@@ -117,11 +118,46 @@ TIMEOUTS = {
     # reader it takes about ten minutes. The ceiling is generous on purpose: a
     # timeout here would be a false red, and the file prints that one command.
     "casefiles/cryptopals_s6c48_bleichenbacher_complete.md": 1200,
+    # S6C47's one block runs a 193,948-question Bleichenbacher search. Measured
+    # 2026-12-28 on this box: 41.0 s wall / 40.8 s CPU with nothing else running,
+    # and 87.6 s wall while a second suite shared the CPU. The file's own prose
+    # calls it "about a minute". At the 120 s default a contended machine went
+    # over and the suite printed `FAIL timeout` (295 matched, 1 bad) for a block
+    # that is fine alone, so the ceiling is raised instead of letting a share of
+    # the CPU read as a broken case. A real hang still reds: the solver prints
+    # seven match lines, and a hang prints none of them.
+    "casefiles/cryptopals_s6c47_pkcs1_padding_oracle.md": 300,
 }
 
 FENCE = re.compile(r"```(\w*)\n(.*?)```", re.S)
 HEREDOC = re.compile(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?")
 TIMEOUT = 120
+LOCK = os.path.join(tempfile.gettempdir(), "ilands-doccmd.lock")
+
+
+def take_lock(quiet=False):
+    """Refuse to run while another copy of this control is running.
+
+    Two suites at once is not a run condition: they share one CPU, and a block
+    that takes 41 s alone crossed its 120 s ceiling when the second one started
+    89 s later (measured 2026-12-28). The red that came out of that described the
+    scheduling, not a broken case, so this state is made impossible rather than
+    left for a reader to guess at. The flock dies with the process: the handle is
+    returned and must be kept alive for the length of the run.
+    """
+    fh = open(LOCK, "w")
+    try:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        if not quiet:
+            print("FAIL lock: another run holds %s. Two suites at once is not a "
+                  "run condition; a shared CPU turns a 41 s block into a timeout."
+                  % LOCK)
+        fh.close()
+        return None
+    fh.write(str(os.getpid()))
+    fh.flush()
+    return fh
 
 
 def trim(lines):
@@ -218,6 +254,9 @@ def matches(expected, got):
 
 def main() -> int:
     verbose = "-v" in sys.argv[1:]
+    lock = take_lock()
+    if lock is None:
+        return 2
     tmp = tempfile.mkdtemp(prefix="doccmd.")
     # Blocks are typed from the repo root, so commands like `python3 solvers/...` and
     # `ls -1 data/...` must resolve from the scratch dir. Symlink the two repo dirs the
@@ -249,9 +288,24 @@ def main() -> int:
     if headed and headed[0][1]:
         print("FAIL self-control: a heading did not stop the split look-ahead.")
         controls_ok = False
+    # the lock has to refuse a second holder in this very process, or it is
+    # decoration and the contention it exists for comes straight back
+    if take_lock(quiet=True) is not None:
+        print("FAIL self-control: the lock let a second holder in.")
+        controls_ok = False
+
+    # the timeout branch has to be reachable, or a ceiling nobody can cross is a
+    # check that passes on any slow block
+    try:
+        run("sleep 2", tmp, timeout=1)
+        print("FAIL self-control: a 2 s command passed a 1 s ceiling.")
+        controls_ok = False
+    except subprocess.TimeoutExpired:
+        pass
     if controls_ok:
         print("self-control: both layouts pair, a heading stops the look-ahead, "
-              "wrong output goes red")
+              "wrong output goes red, the lock refuses a second holder, a 1 s "
+              "ceiling cuts a 2 s command")
 
     declared = sum(FILES.values())
     parsed = 0
