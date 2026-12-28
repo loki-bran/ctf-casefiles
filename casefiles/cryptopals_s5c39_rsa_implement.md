@@ -141,15 +141,15 @@ $ python3 solvers/s5c39.py
 [5] the answer to [3], counted instead of asserted
   ok   500 products of two padded blocks, accepted as a message: 0
   ok     of those 500, ones that started 0x00 0x02: 0
-  ^ that is 0 out of 500. It is not 0 of everything, and the difference
-    is the whole point: the first test in the check is two bytes wide.
-  ok   uniform blocks in 65536 that clear the first two-byte test: 1
-  ok     ...of those, blocks the whole check accepts: 0
-  the one that got through the first test died on: no 0x00 separator
-  So padding moves the target, it does not remove it. Multiply often
-  enough and the receiver stops saying 'bad padding' and starts saying
-  'here is your message', in bytes nobody wrote. Narrowing the gap is not
-  closing it, and closing it needs integrity, which is not in this file.
+  So 0 of 500 is 500 tries at a door that opens for roughly one block
+  in 200,000, not a product being specially refused. The door is width:
+  ok   uniform blocks in 2,000,000 that clear the first two-byte test: 27
+  ok     ...of those 27, blocks the whole check accepts: 10
+  the other 17 died on: PS shorter than 8 bytes (1), no 0x00 separator (16)
+  So the whole check is a fixed-width shape door, measured at about one
+  block in 200,000 rather than asserted. Multiplying does not make a
+  block cleverer than that door. What walks a plaintext out is asking
+  the check one yes/no question at a time, about 2^16 of them, next file.
 
 [6] what the padding check catches, and what it blesses
   ok   rejected: first byte 0x01  (first byte not 0x00)
@@ -242,29 +242,33 @@ $ python3 solvers/s5c39.py | grep -A13 "^\\[5\\]"
 [5] the answer to [3], counted instead of asserted
   ok   500 products of two padded blocks, accepted as a message: 0
   ok     of those 500, ones that started 0x00 0x02: 0
-  ^ that is 0 out of 500. It is not 0 of everything, and the difference
-    is the whole point: the first test in the check is two bytes wide.
-  ok   uniform blocks in 65536 that clear the first two-byte test: 1
-  ok     ...of those, blocks the whole check accepts: 0
-  the one that got through the first test died on: no 0x00 separator
-  So padding moves the target, it does not remove it. Multiply often
-  enough and the receiver stops saying 'bad padding' and starts saying
-  'here is your message', in bytes nobody wrote. Narrowing the gap is not
-  closing it, and closing it needs integrity, which is not in this file.
+  So 0 of 500 is 500 tries at a door that opens for roughly one block
+  in 200,000, not a product being specially refused. The door is width:
+  ok   uniform blocks in 2,000,000 that clear the first two-byte test: 27
+  ok     ...of those 27, blocks the whole check accepts: 10
+  the other 17 died on: PS shorter than 8 bytes (1), no 0x00 separator (16)
+  So the whole check is a fixed-width shape door, measured at about one
+  block in 200,000 rather than asserted. Multiplying does not make a
+  block cleverer than that door. What walks a plaintext out is asking
+  the check one yes/no question at a time, about 2^16 of them, next file.
 
 [6] what the padding check catches, and what it blesses
 ```
 
-Two numbers, and the gap between them is the whole lesson:
+Two things, and the distance between them is the whole lesson:
 
-- 0 of 500 real products was accepted as a message. That is the defence working.
-- The first test in the check is only two bytes wide, and 1 of 65536 uniform
-  blocks clears it by luck. That is the defence *not* being a guarantee.
+- 0 of 500 real products was accepted as a message. Measured, but read the
+  second line before you trust it: 500 tries at a door that opens for about one
+  block in 200,000 is the *arithmetic* of a small sample, not a special refusal.
+- Swept wide enough to watch the door open, 10 of 2,000,000 uniform blocks pass
+  the whole check. That is the measured width: roughly one in 200,000.
 
-The block that got in died afterwards on the separator test, which is the second
-half of the same sentence: the gaps narrow, they do not close. Multiply enough
-times and the receiver eventually says "here is your message" in bytes nobody
-wrote. Closing that gap needs integrity, and integrity is not in this file.
+So the check is a fixed-width shape test, not a lock that recognises a product
+from a plaintext. Multiply enough times and one of them clears the door, and the
+receiver hands back "here is your message" in bytes nobody wrote. That is the
+narrowing, not the closing, and the real close is integrity, which is not in
+this file. What actually walks v1.5 out is not guessing the shape but asking the
+check yes or no, about 2^16 times: the next file.
 
 ### 6. What the check catches, and what it blesses
 
@@ -314,8 +318,8 @@ failure, and it is Set 6, C47 on my list, not this file.
 ```
 $ d=$(mktemp -d); python3 solvers/s5c39.py > "$d/a"; python3 solvers/s5c39.py > "$d/b"; wc -l < "$d/a"; sha256sum "$d/a" | cut -d" " -f1; sha256sum "$d/b" | cut -d" " -f1
 67
-fae3de65dfa283c449117e89d86ccedabdaa4b0267e4478560c44053cc1cff78
-fae3de65dfa283c449117e89d86ccedabdaa4b0267e4478560c44053cc1cff78
+3f98372670b4b99a8ccfaf4e5710dcda03988899eddca2d6f9a27966d6849198
+3f98372670b4b99a8ccfaf4e5710dcda03988899eddca2d6f9a27966d6849198
 ```
 
 Two runs, one line count, two digests, and the digests are the same string.
@@ -382,3 +386,16 @@ put to one, in a line: *at step 5, does the 1-in-65536 line change what you
 think padding is for?* When someone cold-reads this, their first stuck line goes
 here verbatim, next to what I changed. Relayed words are labelled relayed, not
 quoted.
+
+**2026-12-28, the `enough` now has a number.** Step 5's last paragraph was the
+line I told a reader to argue with, because `multiply often enough` was an
+inference from two printed counts and not a count of its own. It is a count now:
+the run sweeps 2,000,000 uniform blocks and prints how many clear the whole check
+(10 of them, about one block in 200,000) and how the other 17 die, instead of a
+sample of 65,536 that saw one block and printed `0 accepted`. The `0 of 500`
+products line stays, but the prose no longer reads it as the defence working: at
+one in 200,000, 500 tries is far too few to conclude anything, and the real
+defence against [3] is integrity, not the shape check. The actual break is the
+yes/no oracle, about 2^16 queries, which is Set 6's C47, and the new paragraph
+points there instead of saying `multiply often enough` and leaving the reader to
+imagine the attack.

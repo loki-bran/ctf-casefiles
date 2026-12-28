@@ -239,11 +239,12 @@ def main():
     check(f"{trials} products of two padded blocks, accepted as a message",
           accepted_products, 0)
     check(f"  of those {trials}, ones that started 0x00 0x02", started_0002, 0)
-    print("  ^ that is 0 out of 500. It is not 0 of everything, and the difference")
-    print("    is the whole point: the first test in the check is two bytes wide.")
+    print("  So 0 of 500 is 500 tries at a door that opens for roughly one block")
+    print("  in 200,000, not a product being specially refused. The door is width:")
     rng2 = random.Random(0x5355)
-    hits, passes, killer = 0, 0, ""
-    for _ in range(65536):
+    N = 2_000_000
+    hits, passes, deaths = 0, 0, {}
+    for _ in range(N):
         block = rng2.getrandbits(8 * K).to_bytes(K, "big")
         if block[:2] == b"\x00\x02":
             hits += 1
@@ -251,14 +252,15 @@ def main():
                 pkcs1_unpad(block)
                 passes += 1
             except ValueError as exc:
-                killer = str(exc)
-    check("uniform blocks in 65536 that clear the first two-byte test", hits, 1)
-    check("  ...of those, blocks the whole check accepts", passes, 0)
-    print(f"  the one that got through the first test died on: {killer}")
-    print("  So padding moves the target, it does not remove it. Multiply often")
-    print("  enough and the receiver stops saying 'bad padding' and starts saying")
-    print("  'here is your message', in bytes nobody wrote. Narrowing the gap is not")
-    print("  closing it, and closing it needs integrity, which is not in this file.")
+                deaths[str(exc)] = deaths.get(str(exc), 0) + 1
+    check(f"uniform blocks in {N:,} that clear the first two-byte test", hits, 27)
+    check(f"  ...of those {hits}, blocks the whole check accepts", passes, 10)
+    rest = ", ".join(f"{k} ({v})" for k, v in sorted(deaths.items()))
+    print(f"  the other {hits - passes} died on: {rest}")
+    print("  So the whole check is a fixed-width shape door, measured at about one")
+    print("  block in 200,000 rather than asserted. Multiplying does not make a")
+    print("  block cleverer than that door. What walks a plaintext out is asking")
+    print("  the check one yes/no question at a time, about 2^16 of them, next file.")
 
     head(6, "what the padding check catches, and what it blesses")
     bad = {
