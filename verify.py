@@ -1226,6 +1226,29 @@ def _tree_hash(parts):
     return h.hexdigest()[:16]
 
 
+def _sig_tree(parts):
+    """size and mtime, per file, for the same files the hashes cover.
+
+    Added 2026-12-30. The DIRTY guard compares content hashes taken at the
+    start and at the end, which sees an edit that stays edited and is blind to
+    one that is put back before the run ends: same bytes at both ends, rows
+    measured against bytes that existed only in the middle. A stat signature
+    moves on any write, including the write that restores the old bytes, so
+    the two guards answer different questions and neither replaces the other.
+    """
+    out = {}
+    for rel in parts:
+        path = os.path.join(ROOT, rel)
+        if not os.path.isfile(path):
+            continue
+        try:
+            st = os.stat(path)
+        except OSError:
+            continue
+        out[rel] = (st.st_size, st.st_mtime_ns)
+    return out
+
+
 def _dir_files(*subdirs):
     out = []
     for sub in subdirs:
@@ -1297,6 +1320,26 @@ def manifest():
     return len(CASES), hashlib.sha256(names.encode()).hexdigest()[:16]
 
 
+# The manifest this file is supposed to have, written down where the case list
+# cannot move it quietly.
+#
+# Added 2026-12-30. The manifest above is computed from CASES at run time, so it
+# always agrees with the list it was computed from -- which means deleting a
+# case and committing the deletion prints cases=40 manifest=40:<hash of the 40
+# left>, a smaller number that is perfectly consistent with itself. Nothing in
+# the run disagrees with it, and a reader has no prior receipt to compare
+# against unless they already had one. tickfoundry's point, 11-11, one level
+# down: a declared count is only a check if something else declared it first.
+#
+# So the value lives here, inside verify.py, which prog= covers. Moving CASES
+# without moving this line fails the run before a single case starts, and the
+# diff that moves it is visible in prog= on every receipt after it. Rewrite it
+# with `python3 verify.py --write-manifest`, which prints the line to paste and
+# nothing else: an automatic write would be the same defect with a friendlier
+# face.
+DECLARED_MANIFEST = "41:7e9058f93486afcc"
+
+
 def receipt_line(build, src, prog, data, prose, rows, man):
     """One line that names the program, the data, the prose and the result set.
 
@@ -1326,14 +1369,32 @@ def receipt_line(build, src, prog, data, prose, rows, man):
 
 def main():
     args = sys.argv[1:]
+    if "--write-manifest" in args:
+        man = manifest()
+        print(f"pin: {man[0]}:{man[1]}")
+        print(f'paste into verify.py: DECLARED_MANIFEST = "{man[0]}:{man[1]}"')
+        print("then commit it. This command writes nothing: a pin that moves itself is not a pin.")
+        return 0
     want_receipt = "--receipt" in args
     picks = [a for a in args if a != "--receipt"]
     build, src = build_id()
     prog, data, prose = prog_id(), data_id(), prose_id()
     man = manifest()
+    pin = f"{man[0]}:{man[1]}"
+    if pin != DECLARED_MANIFEST:
+        print(f"[FAIL] manifest pin: CASES says {pin}, this file declares {DECLARED_MANIFEST}")
+        print("       A case was added or removed without the pin moving with it. The rows")
+        print("       would describe a suite nobody declared, so no case is run and there is")
+        print("       no receipt. If the change is intended, run:")
+        print("       python3 verify.py --write-manifest and commit the line it prints.")
+        return 1
+    # Stat signatures before the run, see _sig_tree: content hashes at both ends
+    # cannot see an edit that was put back before the end.
+    watch = ["verify.py"] + _dir_files("solvers", "data", "casefiles")
+    sig = _sig_tree(watch)
     print(
         f"build: {build} (from {src}) prog={prog} data={data} prose={prose} "
-        f"manifest={man[0]}:{man[1]}",
+        f"manifest={man[0]}:{man[1]} pin=ok",
         flush=True,
     )
     cases = [
@@ -1406,6 +1467,19 @@ def main():
     if moved:
         print(f"DIRTY: the tree changed during the run ({', '.join(moved)}).")
         print("These rows describe no single tree, so there is no receipt for them. Exit 1.")
+        return 1
+    # Content equal at both ends does not mean content stood still. A file that
+    # was edited and put back leaves the hashes identical and the rows measured
+    # against bytes that are not the ones the receipt names.
+    sig_after = _sig_tree(watch)
+    touched = sorted(
+        rel for rel in set(sig) | set(sig_after) if sig.get(rel) != sig_after.get(rel)
+    )
+    if touched:
+        shown = ", ".join(touched[:6]) + (" and %d more" % (len(touched) - 6) if len(touched) > 6 else "")
+        print(f"TOUCHED: {len(touched)} file(s) changed on disk during the run ({shown}).")
+        print("Their bytes came back, so the hashes above agree -- but some row was measured")
+        print("against bytes that were not these. No receipt for this run. Exit 1.")
         return 1
     # A full run has to produce exactly one row per declared case. If it does
     # not, some case was filtered out or swallowed, and rows collected over an
